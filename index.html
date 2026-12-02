@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="fr" data-monde="hub" data-cote="gauche">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Paul Pouyadoux — Portfolio</title>
+  <meta name="description" content="Portfolio de Paul Pouyadoux, étudiant en BUT MMI : développement web et jeu vidéo, vidéo, design et 3D.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Paul Pouyadoux — Portfolio">
+  <meta property="og:description" content="Portfolio de Paul Pouyadoux, étudiant en BUT MMI : développement web et jeu vidéo, vidéo, design et 3D.">
+  <!-- Aperçu de partage : l’ancienne bannière (assets/alpha-banniere.jpg) portait l’alias ; une image claire reste à
+       produire. À la mise en ligne : og:image en URL absolue, og:url, et twitter:card « summary_large_image ». -->
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#08090D">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23121418'/%3E%3Cpath fill='%23FFFFFF' fill-rule='evenodd' d='M34 24H55C67 24 74 31 74 43C74 55 67 62 55 62H46V78H34ZM46 34V52H54C60 52 63 48.5 63 43C63 37.5 60 34 54 34Z'/%3E%3C/svg%3E">
+  <style>html,body{background:#08090D;color:#FFFFFF}</style>
+
+  <script>
+    /* Amorce, avant le premier rendu : bascule vers la version simple et phase d'entrée.
+       Clés de stockage préfixées « pp3. » : les choix mémorisés par la v2 (« alpha.* ») ne redirigent jamais la v3.
+       Tout est dans des try/catch : une erreur ici ne doit jamais bloquer la page. */
+    (function () {
+      var d = document.documentElement, q = location.search || '', s = null;
+      try { s = window.localStorage; } catch (e) { s = null; }
+      function lire(k) { try { return s ? s.getItem(k) : null; } catch (e) { return null; } }
+      function ecrire(k, v) { try { if (s) { if (v === null) s.removeItem(k); else s.setItem(k, v); } } catch (e) {} }
+      function param(n) { return new RegExp('[?&]' + n + '(=|&|$)').test(q); }
+      var immersif = param('immersif'), raison = '';
+      if (immersif) ecrire('pp3.simple', null);
+      if (param('simple')) raison = 'parametre';
+      else if (!immersif && lire('pp3.simple') === '1') raison = 'memorise';
+      else if (!immersif && navigator.connection && navigator.connection.saveData) raison = 'economie';
+      else {
+        try {
+          var c = document.createElement('canvas'), gl = c.getContext('webgl2');
+          if (!gl) raison = 'webgl2';
+          else {
+            if (!immersif) {
+              var ext = gl.getExtension('WEBGL_debug_renderer_info');
+              var r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
+              if (/swiftshader|llvmpipe|basic render/i.test(r)) raison = 'logiciel';
+            }
+            var perte = gl.getExtension('WEBGL_lose_context');
+            if (perte) perte.loseContext();
+          }
+        } catch (e) { raison = 'webgl2'; }
+      }
+      if (raison && !param('apercu')) {
+        d.setAttribute('data-bascule', raison);
+        location.replace('simple.html');
+        return;
+      }
+      d.setAttribute('data-phase', 'entree');
+      try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+      /* Le choix « Version simple » est mémorisé (annulé par ?immersif) */
+      document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (a && /(^|\/)simple\.html([?#].*)?$/.test(a.getAttribute('href') || '')) ecrire('pp3.simple', '1');
+      }, true);
+      /* Chargement anormalement long : on propose la version simple */
+      setTimeout(function () {
+        if (d.getAttribute('data-phase') === 'entree' && !d.hasAttribute('data-entree-pret')) d.setAttribute('data-lent', '');
+      }, 20000);
+    })();
+  </script>
+
+  <!-- Police : Outfit seule, partout (HTML et textes dessinés sur canvas dans la 3D), graisses 300 à 800.
+       Une seule feuille Google Fonts, chargée sans bloquer le premier rendu. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&amp;display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&amp;display=swap"></noscript>
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/entree.css">
+  <link rel="stylesheet" href="css/interface.css">
+  <script src="contenu.js"></script>
+  <script type="importmap">{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
+  <script type="module" src="js/entree.js"></script>
+  <script type="module" src="js/main.js" onerror="document.documentElement.setAttribute('data-lent','')"></script>
+</head>
+<body>
+
+<a id="evitement" href="simple.html">Aller à la version simple</a>
+
+<!-- ============================== Écran d'entrée, animé par js/entree.js ============================== -->
+<div id="entree" role="region" aria-label="Écran d’entrée" aria-busy="true">
+  <span class="entree-coin entree-coin--hg" aria-hidden="true"></span>
+  <span class="entree-coin entree-coin--hd" aria-hidden="true"></span>
+  <span class="entree-coin entree-coin--bg" aria-hidden="true"></span>
+  <span class="entree-coin entree-coin--bd" aria-hidden="true"></span>
+
+  <a class="entree-simple pilule" href="simple.html">Version simple <span aria-hidden="true">↗</span></a>
+
+  <div class="entree-centre">
+    <p class="entree-surtitre">Portfolio 2026</p>
+    <p class="entree-nom">Paul Pouyadoux</p>
+    <p class="entree-role">Étudiant en BUT MMI</p>
+
+    <!-- Ligne jaune (couleur du Trait) qui se dessine de gauche à droite selon le VRAI chargement (.entree-trace), puis s'allume (.entree-or) -->
+    <div class="entree-chargement">
+      <div class="entree-ligne" aria-hidden="true">
+        <span class="entree-piste"></span>
+        <span class="entree-trace"></span>
+        <span class="entree-or"></span>
+      </div>
+      <p id="entree-pct" role="progressbar" aria-label="Chargement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="entree-libelle-pct" aria-hidden="true">Chargement —</span>
+        <span class="entree-chiffres" aria-hidden="true">
+          <span class="entree-roue" data-zero=""><span class="entree-bande"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+          <span class="entree-roue" data-zero=""><span class="entree-bande"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+          <span class="entree-roue"><span class="entree-bande"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+        </span>
+        <span class="entree-unite" aria-hidden="true">%</span>
+        <span class="entree-pret" aria-hidden="true">Prêt</span>
+      </p>
+    </div>
+
+    <div id="entree-choix">
+      <div class="entree-boutons">
+        <button id="entrer-silence" class="bouton entree-apparait" type="button" style="--k:0">Entrer</button>
+        <button id="entrer-son" class="bouton bouton--secondaire entree-apparait" type="button" style="--k:1">Entrer avec le son</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="entree-lent">Le chargement prend du temps — <a href="simple.html">version simple <span aria-hidden="true">↗</span></a></p>
+
+  <div class="entree-voile" aria-hidden="true"></div>
+  <p class="visuellement-cache" id="entree-statut" aria-live="polite"></p>
+</div>
+
+<!-- ============================== Scène et calques ============================== -->
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="lisibilite" aria-hidden="true"></div>
+
+<!-- Légendes ancrées aux objets 3D : remplies et projetées par interface.js -->
+<div id="ancres" aria-hidden="true">
+  <div class="ancre ancre--legende" data-ancre="hub-portail-code"></div>
+  <div class="ancre ancre--legende" data-ancre="hub-portail-depthblitz"></div>
+  <div class="ancre ancre--legende" data-ancre="hub-portail-video"></div>
+  <div class="ancre ancre--legende" data-ancre="hub-portail-design"></div>
+  <div class="ancre ancre--legende" data-ancre="hub-portail-contact"></div>
+  <div class="ancre ancre--legende" data-ancre="code-sortie"></div>
+  <div class="ancre ancre--legende" data-ancre="depthblitz-sortie"></div>
+  <div class="ancre ancre--legende" data-ancre="video-sortie"></div>
+  <div class="ancre ancre--legende" data-ancre="design-sortie"></div>
+</div>
+
+<!-- ============================== Chrome fixe ============================== -->
+<header id="chrome">
+  <span class="coin coin--hg" aria-hidden="true"></span>
+  <span class="coin coin--hd" aria-hidden="true"></span>
+  <span class="coin coin--bg" aria-hidden="true"></span>
+  <span class="coin coin--bd" aria-hidden="true"></span>
+
+  <a id="identite" href="#hub" data-aller="hub" aria-label="Paul Pouyadoux, étudiant en BUT MMI : revenir à l’accueil">
+    <span class="identite-nom">Paul Pouyadoux</span>
+    <span class="identite-sous">Étudiant en BUT MMI</span>
+  </a>
+
+  <p id="statut"><span class="statut-point" aria-hidden="true"></span><span class="statut-long">En recherche de stage — BUT MMI, 2ᵉ année</span><span class="statut-court" aria-hidden="true">Stage 2ᵉ année</span></p>
+
+  <p id="compteur-mobile" aria-hidden="true"><span class="compteur-num">00</span><span class="compteur-total"> / 05</span></p>
+
+  <div id="actions-haut">
+    <a id="lien-cv" class="action-haut" download>CV <span aria-hidden="true">↓</span></a>
+    <a id="lien-ecrire" class="action-haut" href="#contact" data-aller="contact">Écrire <span aria-hidden="true">↗</span></a>
+    <button id="bouton-son" type="button" aria-pressed="false" aria-label="Son coupé : activer le son">
+      <span class="son-texte" aria-hidden="true">Son</span>
+      <span class="son-barres" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    </button>
+    <a id="lien-simple" class="pilule" href="simple.html">Version simple <span aria-hidden="true">↗</span></a>
+    <button id="menu-plus" type="button" aria-expanded="false" aria-label="Réglages"><svg viewBox="0 0 14 4" aria-hidden="true" focusable="false"><circle cx="2" cy="2" r="1"/><circle cx="7" cy="2" r="1"/><circle cx="12" cy="2" r="1"/></svg></button>
+    <button id="bouton-menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu-mobile">Menu</button>
+  </div>
+
+  <div id="defiler" aria-hidden="true"><span class="defiler-ligne"></span></div>
+</header>
+
+<!-- ============================== Rail des mondes : 6 lignes de 34 px ============================== -->
+<nav id="rail" aria-label="Mondes">
+  <div class="rail-ligne" aria-hidden="true"><span id="rail-remplissage"></span></div>
+  <span id="rail-pointe" aria-hidden="true"></span>
+  <ol>
+    <li data-i="0" class="actif"><button type="button" data-aller="hub" aria-current="step" aria-label="00 Accueil"><span class="rail-nom" aria-hidden="true">Accueil</span><span class="numero" aria-hidden="true">00</span></button></li>
+    <li data-i="1"><button type="button" data-aller="code" aria-label="01 Code"><span class="rail-nom" aria-hidden="true">Code</span><span class="numero" aria-hidden="true">01</span></button></li>
+    <li data-i="2"><button type="button" data-aller="depthblitz" aria-label="02 Depth Blitz"><span class="rail-nom" aria-hidden="true">Depth Blitz</span><span class="numero" aria-hidden="true">02</span></button></li>
+    <li data-i="3"><button type="button" data-aller="video" aria-label="03 Vidéo et chaîne"><span class="rail-nom" aria-hidden="true">Vidéo &amp; chaîne</span><span class="numero" aria-hidden="true">03</span></button></li>
+    <li data-i="4"><button type="button" data-aller="design" aria-label="04 Design et 3D"><span class="rail-nom" aria-hidden="true">Design &amp; 3D</span><span class="numero" aria-hidden="true">04</span></button></li>
+    <li data-i="5"><button type="button" data-aller="contact" aria-label="05 Contact"><span class="rail-nom" aria-hidden="true">Contact</span><span class="numero" aria-hidden="true">05</span></button></li>
+  </ol>
+  <p id="rail-compteur" aria-hidden="true"><span class="rouleau"><span>00</span></span><span class="compteur-total"> / 05</span></p>
+</nav>
+
+<!-- ============================== Contenu sémantique (complété depuis contenu.js par interface.js) ============================== -->
+<main id="contenu">
+
+  <!-- 00 — ACCUEIL -->
+  <section class="chapitre actif" id="hub" data-chapitre="hub" data-i="0" data-cote="gauche" aria-labelledby="titre-hub">
+    <div class="bloc">
+      <p class="surtitre">Portfolio 2026</p>
+      <h1 class="titre" id="titre-hub"><span class="mot"><span>Paul</span></span> <span class="mot"><span>Pouyadoux</span></span></h1>
+      <p class="role">Étudiant en BUT MMI, 2ᵉ année</p>
+      <p class="texte">Je développe des sites et des jeux web en JavaScript, et je conçois seul Depth Blitz, un jeu mobile sous Unity. Je réalise aussi des vidéos pour YouTube et TikTok, ainsi que des projets de design graphique et de 3D.</p>
+      <p class="pastille"><span class="pastille-point" aria-hidden="true"></span><span class="pastille-texte">En recherche de stage · développement en priorité</span></p>
+      <nav class="sommaire" aria-label="Sommaire">
+        <ol>
+          <li><button type="button" data-aller="code"><span class="numero">01</span> Code</button></li>
+          <li><button type="button" data-aller="depthblitz"><span class="numero">02</span> Depth Blitz</button></li>
+          <li><button type="button" data-aller="video"><span class="numero">03</span> Vidéo &amp; chaîne</button></li>
+          <li><button type="button" data-aller="design"><span class="numero">04</span> Design &amp; 3D</button></li>
+          <li><button type="button" data-aller="contact"><span class="numero">05</span> Contact</button></li>
+        </ol>
+      </nav>
+      <p class="aide">Faites défiler pour traverser les portails, ou cliquez sur l’un d’eux.</p>
+    </div>
+  </section>
+
+  <!-- 01 — CODE : cinq sous-étapes, une par station (k1 à k3 complétées depuis contenu.projets, monde « code ») -->
+  <section class="chapitre" id="code" data-chapitre="code" data-i="1" data-cote="gauche" aria-labelledby="titre-code">
+    <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
+      <p class="surtitre">01 — Développement</p>
+      <h2 class="titre" id="titre-code"><span class="mot"><span>Code</span></span></h2>
+      <p class="texte">Sites et jeux web en HTML, CSS et JavaScript&nbsp;; jeu mobile en C# sous Unity.</p>
+    </div>
+    <div class="bloc sous-etape" data-k="1" data-cote="droite">
+      <p class="type">SAE 105 · Site vitrine</p>
+      <h3 class="titre-projet">Les Halles de Béziers</h3>
+      <p class="texte">Site de quatre pages&nbsp;: 21 commerçants classés en 8 catégories avec filtres en JavaScript, galerie, formulaire de contact et visite virtuelle à 360° (12 panoramas, A-Frame). Responsive, sans framework.</p>
+      <ul class="tags" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>A-Frame</li></ul>
+    </div>
+    <div class="bloc sous-etape" data-k="2" data-cote="gauche">
+      <p class="type">SAE 202 · Jeu web</p>
+      <h3 class="titre-projet">Bersgrok</h3>
+      <p class="texte">Jeu de plateforme en pixel art sous Phaser 3&nbsp;: deux cartes conçues avec Tiled, reliées par des portails à clés&nbsp;; ennemis, boss et objets de pouvoir (double saut, saut mural, tir).</p>
+      <ul class="tags" aria-label="Outils"><li>JavaScript</li><li>Phaser 3</li><li>Tiled</li></ul>
+    </div>
+    <div class="bloc sous-etape" data-k="3" data-cote="droite">
+      <p class="type">Projet personnel · Site vitrine</p>
+      <h3 class="titre-projet">Site officiel de Depth Blitz</h3>
+      <p class="texte">Site du jeu, en français et en anglais&nbsp;: présentation du jeu, des 3 biomes et des 7 sous-marins, liens vers les stores et pages légales. Fond animé en WebGL qui s’assombrit au fil du défilement. Responsive, sans framework.</p>
+      <ul class="tags" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>WebGL</li></ul>
+    </div>
+    <div class="bloc sous-etape" data-k="4" data-cote="gauche">
+      <h3 class="titre-projet">Outils</h3>
+      <ul class="tags tags--outils" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>C#</li><li>Unity</li><li>A-Frame</li><li>Phaser 3</li><li>Tiled</li></ul>
+      <p class="suite"><button type="button" class="lien-suite" data-aller="depthblitz">Suite&nbsp;: 02 Depth Blitz <span aria-hidden="true">↓</span></button></p>
+    </div>
+  </section>
+
+  <!-- 02 — DEPTH BLITZ : trois sous-étapes, une par station -->
+  <section class="chapitre" id="depthblitz" data-chapitre="depthblitz" data-i="2" data-cote="gauche" aria-labelledby="titre-depthblitz">
+    <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
+      <p class="surtitre">02 — Jeu mobile</p>
+      <h2 class="titre" id="titre-depthblitz"><span class="mot"><span>Depth</span></span> <span class="mot"><span>Blitz</span></span></h2>
+      <p class="texte">Shoot’em up mobile sous-marin, conçu et développé seul sous Unity.</p>
+      <ul class="chiffres-jeu" aria-label="Le jeu en chiffres">
+        <li><span class="chiffre">3</span> biomes</li>
+        <li><span class="chiffre">15</span> boss</li>
+        <li><span class="chiffre">7</span> sous-marins</li>
+      </ul>
+      <p class="donnees donnees--role">Développeur solo — Studio Ordness</p>
+      <p class="donnees donnees--statut">En développement · sortie prévue sur Android</p>
+    </div>
+    <div class="bloc sous-etape" data-k="1" data-cote="droite">
+      <p class="type">Captures · format téléphone</p>
+      <h3 class="titre-projet">Le principe</h3>
+      <p class="texte">Un shoot’em up mobile&nbsp;: on pilote un petit sous-marin toujours plus profond dans les abysses, avec des cartes de pouvoirs. Conception, code, 3D et interface&nbsp;: tout est fait seul, sous Unity.</p>
+      <ul class="tags" aria-label="Outils"><li>Unity</li><li>C#</li></ul>
+    </div>
+    <div class="bloc sous-etape" data-k="2" data-cote="gauche">
+      <h3 class="titre-projet">Vidéo et liens</h3>
+      <p class="texte texte--attente">Le jeu est en développement&nbsp;: la vidéo et les liens seront ajoutés ici.</p>
+      <!-- interface.js insère ici : p.lien-video (si contenu.depthBlitz.video.lien), puis boutonsJeu() : Site du jeu et
+           Google Play (état « Bientôt » tant que vides) ; App Store et PC seulement si leur lien est rempli -->
+      <p class="suite"><button type="button" class="lien-suite" data-aller="video">Suite&nbsp;: 03 Vidéo &amp; chaîne <span aria-hidden="true">↓</span></button></p>
+    </div>
+  </section>
+
+  <!-- 03 — VIDÉO & CHAÎNE : trois sous-étapes (chiffres et liens depuis contenu.chiffres / contenu.liens / contenu.videos) -->
+  <section class="chapitre" id="video" data-chapitre="video" data-i="3" data-cote="gauche" aria-labelledby="titre-video">
+    <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
+      <p class="surtitre">03 — Vidéo</p>
+      <h2 class="titre" id="titre-video"><span class="mot"><span>Vidéo</span></span> <span class="mot"><span>&amp;</span></span> <span class="mot"><span>chaîne</span></span></h2>
+      <p class="texte">Vidéos YouTube et formats courts TikTok, du tournage au montage.</p>
+      <p class="donnees donnees--chiffres">25,8&nbsp;k abonnés YouTube · 15,1&nbsp;k abonnés TikTok</p>
+      <p class="actions">
+        <span class="bouton bouton--bientot cta-youtube" aria-disabled="true">YouTube <span class="bouton-etat">Bientôt</span></span>
+        <span class="bouton bouton--bientot cta-tiktok" aria-disabled="true">TikTok <span class="bouton-etat">Bientôt</span></span>
+      </p>
+    </div>
+    <div class="bloc sous-etape" data-k="1" data-cote="droite">
+      <p class="type">Savoir-faire</p>
+      <h3 class="titre-projet">Le montage</h3>
+      <p class="texte">Montage, rythme et habillage de vidéos YouTube et de Shorts.</p>
+      <ul class="tags" aria-label="Outils"><li>After Effects</li><li>CapCut</li></ul>
+    </div>
+    <div class="bloc sous-etape" data-k="2" data-cote="gauche">
+      <p class="type">YouTube</p>
+      <h3 class="titre-projet">Vidéos à la une</h3>
+      <p class="texte">Miniatures et liens à venir.</p>
+      <p class="suite"><button type="button" class="lien-suite" data-aller="design">Suite&nbsp;: 04 Design &amp; 3D <span aria-hidden="true">↓</span></button></p>
+    </div>
+  </section>
+
+  <!-- 04 — DESIGN & 3D : trois sous-étapes (k1 depuis contenu.projets, monde « design ») -->
+  <section class="chapitre" id="design" data-chapitre="design" data-i="4" data-cote="gauche" aria-labelledby="titre-design">
+    <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
+      <p class="surtitre">04 — Design &amp; 3D</p>
+      <h2 class="titre" id="titre-design"><span class="mot"><span>Design</span></span> <span class="mot"><span>&amp;</span></span> <span class="mot"><span>3D</span></span></h2>
+      <p class="texte">Identités visuelles, logos et modélisation 3D sous Blender.</p>
+      <ul class="tags tags--outils" aria-label="Outils"><li>Photoshop</li><li>Blender</li></ul>
+    </div>
+    <div class="bloc sous-etape" data-k="1" data-cote="droite">
+      <p class="type">Identité graphique · SAE</p>
+      <h3 class="titre-projet">Trip Ice</h3>
+      <p class="texte">Logo, déclinaisons, typographies et moodboard pour une marque de glaces.</p>
+      <ul class="tags" aria-label="Livrables"><li>Logo</li><li>Déclinaisons</li><li>Typographies</li><li>Moodboard</li></ul>
+      <p class="actions"><a class="bouton bouton--secondaire lien-planche" href="assets/projets/trip-ice.webp" target="_blank" rel="noopener" aria-label="Voir la planche Trip Ice en grand (nouvel onglet)">Voir la planche <span aria-hidden="true">↗</span></a></p>
+    </div>
+    <div class="bloc sous-etape" data-k="2" data-cote="gauche">
+      <p class="type">3D</p>
+      <h3 class="titre-projet">Modélisation</h3>
+      <p class="texte">Modélisation et préparation de modèles sous Blender, pour le jeu et le web.</p>
+      <ul class="tags tags--outils" aria-label="Outils"><li>Blender</li><li>Unity</li></ul>
+      <p class="suite"><button type="button" class="lien-suite" data-aller="contact">Suite&nbsp;: 05 Contact <span aria-hidden="true">↓</span></button></p>
+    </div>
+  </section>
+
+  <!-- 05 — CONTACT -->
+  <section class="chapitre" id="contact" data-chapitre="contact" data-i="5" data-cote="gauche" aria-labelledby="titre-contact">
+    <div class="bloc">
+      <p class="surtitre">05 — Contact</p>
+      <h2 class="titre" id="titre-contact"><span class="mot"><span>Contact</span></span></h2>
+      <p class="texte">Je recherche un stage de 2ᵉ année de BUT MMI, en développement en priorité, ouvert à la vidéo, au design et à la 3D.</p>
+      <p class="actions">
+        <span class="bouton bouton--bientot cta-ecrire" aria-disabled="true">M’écrire <span class="bouton-etat">Bientôt</span></span>
+        <span class="bouton bouton--secondaire bouton--bientot cta-cv" aria-disabled="true">Télécharger le CV <span class="bouton-etat">Bientôt</span></span>
+        <button type="button" class="bouton bouton--secondaire" data-aller="hub">Revenir à l’accueil <span aria-hidden="true">↑</span></button>
+      </p>
+      <ul class="liens-sociaux" aria-label="Réseaux et liens">
+        <li><span class="lien-bientot" data-lien="youtube" aria-disabled="true">YouTube <span class="bouton-etat">Bientôt</span></span></li>
+        <li><span class="lien-bientot" data-lien="tiktok" aria-disabled="true">TikTok <span class="bouton-etat">Bientôt</span></span></li>
+      </ul>
+      <p class="micro-pied">Paul Pouyadoux · Portfolio 2026</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================== Fiche (code conservé, rien ne l'ouvre dans ce tour) ============================== -->
+<aside id="fiche" role="dialog" aria-modal="true" aria-labelledby="fiche-titre" hidden></aside>
+
+<!-- ============================== Menu mobile (construit par interface.js) ============================== -->
+<div id="menu-mobile" role="dialog" aria-modal="true" aria-label="Menu" hidden></div>
+
+<!-- ============================== Curseur, messages, défilement ============================== -->
+<div id="curseur" aria-hidden="true"><div class="point"></div><div class="anneau"></div><div class="libelle"></div></div>
+<p id="chargement" hidden>Chargement</p>
+<div id="toast" role="status"></div>
+<div id="annonce" class="visuellement-cache" aria-live="polite" aria-atomic="true"></div>
+<div id="defilement" aria-hidden="true"></div>
+
+<noscript><p class="sans-js">La version immersive demande JavaScript. <a href="simple.html">Version simple ↗</a></p></noscript>
+
+</body>
+</html>

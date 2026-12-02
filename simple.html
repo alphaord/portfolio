@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Paul Pouyadoux — Portfolio (version simple)</title>
+  <meta name="description" content="Portfolio de Paul Pouyadoux, étudiant en BUT MMI&#160;: développement web et jeu vidéo, vidéo, design et 3D.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Paul Pouyadoux — Portfolio">
+  <meta property="og:description" content="Portfolio de Paul Pouyadoux, étudiant en BUT MMI&#160;: développement web et jeu vidéo, vidéo, design et 3D.">
+  <!-- Aperçu de partage : aucune og:image tant qu’une image propre n’existe pas (l’ancienne bannière est retirée).
+       À la mise en ligne : og:image en URL absolue, og:url, et twitter:card « summary_large_image ». -->
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#08090D">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23121418'/%3E%3Cpath fill='%23FFFFFF' fill-rule='evenodd' d='M34 24H55C67 24 74 31 74 43C74 55 67 62 55 62H46V78H34ZM46 34V52H54C60 52 63 48.5 63 43C63 37.5 60 34 54 34Z'/%3E%3C/svg%3E">
+
+  <!-- Police : Outfit seule (graisses 300 à 800). Feuille simple, sans script : la page est aussi servie dans un
+       cadre à la politique de sécurité stricte (aucun script en ligne, aucun gestionnaire d’événement en attribut, aucun style en ligne). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&amp;display=swap">
+  <link rel="stylesheet" href="css/simple.css">
+
+  <!-- Contenu (window.PORTFOLIO) puis le script de la page, tous deux différés, dans cet ordre -->
+  <script src="contenu.js" defer></script>
+  <script src="js/simple.js" defer></script>
+</head>
+<body>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+
+  <!-- Logos redessinés (mêmes tracés que js/interface.js) : plateformes en couleur, logiciels en couleur du texte -->
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="logo-youtube" viewBox="0 0 28 20"><path fill="#FF0033" d="M27.4 3.1C27.1 1.9 26.1.9 24.9.6 22.7 0 14 0 14 0S5.3 0 3.1.6C1.9.9.9 1.9.6 3.1 0 5.3 0 10 0 10s0 4.7.6 6.9c.3 1.2 1.3 2.2 2.5 2.5C5.3 20 14 20 14 20s8.7 0 10.9-.6c1.2-.3 2.2-1.3 2.5-2.5.6-2.2.6-6.9.6-6.9s0-4.7-.6-6.9Z"/><path fill="#FFF" d="M11.2 14.3 18.4 10 11.2 5.7Z"/></symbol>
+      <symbol id="logo-tiktok" viewBox="0 0 24 24"><path fill="#25F4EE" transform="translate(-.9 -.9)" d="M12.4 2.5H15.5C15.5 5.3 17.6 7.5 20.4 7.6V10.8C18.6 10.8 16.9 10.2 15.5 9.2V15.4A6.2 6.2 0 1 1 9.3 9.2V12.3A3.1 3.1 0 1 0 12.4 15.4Z"/><path fill="#FE2C55" transform="translate(.9 .9)" d="M12.4 2.5H15.5C15.5 5.3 17.6 7.5 20.4 7.6V10.8C18.6 10.8 16.9 10.2 15.5 9.2V15.4A6.2 6.2 0 1 1 9.3 9.2V12.3A3.1 3.1 0 1 0 12.4 15.4Z"/><path fill="#FFF" d="M12.4 2.5H15.5C15.5 5.3 17.6 7.5 20.4 7.6V10.8C18.6 10.8 16.9 10.2 15.5 9.2V15.4A6.2 6.2 0 1 1 9.3 9.2V12.3A3.1 3.1 0 1 0 12.4 15.4Z"/></symbol>
+      <symbol id="logo-unity" viewBox="0 0 24 24"><path fill="currentColor" opacity=".2" d="M12 3 19.8 7.5 12 12 4.2 7.5Z"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 19.8 7.5V16.5L12 21 4.2 16.5V7.5Z"/><path d="M4.2 7.5 12 12 19.8 7.5M12 12V21"/></g></symbol>
+      <symbol id="logo-blender" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><circle cx="14.6" cy="13.9" r="5.6"/><path d="M13.6 8.3 3.2 7.1"/><path d="M9.4 12.2 5.2 13"/></g><circle cx="14.6" cy="13.9" r="2.5" fill="currentColor"/></symbol>
+      <symbol id="logo-photoshop" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.2" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.9" text-anchor="middle" font-size="9.4" fill="currentColor" font-family="Outfit, system-ui, sans-serif" font-weight="800">Ps</text></symbol>
+      <symbol id="logo-aftereffects" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4.2" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.9" text-anchor="middle" font-size="9.4" fill="currentColor" font-family="Outfit, system-ui, sans-serif" font-weight="800">Ae</text></symbol>
+      <symbol id="logo-capcut" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M6.4 8.4 11.3 12 6.4 15.6ZM17.6 8.4 12.7 12 17.6 15.6Z"/></symbol>
+      <symbol id="logo-html5" viewBox="0 0 24 24"><path fill="currentColor" d="M3.6 2 5.2 19.9 12 22 18.8 19.9 20.4 2Z"/><path fill="#FFF" fill-opacity=".22" d="M12 3.6V20.3L17.4 18.7 18.8 3.6Z"/><path fill="#08090D" d="M7.4 6.2H16.6L16.4 8.4H9.8L10 10.7H16.2L15.6 17 12 18 8.4 17 8.2 14.3H10.3L10.4 15.4 12 15.9 13.6 15.4 13.8 12.9H8.1Z"/></symbol>
+      <symbol id="logo-css3" viewBox="0 0 24 24"><path fill="currentColor" d="M3.6 2 5.2 19.9 12 22 18.8 19.9 20.4 2Z"/><path fill="#FFF" fill-opacity=".22" d="M12 3.6V20.3L17.4 18.7 18.8 3.6Z"/><path fill="#08090D" d="M7.6 6.2H16.6L15.6 17 12 18 8.4 17 8.2 14.3H10.3L10.4 15.4 12 15.9 13.6 15.4 13.8 12.9H8.6L8.4 10.7H14L14.2 8.4H7.8Z"/></symbol>
+      <symbol id="logo-js" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="2.4" fill="currentColor"/><text x="19.6" y="19" text-anchor="end" font-size="8.8" fill="#08090D" font-family="Outfit, system-ui, sans-serif" font-weight="800">JS</text></symbol>
+      <symbol id="logo-csharp" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 2.3 20.4 7.15V16.85L12 21.7 3.6 16.85V7.15Z"/><text x="12" y="15.4" text-anchor="middle" font-size="8" fill="currentColor" font-family="Outfit, system-ui, sans-serif" font-weight="800">C#</text></symbol>
+      <symbol id="logo-googleplay" viewBox="0 0 24 24"><path fill="#1E9BFF" d="M4.2 2.6 12.6 12 4.2 21.4Z"/><path fill="#00E676" d="M4.2 2.6 16.4 9.6 12.6 12Z"/><path fill="#FFC400" d="M16.4 9.6 20.6 12 16.4 14.4 12.6 12Z"/><path fill="#FF3D48" d="M12.6 12 16.4 14.4 4.2 21.4Z"/></symbol>
+      <symbol id="logo-appstore" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4.6" fill="#1A8CF6"/><path fill="#FFF" fill-opacity=".14" d="M2 6.6C2 4.1 4.1 2 6.6 2H17.4C19.9 2 22 4.1 22 6.6V9C15 7.4 9 7.4 2 9Z"/><g fill="none" stroke="#FFF" stroke-width="1.7" stroke-linecap="round"><path d="M13.3 5.9 7.7 15.6M10.7 5.9 16.3 15.6M6.4 13.1H17.6M7 17.4 6.4 18.4M17 17.4 17.6 18.4"/></g></symbol>
+      <symbol id="logo-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3.9" ry="9"/><path d="M3.4 9H20.6M3.4 15H20.6"/></g></symbol>
+      <symbol id="logo-pc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="2.6" y="4" width="18.8" height="12.6" rx="1.6"/><path d="M9 20.4H15M12 16.6V20.4"/></g></symbol>
+      <symbol id="logo-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="15" rx="1.5"/><path d="M3.6 17 9 11.6 13 15.6 15.6 13 20.4 17.8"/><circle cx="16" cy="9" r="1.6"/></g></symbol>
+      <symbol id="logo-lecture" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" d="M10 8.2 16 12 10 15.8Z"/></symbol>
+      <symbol id="logo-telephone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.6 5H13.4"/></g></symbol>
+    </defs>
+  </svg>
+
+  <!-- Le fil jaune (signature du site) : uniforme de haut en bas, dans sa propre colonne sombre à gauche -->
+  <div class="fil" aria-hidden="true"></div>
+
+  <header class="entete" id="haut">
+    <div class="enveloppe entete-barre">
+      <p class="libelle">Portfolio 2026</p>
+      <a class="pilule" href="index.html?immersif">Version immersive <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="contenu" tabindex="-1">
+
+    <!-- 00 — ACCUEIL -->
+    <section class="section s-accueil" id="accueil" aria-labelledby="titre-accueil">
+      <div class="enveloppe accueil-grille">
+        <div class="accueil-texte">
+          <h1 class="titre-accueil" id="titre-accueil" data-k="nom">Paul Pouyadoux</h1>
+          <p class="role">Étudiant en BUT MMI, 2<sup>e</sup>&nbsp;année</p>
+          <p class="intro">Je développe des sites et des jeux web en JavaScript, et je conçois seul Depth Blitz, un jeu mobile sous Unity. Je réalise aussi des vidéos pour YouTube et TikTok, ainsi que des projets de design graphique et de 3D.</p>
+          <p class="pastille" id="pastille"><span class="pastille-point" aria-hidden="true"></span>En recherche de stage · développement en priorité</p>
+        </div>
+        <nav class="sommaire" aria-label="Sommaire">
+          <ol>
+            <li><a class="sommaire-lien" href="#code" data-monde="code"><span class="sommaire-num">01</span><span class="sommaire-nom">Code</span><span class="sommaire-fleche" aria-hidden="true">↓</span></a></li>
+            <li><a class="sommaire-lien" href="#depth-blitz" data-monde="depthblitz"><span class="sommaire-num">02</span><span class="sommaire-nom">Depth Blitz</span><span class="sommaire-fleche" aria-hidden="true">↓</span></a></li>
+            <li><a class="sommaire-lien" href="#video" data-monde="video"><span class="sommaire-num">03</span><span class="sommaire-nom">Vidéo &amp; chaîne</span><span class="sommaire-fleche" aria-hidden="true">↓</span></a></li>
+            <li><a class="sommaire-lien" href="#design" data-monde="design"><span class="sommaire-num">04</span><span class="sommaire-nom">Design &amp; 3D</span><span class="sommaire-fleche" aria-hidden="true">↓</span></a></li>
+            <li><a class="sommaire-lien" href="#contact" data-monde="contact"><span class="sommaire-num">05</span><span class="sommaire-nom">Contact</span><span class="sommaire-fleche" aria-hidden="true">↓</span></a></li>
+          </ol>
+        </nav>
+      </div>
+    </section>
+
+    <!-- 01 — CODE : projets du monde « code » (contenu.projets), dans l’ordre -->
+    <section class="section bande s-code" id="code" aria-labelledby="titre-code">
+      <div class="enveloppe">
+        <div class="tete-section">
+          <p class="libelle">01 — Développement</p>
+          <h2 class="titre-section" id="titre-code">Code</h2>
+          <p class="intro">Sites et jeux web en HTML, CSS et JavaScript&nbsp;; jeu mobile en C# sous Unity.</p>
+        </div>
+
+        <div class="projets" id="code-projets">
+          <article class="carte projet">
+            <div class="fenetre-barre" aria-hidden="true"><span></span><span></span><span></span></div>
+            <figure class="projet-visuel"><img src="assets/projets/halles-beziers.webp" alt="Aperçu du projet Les Halles de Béziers" width="1280" height="720" loading="lazy" decoding="async"></figure>
+            <div class="projet-corps">
+              <p class="type">SAE 105 · Site vitrine</p>
+              <h3 class="titre-carte">Les Halles de Béziers</h3>
+              <p class="texte">Site de quatre pages&nbsp;: 21 commerçants classés en 8 catégories avec filtres en JavaScript, galerie, formulaire de contact et visite virtuelle à 360° (12 panoramas, A-Frame). Responsive, sans framework.</p>
+              <ul class="etiquettes" aria-label="Outils">
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-html5"/></svg><span>HTML</span></li>
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-css3"/></svg><span>CSS</span></li>
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-js"/></svg><span>JavaScript</span></li>
+                <li><span>A-Frame</span></li>
+              </ul>
+              <p class="actions"><a class="bouton bouton--secondaire lien-projet" href="projets/halles-beziers/index.html" target="_blank" rel="noopener" data-titre="Les Halles de Béziers" aria-label="Voir le projet Les Halles de Béziers (nouvel onglet)">Voir le projet <span aria-hidden="true">↗</span></a></p>
+            </div>
+          </article>
+
+          <article class="carte projet">
+            <div class="fenetre-barre" aria-hidden="true"><span></span><span></span><span></span></div>
+            <figure class="projet-visuel"><img src="assets/projets/bersgrok.webp" alt="Aperçu du projet Bersgrok" width="1280" height="720" loading="lazy" decoding="async"></figure>
+            <div class="projet-corps">
+              <p class="type">SAE 202 · Jeu web</p>
+              <h3 class="titre-carte">Bersgrok</h3>
+              <p class="texte">Jeu de plateforme en pixel art sous Phaser 3&nbsp;: deux cartes conçues avec Tiled, reliées par des portails à clés&nbsp;; ennemis, boss et objets de pouvoir (double saut, saut mural, tir).</p>
+              <ul class="etiquettes" aria-label="Outils">
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-js"/></svg><span>JavaScript</span></li>
+                <li><span>Phaser 3</span></li>
+                <li><span>Tiled</span></li>
+              </ul>
+              <p class="actions"><a class="bouton bouton--secondaire lien-projet" href="projets/bersgrok/index.html" target="_blank" rel="noopener" data-titre="Bersgrok" aria-label="Voir le projet Bersgrok (nouvel onglet)">Voir le projet <span aria-hidden="true">↗</span></a></p>
+            </div>
+          </article>
+
+          <article class="carte projet">
+            <div class="fenetre-barre" aria-hidden="true"><span></span><span></span><span></span></div>
+            <figure class="projet-visuel"><div class="emplacement emplacement--16x9" role="img" aria-label="Capture du projet Site officiel de Depth Blitz à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-image"/></svg>Capture à venir</span></div></figure>
+            <div class="projet-corps">
+              <p class="type">Projet personnel · Site vitrine</p>
+              <h3 class="titre-carte">Site officiel de Depth Blitz</h3>
+              <p class="texte">Site du jeu, en français et en anglais&nbsp;: présentation du jeu, des 3 biomes et des 7 sous-marins, liens vers les stores et pages légales. Fond animé en WebGL qui s’assombrit au fil du défilement. Responsive, sans framework.</p>
+              <ul class="etiquettes" aria-label="Outils">
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-html5"/></svg><span>HTML</span></li>
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-css3"/></svg><span>CSS</span></li>
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-js"/></svg><span>JavaScript</span></li>
+                <li><span>WebGL</span></li>
+              </ul>
+            </div>
+          </article>
+        </div>
+
+        <div class="carte outils">
+          <h3 class="titre-carte">Outils</h3>
+          <ul class="etiquettes" aria-label="Outils">
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-html5"/></svg><span>HTML</span></li>
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-css3"/></svg><span>CSS</span></li>
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-js"/></svg><span>JavaScript</span></li>
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-csharp"/></svg><span>C#</span></li>
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-unity"/></svg><span>Unity</span></li>
+            <li><span>A-Frame</span></li>
+            <li><span>Phaser 3</span></li>
+            <li><span>Tiled</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 — DEPTH BLITZ : bleu clair sur toute la section (bandeau avec logo et sous-marin) ; le texte blanc est posé
+         sur des panneaux bleu profond -->
+    <!-- « Captures et vidéo » : seul titre ajouté par rapport à index.html (nécessaire à la hiérarchie h2 > h3) -->
+    <section class="section bande s-depthblitz" id="depth-blitz" aria-labelledby="titre-depthblitz">
+      <div class="db-tete">
+        <div class="enveloppe db-tete-grille">
+          <div class="db-tete-texte">
+            <p class="libelle">02 — Jeu mobile</p>
+            <h2 class="db-titre" id="titre-depthblitz"><img src="assets/depth-blitz-logo-540.webp" alt="Depth Blitz" width="540" height="332" loading="lazy" decoding="async"></h2>
+          </div>
+          <figure class="db-sousmarin">
+            <img src="assets/depth-blitz-sub-mat-400.webp" srcset="assets/depth-blitz-sub-mat-400.webp 400w, assets/depth-blitz-sub-mat-800.webp 800w" sizes="(max-width: 720px) 240px, 380px" alt="Le Classic, premier sous-marin de Depth Blitz" width="400" height="400" loading="lazy" decoding="async">
+          </figure>
+        </div>
+      </div>
+
+      <div class="db-corps">
+        <div class="enveloppe">
+          <div class="db-grille">
+            <div class="db-presentation">
+              <p class="intro">Shoot’em up mobile sous-marin, conçu et développé seul sous Unity.</p>
+              <ul class="chiffres-jeu" aria-label="Le jeu en chiffres">
+                <li><span class="chiffre">3</span> biomes</li>
+                <li><span class="chiffre">15</span> boss</li>
+                <li><span class="chiffre">7</span> sous-marins</li>
+              </ul>
+              <dl class="fiche">
+                <div data-ligne="role"><dt>Rôle</dt><dd data-k="db-role">Développeur solo — Studio Ordness</dd></div>
+                <div data-ligne="statut"><dt>Statut</dt><dd data-k="db-statut">En développement · sortie prévue sur Android</dd></div>
+              </dl>
+            </div>
+            <article class="carte db-principe">
+              <h3 class="titre-carte">Le principe</h3>
+              <p class="texte" data-k="db-texte">Un shoot’em up mobile&nbsp;: on pilote un petit sous-marin toujours plus profond dans les abysses, avec des cartes de pouvoirs. Conception, code, 3D et interface&nbsp;: tout est fait seul, sous Unity.</p>
+              <ul class="etiquettes" aria-label="Outils">
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-unity"/></svg><span>Unity</span></li>
+                <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-csharp"/></svg><span>C#</span></li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="db-apercus">
+            <h3 class="titre-bloc">Captures et vidéo</h3>
+            <div class="db-medias">
+              <!-- Captures : emplacements au format téléphone, remplacés par contenu.depthBlitz.captures -->
+              <ul class="captures" id="db-captures" aria-label="Captures du jeu">
+                <li><div class="emplacement emplacement--telephone" role="img" aria-label="Capture 1 à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-telephone"/></svg>Capture 1<small>À venir</small></span></div></li>
+                <li><div class="emplacement emplacement--telephone" role="img" aria-label="Capture 2 à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-telephone"/></svg>Capture 2<small>À venir</small></span></div></li>
+                <li><div class="emplacement emplacement--telephone" role="img" aria-label="Capture 3 à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-telephone"/></svg>Capture 3<small>À venir</small></span></div></li>
+              </ul>
+              <!-- Vidéo du jeu (16:9) : miniature et lien de contenu.depthBlitz.video -->
+              <div class="db-video" id="db-video">
+                <div class="emplacement emplacement--16x9" role="img" aria-label="Vidéo du jeu à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-lecture"/></svg>Vidéo à venir</span></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="note" id="db-attente">Le jeu est en développement&nbsp;: la vidéo et les liens seront ajoutés ici.</p>
+          <!-- Boutons du jeu : Site du jeu et Google Play en « Bientôt » tant que leur lien est vide ;
+               App Store et PC ajoutés par js/simple.js seulement une fois leur lien rempli -->
+          <div class="boutons-jeu" id="db-boutons" role="group" aria-label="Voir et installer Depth Blitz">
+            <span class="bouton bouton--jeu bouton--bientot" role="link" aria-disabled="true" aria-label="Site du jeu&#160;: bientôt disponible"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-globe"/></svg><span class="bouton-jeu-texte" aria-hidden="true"><span class="bouton-jeu-haut">Bientôt</span><span class="bouton-jeu-nom">Site du jeu</span></span></span>
+            <span class="bouton bouton--jeu bouton--bientot" role="link" aria-disabled="true" aria-label="Google Play&#160;: bientôt disponible"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-googleplay"/></svg><span class="bouton-jeu-texte" aria-hidden="true"><span class="bouton-jeu-haut">Bientôt</span><span class="bouton-jeu-nom">Google Play</span></span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 — VIDÉO & CHAÎNE : chiffres (contenu.chiffres), liens (contenu.liens), vidéos (contenu.videos) -->
+    <section class="section bande s-video" id="video" aria-labelledby="titre-video">
+      <div class="enveloppe">
+        <div class="tete-section">
+          <p class="libelle">03 — Vidéo</p>
+          <h2 class="titre-section" id="titre-video">Vidéo &amp; chaîne</h2>
+          <p class="intro">Vidéos YouTube et formats courts TikTok, du tournage au montage.</p>
+        </div>
+
+        <div class="video-grille">
+          <div class="video-chaine">
+            <ul class="chiffres-chaine" id="video-chiffres" aria-label="La chaîne en chiffres">
+              <li><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg><span class="chiffre">25,8&nbsp;k</span><span class="chiffre-libelle">abonnés YouTube</span></li>
+              <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-tiktok"/></svg><span class="chiffre">15,1&nbsp;k</span><span class="chiffre-libelle">abonnés TikTok</span></li>
+            </ul>
+            <p class="actions" id="video-actions">
+              <span class="bouton bouton--bientot" role="link" aria-disabled="true" aria-label="YouTube&#160;: bientôt disponible" data-reseau="youtube"><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg>YouTube <span class="etat" aria-hidden="true">Bientôt</span></span>
+              <span class="bouton bouton--bientot" role="link" aria-disabled="true" aria-label="TikTok&#160;: bientôt disponible" data-reseau="tiktok"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-tiktok"/></svg>TikTok <span class="etat" aria-hidden="true">Bientôt</span></span>
+            </p>
+          </div>
+          <article class="carte">
+            <p class="type">Savoir-faire</p>
+            <h3 class="titre-carte">Le montage</h3>
+            <p class="texte" id="montage-texte">Montage, rythme et habillage de vidéos YouTube et de Shorts.</p>
+            <ul class="etiquettes" id="montage-outils" aria-label="Outils">
+              <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-aftereffects"/></svg><span>After Effects</span></li>
+              <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-capcut"/></svg><span>CapCut</span></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="bloc-videos">
+          <h3 class="titre-bloc">Vidéos à la une</h3>
+          <p class="note" id="videos-attente">Miniatures et liens à venir.</p>
+          <!-- Emplacements 16:9, remplacés par contenu.videos (titre, miniature, lien) -->
+          <ul class="videos" id="videos" aria-label="Vidéos à la une">
+            <li><div class="emplacement emplacement--16x9" role="img" aria-label="Vidéo 1&#160;: miniature à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-lecture"/></svg>Miniature à venir</span></div></li>
+            <li><div class="emplacement emplacement--16x9" role="img" aria-label="Vidéo 2&#160;: miniature à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-lecture"/></svg>Miniature à venir</span></div></li>
+            <li><div class="emplacement emplacement--16x9" role="img" aria-label="Vidéo 3&#160;: miniature à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-lecture"/></svg>Miniature à venir</span></div></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 — DESIGN & 3D : projets du monde « design » (contenu.projets), puis la modélisation -->
+    <section class="section bande s-design" id="design" aria-labelledby="titre-design">
+      <div class="enveloppe">
+        <div class="tete-section">
+          <p class="libelle">04 — Design &amp; 3D</p>
+          <h2 class="titre-section" id="titre-design">Design &amp; 3D</h2>
+          <p class="intro">Identités visuelles, logos et modélisation 3D sous Blender.</p>
+          <ul class="etiquettes" aria-label="Outils">
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-photoshop"/></svg><span>Photoshop</span></li>
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-blender"/></svg><span>Blender</span></li>
+          </ul>
+        </div>
+
+        <div class="projets projets--design" id="design-projets">
+          <article class="carte projet projet--large">
+            <figure class="projet-visuel"><img src="assets/projets/trip-ice-760.webp" alt="Aperçu du projet Trip Ice" width="760" height="428" loading="lazy" decoding="async"></figure>
+            <div class="projet-corps">
+              <p class="type">Identité graphique · SAE</p>
+              <h3 class="titre-carte">Trip Ice</h3>
+              <p class="texte">Logo, déclinaisons, typographies et moodboard pour une marque de glaces.</p>
+              <ul class="etiquettes" aria-label="Livrables">
+                <li><span>Logo</span></li>
+                <li><span>Déclinaisons</span></li>
+                <li><span>Typographies</span></li>
+                <li><span>Moodboard</span></li>
+              </ul>
+              <p class="actions"><a class="bouton bouton--secondaire lien-planche" href="assets/projets/trip-ice.webp" target="_blank" rel="noopener" data-titre="Trip Ice — planche" aria-label="Voir la planche Trip Ice en grand (nouvel onglet)">Voir la planche <span aria-hidden="true">↗</span></a></p>
+            </div>
+          </article>
+        </div>
+
+        <article class="carte modelisation">
+          <p class="type">3D</p>
+          <h3 class="titre-carte">Modélisation</h3>
+          <p class="texte">Modélisation et préparation de modèles sous Blender, pour le jeu et le web.</p>
+          <ul class="etiquettes" aria-label="Outils">
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-blender"/></svg><span>Blender</span></li>
+            <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-unity"/></svg><span>Unity</span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 05 — CONTACT : e-mail, CV et réseaux lus depuis contenu.js (jamais écrits en dur ici) -->
+    <section class="section s-contact" id="contact" aria-labelledby="titre-contact">
+      <div class="enveloppe">
+        <div class="carte contact">
+          <p class="libelle">05 — Contact</p>
+          <h2 class="titre-section" id="titre-contact">Contact</h2>
+          <p class="intro">Je recherche un stage de 2<sup>e</sup>&nbsp;année de BUT MMI, en développement en priorité, ouvert à la vidéo, au design et à la 3D.</p>
+
+          <!-- Adresse (affichée seulement quand contenu.email est rempli) : texte sélectionnable + bouton Copier -->
+          <div class="adresse" id="contact-adresse" hidden>
+            <p class="adresse-libelle">Adresse e-mail</p>
+            <p class="adresse-ligne"><span class="adresse-texte" id="adresse-texte"></span><button class="bouton bouton--secondaire bouton--petit" id="copier" type="button" aria-describedby="adresse-texte">Copier</button></p>
+          </div>
+
+          <p class="actions" id="contact-actions">
+            <span class="bouton bouton--bientot" role="link" aria-disabled="true" aria-label="M’écrire&#160;: bientôt disponible" data-cta="ecrire">M’écrire <span class="etat" aria-hidden="true">Bientôt</span></span>
+            <span class="bouton bouton--bientot" role="link" aria-disabled="true" aria-label="Télécharger le CV&#160;: bientôt disponible" data-cta="cv">Télécharger le CV <span class="etat" aria-hidden="true">Bientôt</span></span>
+          </p>
+
+          <ul class="reseaux" id="reseaux" aria-label="Réseaux et liens">
+            <li><span class="bouton bouton--bientot bouton--petit" role="link" aria-disabled="true" aria-label="YouTube&#160;: bientôt disponible"><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg>YouTube <span class="etat" aria-hidden="true">Bientôt</span></span></li>
+            <li><span class="bouton bouton--bientot bouton--petit" role="link" aria-disabled="true" aria-label="TikTok&#160;: bientôt disponible"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-tiktok"/></svg>TikTok <span class="etat" aria-hidden="true">Bientôt</span></span></li>
+          </ul>
+
+          <p class="retour-haut"><a class="lien" href="#haut">Revenir à l’accueil <span aria-hidden="true">↑</span></a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <div class="enveloppe pied-barre">
+      <p><span data-k="nom">Paul Pouyadoux</span> · Portfolio 2026</p>
+      <a class="lien" href="index.html?immersif">Version immersive <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+
+  <!-- Visionneuse : utilisée seulement quand la page tourne dans un cadre (aperçu) ; ouverte par js/simple.js -->
+  <div class="visionneuse" id="visionneuse" role="dialog" aria-modal="true" aria-labelledby="visionneuse-titre" hidden>
+    <div class="visionneuse-barre">
+      <p class="visionneuse-titre" id="visionneuse-titre">Projet</p>
+      <button type="button" class="bouton bouton--primaire visionneuse-fermer">Retour au portfolio <span aria-hidden="true">✕</span></button>
+    </div>
+  </div>
+
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+</body>
+</html>

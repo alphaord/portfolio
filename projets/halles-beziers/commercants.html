@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Commerçants – Les Halles</title>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="./assets/css/style.css" />
+
+  <!-- JS du site (sticky header etc.) -->
+  <script src="./assets/js/main.js" defer></script>
+</head>
+
+<body>
+
+  <!-- ===============================
+       HEADER (même que tes autres pages avec logos)
+       =============================== -->
+  <header class="site-header" id="siteHeader">
+    <a class="logo" href="./index.html">
+      <img src="./assets/img/logo-halles.png" alt="Logo Les Halles de Béziers">
+    </a>
+
+    <nav class="nav" id="nav">
+      <a href="./index.html">Accueil</a>
+      <a class="is-active" href="./commercants.html">Commerçants</a>
+      <a href="./visite3d.html">Visite 360°</a>
+      <a href="./contact.html">Contact</a>
+    </nav>
+    <!-- ===============================
+         BURGER (mobile)
+         =============================== -->
+    <button class="burger" id="burger" type="button"
+      aria-label="Ouvrir le menu"
+      aria-controls="nav"
+      aria-expanded="false">
+      <span class="burger__bar" aria-hidden="true"></span>
+      <span class="burger__bar" aria-hidden="true"></span>
+      <span class="burger__bar" aria-hidden="true"></span>
+    </button>
+
+    <a class="logo logo--right" href="https://www.agglobeziers.fr" target="_blank" rel="noopener">
+      <img src="./assets/img/logo-beziers.svg" alt="Logo Béziers Méditerranée">
+    </a>
+  </header>
+
+  <!-- ===============================
+       MAIN
+       =============================== -->
+  <main class="container">
+    <section class="section">
+      <div class="section-head">
+        <p class="kicker">LES HALLES DE BÉZIERS</p>
+        <h1>Nos commerçants</h1>
+        
+      </div>
+<!-- ===============================
+     FILTRES / CATÉGORIES
+     =============================== -->
+<div class="merchant-filters" aria-label="Filtrer les commerçants">
+  <button class="filter-btn is-active" type="button" data-filter="all">Tous</button>
+  <button class="filter-btn" type="button" data-filter="traiteur">Traiteurs</button>
+  <button class="filter-btn" type="button" data-filter="boucherie">Boucheries</button>
+  <button class="filter-btn" type="button" data-filter="primeur">Primeurs</button>
+  <button class="filter-btn" type="button" data-filter="poisson">Poisson / Mer</button>
+  <button class="filter-btn" type="button" data-filter="boulangerie">Boulangerie</button>
+  <button class="filter-btn" type="button" data-filter="fromage">Fromages</button>
+  <button class="filter-btn" type="button" data-filter="epicerie">Épicerie</button>
+  <button class="filter-btn" type="button" data-filter="sucre">Pâtisserie</button>
+</div>
+
+      <!-- ===============================
+           GRID
+           =============================== -->
+      <div class="merchants-grid">
+
+
+        <!-- 1 -->
+        <article class="merchant" tabindex="0" data-category="traiteur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/destination-liban.jpg" alt="Destination Liban">
+              <div class="book__meta">
+                <h2>Destination Liban</h2>
+                <p>Spécialités libanaises</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Mezzés</li>
+                <li>Falafels / houmous</li>
+                <li>Sandwichs / assiettes</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2 -->
+        <article class="merchant" tabindex="0" data-category="primeur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/nologo.png" alt="Bonifas Escrihuela">
+              <div class="book__meta">
+                <h2>Bonifas Escrihuela</h2>
+                <p>Primeur</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Fruits & légumes de saison</li>
+                <li>Panier du marché </li>
+                <li>Herbes / condiments</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3 -->
+        <article class="merchant" tabindex="0" data-category="boucherie">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/boucherie-chevaline-bonifas.jpg" alt="Boucherie chevaline Bonifas">
+              <div class="book__meta">
+                <h2>Boucherie chevaline Bonifas</h2>
+                <p>Boucherie</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Découpes & préparations</li>
+                <li>Conseils de cuisson</li>
+                <li>Produits traiteur</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4 -->
+        <article class="merchant" tabindex="0" data-category="epicerie">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/maison-allard.webp" alt="Maison Alard">
+              <div class="book__meta">
+                <h2>Maison Alard</h2>
+                <p>Épicier</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Épicerie salée/sucrée</li>
+                <li>Huiles / sauces / condiments</li>
+                <li>Produits du terroir</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5 -->
+        <article class="merchant" tabindex="0" data-category="traiteur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/mano-di-pasta.jpg" alt="Mano di pasta">
+              <div class="book__meta">
+                <h2>Mano di pasta</h2>
+                <p>Traiteur italien</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Pâtes fraîches</li>
+                <li>Plats cuisinés</li>
+                <li>Sauces & accompagnements</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6 -->
+       <article class="merchant" tabindex="0" data-category="sucre">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/entremets-chocolats.png" alt="Entremets et chocolats">
+              <div class="book__meta">
+                <h2>Entremets et chocolats</h2>
+                <p>Pâtisserie</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Entremets</li>
+                <li>Chocolats / confiseries</li>
+                <li>Petits desserts</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 7 -->
+        <article class="merchant" tabindex="0" data-category="boucherie">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/empreinte-bio.webp" alt="L’empreinte bio">
+              <div class="book__meta">
+                <h2>L’empreinte bio</h2>
+                <p>Boucherie</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Viandes & préparations</li>
+                <li>Charcuterie</li>
+                <li>Conseils cuisson</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 8 -->
+        <article class="merchant" tabindex="0" data-category="poisson">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/o-huitres.jfif" alt="O Huitres">
+              <div class="book__meta">
+                <h2>O Huitres</h2>
+                <p>Traiteur mer</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Huîtres</li>
+                <li>Plateaux</li>
+                <li>Condiments / accompagnements</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 9 -->
+        <article class="merchant" tabindex="0" data-category="boucherie">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/malambo.png" alt="Malambo">
+              <div class="book__meta">
+                <h2>Malambo</h2>
+                <p>Bar à viande</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Sélection de viandes</li>
+                <li>Assiettes / tapas</li>
+                <li>Cuissons & suggestions</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 10 -->
+        <article class="merchant" tabindex="0" data-category="traiteur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/maison-ambre.jpg" alt="La Maison d’Ambre">
+              <div class="book__meta">
+                <h2>La Maison d’Ambre</h2>
+                <p>Traiteur marocain</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Couscous / tajines</li>
+                <li>Pâtisseries</li>
+                <li>Épices & sauces</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 11 -->
+        <article class="merchant" tabindex="0" data-category="traiteur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/jambon-iberique.webp" alt="La Maison du jambon ibérique">
+              <div class="book__meta">
+                <h2>La Maison du jambon ibérique</h2>
+                <p>Traiteur ibérique</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Jambons & charcuteries </li>
+                <li>Fromages</li>
+                <li>Tapas / plateaux</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 12 -->
+        <article class="merchant" tabindex="0" data-category="poisson">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/mas-de-frangins.jfif" alt="Le Mas de frangins">
+              <div class="book__meta">
+                <h2>Le Mas de frangins</h2>
+                <p>Écailler</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Coquillages</li>
+                <li>Plateaux</li>
+                <li>Conseils dégustation</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 13 -->
+        <article class="merchant" tabindex="0" data-category="traiteur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/philomene.jpg" alt="Philomène traiteur">
+              <div class="book__meta">
+                <h2>Philomène traiteur</h2>
+                <p>Traiteur français</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Plats cuisinés</li>
+                <li>Entrées / salades</li>
+                <li>Pièces cocktail</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 14 -->
+       <article class="merchant" tabindex="0" data-category="poisson">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/poissonnerie.png" alt="La poissonnerie des Halles">
+              <div class="book__meta">
+                <h2>La poissonnerie des Halles</h2>
+                <p>Poissonnier</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Poissons</li>
+                <li>Crustacés</li>
+                <li>Conseils préparation</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 15 -->
+        <article class="merchant" tabindex="0" data-category="primeur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/ferme-rongo.jpg" alt="La Ferme Rongo">
+              <div class="book__meta">
+                <h2>La Ferme Rongo</h2>
+                <p>Primeur</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Légumes & fruits de saison</li>
+                <li>Panier hebdo</li>
+                <li>Produits locaux</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 16 -->
+        <article class="merchant" tabindex="0" data-category="traiteur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/rotisserie.jpg" alt="La Rôtisserie des Halles">
+              <div class="book__meta">
+                <h2>La Rôtisserie des Halles</h2>
+                <p>Rôtisseur</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Volailles rôties</li>
+                <li>Accompagnements</li>
+                <li>Formules à emporter</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 17 -->
+        <article class="merchant" tabindex="0" data-category="boulangerie">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/pains-et-pots.jpg" alt="Pains et pots">
+              <div class="book__meta">
+                <h2>Pains et pots</h2>
+                <p>Fournil artisanal</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Pains artisanaux</li>
+                <li>Viennoiseries</li>
+                <li>Produits sucrés</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 18 -->
+        <article class="merchant" tabindex="0" data-category="fromage">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/nologo.png" alt="La crèmerie biterroise">
+              <div class="book__meta">
+                <h2>La crèmerie biterroise</h2>
+                <p>Fromager</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Fromages</li>
+                <li>Plateaux</li>
+                <li>Crèmerie</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 19 -->
+        <article class="merchant" tabindex="0" data-category="traiteur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/la-casita.webp" alt="La Casita">
+              <div class="book__meta">
+                <h2>La Casita</h2>
+                <p>Traiteur pizzas</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Pizzas</li>
+                <li>Focaccias</li>
+                <li>Formules à emporter</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 20 -->
+        <article class="merchant" tabindex="0" data-category="fromage">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/laiterie-fabre.png" alt="La laiterie Fabre">
+              <div class="book__meta">
+                <h2>La laiterie Fabre</h2>
+                <p>Spécialités fromagères</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Fromages</li>
+                <li>Yaourts / crèmerie</li>
+                <li>Conseils accords</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- 21 -->
+        <article class="merchant" tabindex="0" data-category="traiteur">
+          <div class="book">
+            <div class="book__cover">
+              <img class="book__img" src="./assets/img/commercants/nologo.png" alt="Georgeous">
+              <div class="book__meta">
+                <h2>Georgeous</h2>
+                <p>Traiteur</p>
+              </div>
+            </div>
+            <div class="book__inside">
+              <h3>Produits proposés</h3>
+              <ul>
+                <li>Plats du jour</li>
+                <li>Snacking</li>
+                <li>Formules à emporter</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+      </div>
+      <!-- /grid -->
+    </section>
+  </main>
+<script src="./assets/js/commercants.js"></script>
+  <!-- ===============================
+       FOOTER (même sur toutes les pages)
+       =============================== -->
+  <footer class="site-footer site-footer--pro">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h3>Les Halles de Béziers</h3>
+        <p>Un marché vivant au cœur de la ville.<br>Produits frais, artisans passionnés et convivialité.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Navigation</h3>
+        <ul class="footer-links">
+          <li><a href="./index.html">Accueil</a></li>
+          <li><a href="./commercants.html">Commerçants</a></li>
+          <li><a href="./visite3d.html">Visite 360°</a></li>
+          <li><a href="./contact.html">Contact</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Informations</h3>
+        <p>
+          Place Pierre Semard<br>
+          34500 Béziers<br>
+          <a href="mailto:contact@leshalles-beziers.fr">contact@leshalles-beziers.fr</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>SAE 105 – BUT MMI – IUT de Béziers</p>
+    </div>
+  </footer>
+
+</body>
+</html>

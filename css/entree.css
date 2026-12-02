@@ -1,0 +1,295 @@
+/* =====================================================================================
+   entree.css — écran d'entrée sombre (SPEC_V3 §5.4, charte sombre du 02/12/2026)
+   L'écran est visible par défaut, sans JavaScript : il s'affiche avant three.js. Fond nuit #08090D, texte
+   blanc, police Outfit. Bloc aligné à gauche : « PORTFOLIO 2026 », le nom en 64 px, « Étudiant en BUT MMI »,
+   une ligne jaune (#FFD60A, couleur du Trait) de 2 px qui se dessine de gauche à droite selon le vrai
+   chargement, « Chargement — 64 % », puis
+   deux boutons : « Entrer » (principal, silencieux) et « Entrer avec le son » (secondaire).
+   États posés par js/entree.js sur #entree :
+     [data-trace]   la ligne se dessine (chargement en cours)
+     [data-pret]    chargement terminé : la ligne s'allume (.entree-or balaie de gauche à droite)
+     [data-rempli]  ligne allumée : « Prêt » remplace le pourcentage
+     [data-choix]   les deux boutons sont visibles et actifs
+     [data-choisi]  un choix a été fait ("son" | "silence") : les boutons s'effacent
+     [data-sortie]  fondu de sortie (durée --sortie)
+   Sur <html> (amorce en ligne) : [data-lent] chargement anormalement long.
+   Aucune dépendance aux classes de <body>. Aucune ombre portée de texte (fond uni).
+   ===================================================================================== */
+
+#entree {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-entree, 100);
+  overflow: hidden;
+  background: #08090D;
+  color: var(--ivoire, #FFFFFF);
+  opacity: 1;
+  contain: layout paint style;
+  transition: opacity var(--sortie, .3s) linear;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#entree[data-sortie] { opacity: 0; pointer-events: none; }
+
+/* ---------- Repères de coin (croix de 9 px, blanc 22 %) ---------- */
+.entree-coin {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+}
+.entree-coin::before,
+.entree-coin::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 255, 255, .22);
+}
+.entree-coin::before { left: 4px; top: 0; width: 1px; height: 9px; }
+.entree-coin::after { left: 0; top: 4px; width: 9px; height: 1px; }
+.entree-coin--hg { left: 16px; top: 16px; }
+.entree-coin--hd { right: 16px; top: 16px; }
+.entree-coin--bg { left: 16px; bottom: 16px; }
+.entree-coin--bd { right: 16px; bottom: 16px; }
+
+/* « Version simple ↗ » : même place que la pilule du chrome, visible dès la première image */
+.entree-simple {
+  position: absolute;
+  right: var(--g);
+  top: calc(var(--haut) + 6px);
+}
+
+/* ---------- Bloc aligné à gauche, centré verticalement ---------- */
+.entree-centre {
+  position: absolute;
+  left: var(--gouttiere, 6vw);
+  top: 50%;
+  width: min(560px, calc(100% - 2 * var(--gouttiere, 6vw)));
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.entree-surtitre {
+  margin: 0 0 18px;
+  font-family: var(--f-mono);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--argent, #C4C9D4);
+}
+.entree-nom {
+  margin: 0;
+  font-family: var(--f-texte);
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--ivoire, #FFFFFF);
+}
+.entree-role {
+  margin: 14px 0 0;
+  font-family: var(--f-texte);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--texte-courant, #E6E9F0);
+}
+
+/* ---------- Ligne jaune étincelante (2 px, #FFD60A sur piste #1B1F29) et pourcentage ---------- */
+.entree-chargement {
+  width: min(420px, 100%);
+  margin-top: 44px;
+}
+/* OMEGA (sombre) : overflow visible pour laisser passer le halo jaune de la ligne (les trois calques restent
+   dans la boîte : scaleX et clip-path ne débordent pas) */
+.entree-ligne {
+  position: relative;
+  height: 2px;
+  overflow: visible;
+}
+.entree-piste,
+.entree-trace,
+.entree-or {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.entree-piste { background: #1B1F29; }
+/* Dessin selon le chargement réel : entree.js pose transform: scaleX(f) */
+.entree-trace {
+  background: #FFD60A;
+  box-shadow: 0 0 8px rgba(255, 199, 0, .55);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+/* Allumage final : un jaune plus chaud et plus brillant balaie la ligne de gauche à droite (clip-path piloté
+   par entree.js) ; son halo apparaît une fois le balayage fini (clip-path retiré) */
+.entree-or {
+  background: linear-gradient(90deg, #FFD60A 0%, #FFF06A 82%, #FFFFFF 100%);
+  box-shadow: 0 0 12px rgba(255, 199, 0, .75), 0 0 3px rgba(255, 240, 106, .9);
+  clip-path: inset(0 100% 0 0);
+  -webkit-clip-path: inset(0 100% 0 0);
+}
+
+#entree-pct {
+  display: flex;
+  align-items: baseline;
+  gap: .5em;
+  height: 18px;
+  margin: 12px 0 0;
+  font-family: var(--f-mono);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--argent, #C4C9D4);
+  font-variant-numeric: tabular-nums;
+}
+.entree-chiffres { display: inline-flex; letter-spacing: 0; }
+.entree-roue {
+  display: block;
+  width: 1ch;
+  height: 18px;
+  overflow: hidden;
+}
+/* zéros de tête masqués (« 64 % », pas « 064 % ») : entree.js pose ou retire data-zero */
+.entree-roue[data-zero] { display: none; }
+.entree-bande {
+  display: flex;
+  flex-direction: column;
+  transition: transform .26s var(--ease);
+  will-change: transform;
+}
+.entree-bande > span { display: block; height: 18px; text-align: center; }
+.entree-unite { margin-left: -.25em; }
+.entree-pret { display: none; color: #FFD60A; }
+#entree[data-rempli] :is(.entree-libelle-pct, .entree-chiffres, .entree-unite) { display: none; }
+#entree[data-rempli] .entree-pret { display: inline; }
+
+/* ---------- Les deux boutons (après l'allumage de la ligne) ---------- */
+#entree-choix {
+  margin-top: 36px;
+  visibility: hidden;
+}
+#entree[data-choix] #entree-choix { visibility: visible; }
+
+.entree-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.entree-apparait {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .5s var(--ease), transform .5s var(--ease), background-color var(--t-survol) var(--ease), border-color var(--t-survol) var(--ease), color var(--t-survol) var(--ease);
+  transition-delay: calc(var(--k, 0) * 80ms), calc(var(--k, 0) * 80ms), 0s, 0s, 0s;
+}
+#entree[data-choix] .entree-apparait { opacity: 1; transform: none; }
+#entree[data-choisi] .entree-apparait {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition-duration: .22s;
+  transition-delay: 0s;
+}
+#entree[data-choisi] #entree-choix { pointer-events: none; }
+/* Sur l'écran d'entrée : bouton principal blanc qui s'allume en jaune du Trait au survol (texte nuit, 14:1) ;
+   secondaire en contour blanc 40 % qui passe au blanc plein */
+#entree #entrer-silence:is(:hover, :focus-visible) { background: #FFD60A; border-color: #FFD60A; color: #08090D; }
+#entree #entrer-son:is(:hover, :focus-visible) { background: transparent; border-color: #FFFFFF; color: #FFFFFF; box-shadow: inset 0 0 0 1px #FFFFFF; }
+
+/* ---------- Chargement anormalement long (amorce en ligne, ≥ 20 s, ou erreur de chargement) ---------- */
+.entree-lent {
+  position: absolute;
+  left: var(--gouttiere, 6vw);
+  right: var(--g);
+  bottom: calc(var(--haut) + 20px);
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--argent, #C4C9D4);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .6s var(--ease);
+}
+.entree-lent a {
+  color: var(--ivoire, #FFFFFF);
+  background-image: linear-gradient(#FFD60A, #FFD60A);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+  padding-bottom: 2px;
+}
+html[data-lent] #entree:not([data-pret]) .entree-lent { opacity: 1; visibility: visible; }
+
+/* Voile de sortie (gardé pour main.js) : couleur nuit, jamais de flash blanc */
+.entree-voile {
+  position: absolute;
+  inset: 0;
+  background: #08090D;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Sans JavaScript ---------- */
+.sans-js {
+  position: fixed;
+  left: var(--gouttiere, 6vw);
+  right: var(--g);
+  bottom: calc(var(--haut) + 40px);
+  z-index: calc(var(--z-entree, 100) + 1);
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--argent, #C4C9D4);
+}
+.sans-js a { color: var(--ivoire, #FFFFFF); border-bottom: 1px solid #FFD60A; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 767px) {
+  .entree-coin--hg,
+  .entree-coin--bg { left: 8px; }
+  .entree-coin--hd,
+  .entree-coin--bd { right: 8px; }
+  .entree-coin--hg,
+  .entree-coin--hd { top: 8px; }
+  .entree-coin--bg,
+  .entree-coin--bd { bottom: 8px; }
+
+  .entree-nom { font-size: clamp(40px, 11vw, 56px); }
+  .entree-chargement { margin-top: 32px; }
+  #entree-choix { margin-top: 28px; }
+  .entree-boutons { flex-direction: column; align-items: stretch; width: 100%; }
+  .entree-boutons .bouton { width: 100%; }
+}
+
+/* Écrans bas (téléphone à l'horizontale) */
+@media (max-height: 520px) {
+  .entree-surtitre { margin-bottom: 10px; }
+  .entree-nom { font-size: 44px; }
+  .entree-chargement { margin-top: 20px; }
+  #entree-choix { margin-top: 18px; }
+  .entree-boutons { flex-direction: row; width: auto; }
+  .entree-boutons .bouton { width: auto; }
+}
+
+/* ---------- Mouvement réduit : simples fondus ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .entree-apparait { transform: none; transition: opacity .3s linear; }
+  #entree[data-choisi] .entree-apparait { transform: none; }
+  .entree-bande { transition: none; }
+}

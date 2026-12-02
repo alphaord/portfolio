@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<!-- HTML5 -->
+
+<html lang="fr">
+<!-- langue FR -->
+
+<head>
+  <!-- Infos techniques (non visible) -->
+  <meta charset="UTF-8">
+  <!-- encodage : évite les caractères bizarres -->
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- responsive mobile -->
+
+  <title>Les Halles de Béziers</title>
+  <!-- titre onglet -->
+
+  <link rel="stylesheet" href="./assets/css/style.css">
+  <!-- CSS principal -->
+
+  <script src="./assets/js/main.js" defer></script>
+  <!-- JS (defer = après chargement HTML) -->
+</head>
+
+<body class="home">
+<!-- ===============================
+     FAUSSES PUBLICITÉS (BLAGUE)
+     =============================== -->
+<div class="fake-ad fake-ad--left">PUBLICITÉ</div>
+<div class="fake-ad fake-ad--right">PUBLICITÉ</div>
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header" id="siteHeader">
+    <!-- Logo du site -->
+    <a class="logo" href="./index.html">
+      <img
+        src="./assets/img/logo-halles.png"
+        alt="Logo des Halles de Béziers"
+      >
+    </a>
+
+    <!-- Navigation -->
+    <nav class="nav" id="nav">
+      <a class="is-active" href="./index.html">Accueil</a>
+      <a href="./commercants.html">Commerçants</a>
+      <a href="./visite3d.html">Visite 360°</a>
+      <a href="./contact.html">Contact</a>
+    </nav>
+
+    <!-- ===============================
+         BURGER (mobile)
+         =============================== -->
+    <button class="burger" id="burger" type="button"
+      aria-label="Ouvrir le menu"
+      aria-controls="nav"
+      aria-expanded="false">
+      <span class="burger__bar" aria-hidden="true"></span>
+      <span class="burger__bar" aria-hidden="true"></span>
+      <span class="burger__bar" aria-hidden="true"></span>
+    </button>
+
+    <!-- Logo Béziers à droite -->
+    <a class="logo logo--right" href="https://www.agglobeziers.fr" target="_blank" rel="noopener">
+      <img src="./assets/img/logo-beziers.svg" alt="Logo Béziers Méditerranée">
+    </a>
+  </header>
+  <!-- =============== FIN HEADER =============== -->
+
+
+  <!-- ================= MAIN ================= -->
+  <main class="container">
+    <!-- ===== HERO ===== -->
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-left">
+          <p class="kicker">Les Halles de Béziers</p>
+
+          <h1>Un marché vivant au cœur de la ville.</h1>
+
+          <p class="lead">
+            Produits frais, artisans passionnés et ambiance conviviale.
+            Découvrez les commerçants et explorez les Halles en visite 360°.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn primary" href="./visite3d.html">Lancer la visite 360°</a>
+            <a class="btn" href="./commercants.html">Voir les commerçants</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== INFOS ===== -->
+    <section class="cards" aria-label="Informations pratiques">
+      <article class="card">
+        <h2>Horaires</h2>
+        <p>Mardi – Sam : 8h à 23h
+          <br>Dim : 8h à 15h, Lundi : Fermé</p>
+        <p class="muted">Horaires variables selon saison</p>
+      </article>
+
+      <article class="card">
+        <h2>Adresse</h2>
+        <p>Place Pierre Semard</p>
+        <p>34500 Béziers</p>
+      </article>
+
+      <article class="card">
+        <h2>Accès</h2>
+        <p>Bus, vélo, parking à proximité</p>
+        <p class="muted">Centre-ville</p>
+      </article>
+    </section>
+
+    <!-- ===== GALERIE ===== -->
+    <section class="section">
+      <div class="section-head">
+        <h2>Galerie</h2>
+        <p class="muted">Aperçu de l’ambiance des Halles</p>
+      </div>
+
+      <div class="gallery">
+        <button class="thumb" type="button">
+          <img src="./assets/img/placeholder-1.png" alt="Vue générale des halles">
+        </button>
+
+        <button class="thumb" type="button">
+          <img src="./assets/img/placeholder-2.jpg" alt="Étal de produits frais">
+        </button>
+
+        <button class="thumb" type="button">
+          <img src="./assets/img/placeholder-3.png" alt="Allée centrale">
+        </button>
+
+        <button class="thumb" type="button">
+          <img src="./assets/img/placeholder-4.jpg" alt="Ambiance conviviale">
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== CTA VISITE 360 ===== -->
+    <section class="cta">
+      <div class="cta-inner">
+        <h2>Visite virtuelle 360°</h2>
+        <p>
+          Déplacez-vous entre plusieurs points de vue
+          pour découvrir les Halles comme si vous y étiez.
+        </p>
+
+        <a class="btn primary" href="./visite3d.html">Découvrir maintenant</a>
+      </div>
+    </section>
+
+  </main>
+  <!-- ================= FIN MAIN ================= -->
+
+  <!-- ===============================
+       MODAL (AGRANDISSEMENT IMAGE)
+       =============================== -->
+  <div class="img-modal" id="imgModal" aria-hidden="true">
+    <button class="img-modal__backdrop" id="imgModalClose" aria-label="Fermer l’image"></button>
+
+    <figure class="img-modal__content" role="dialog" aria-modal="true" aria-label="Image agrandie">
+      <img id="imgModalPic" src="" alt="">
+      <figcaption id="imgModalCaption" class="img-modal__caption"></figcaption>
+      <button class="img-modal__close" type="button" aria-label="Fermer">✕</button>
+    </figure>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+
+      <div class="footer-col">
+        <h3>Les Halles de Béziers</h3>
+        <p>
+          Un marché vivant au cœur de la ville.<br>
+          Produits frais, artisans passionnés et convivialité.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Navigation</h3>
+        <ul class="footer-links">
+          <li><a href="./index.html">Accueil</a></li>
+          <li><a href="./commercants.html">Commerçants</a></li>
+          <li><a href="./visite3d.html">Visite 360°</a></li>
+          <li><a href="./contact.html">Contact</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Informations</h3>
+        <p>
+          Place Pierre Semard<br>
+          34500 Béziers<br>
+          <a href="mailto:contact@leshalles-beziers.fr">contact@leshalles-beziers.fr</a>
+        </p>
+      </div>
+
+    </div>
+
+    <div class="footer-bottom">
+      <p>SAE 105 – BUT MMI – IUT de Béziers</p>
+    </div>
+  </footer>
+
+  <!-- ===============================
+       SCRIPT (agrandir les images)
+       =============================== -->
+  <script src="./assets/js/accueil.js"></script>
+
+</body>
+</html>
+

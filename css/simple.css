@@ -1,0 +1,865 @@
+/* =====================================================================================
+   css/simple.css — version simple du portfolio v3 (page sans 3D). Mode SOMBRE uniquement.
+   Charte « mode sombre » du 02/12/2026 : fond #08090D, police Outfit seule, textes blancs, une couleur par monde
+   (Code #5865F2, Depth Blitz #62C9F5, Vidéo #7A0B12, Design #8A1552, Accueil et Contact #08090D).
+   Aucune variante claire, aucun style en ligne côté HTML (la page tourne aussi dans un cadre à CSP stricte).
+
+   CONTRASTES — formule WCAG 2.x (luminance relative), calculés pour chaque couple texte / fond employé.
+   Seuils : texte courant ≥ 4,5:1 ; gros titres ≥ 3:1 ; éléments non textuels (anneau de focus) ≥ 3:1.
+   Socle (accueil, contact, pied) : fond #08090D, surfaces #12151C / #1B1F29
+     #FFFFFF / #08090D 19,90 · #C4C9D4 / #08090D 11,99 · #8D94A3 / #08090D 6,54
+     #FFFFFF / #12151C 18,26 · #C4C9D4 / #12151C 11,00 · #8D94A3 / #12151C 6,00 · #8D94A3 / #1B1F29 5,41
+     #E6E9F0 / #1B1F29 (étiquettes) 13,56 · #FFFFFF / pastille stage (#1C190D) 17,58 · #FFFFFF / toast #1B1F29 16,48
+     bouton primaire #08090D / #FFFFFF 19,90
+   Code : bande #5865F2 → #4752C4 ; fenêtres façon Discord #2B2D31, barres et étiquettes #1E1F22
+     #FFFFFF / #5865F2 4,61 (pire cas : TOUT texte posé sur la bande est blanc) · #FFFFFF / #4752C4 6,42
+     refusé : #DDE1FF / #5865F2 3,57 (réservé aux étiquettes, sur #1E1F22)
+     #F2F3F5 / #2B2D31 12,42 · #DBDEE1 / #2B2D31 10,21 · #B5BAC1 / #2B2D31 7,07 · #8F98FF / #2B2D31 5,32
+     #DDE1FF / #1E1F22 12,78 · #B5BAC1 / #1E1F22 8,44
+   Depth Blitz : bleu clair #62C9F5 / #3BA9DD sur TOUTE la section ; texte posé sur des panneaux rgba(6,34,64,.8)
+     refusé : #FFFFFF / #62C9F5 1,88 et #FFD60A / #62C9F5 1,33 → aucun texte ni élément focalisable sur le bleu clair
+     libellé « 02 — Jeu mobile » : pastille #0B2A44, #FFFFFF / #0B2A44 14,70 · puce #62C9F5 / #0B2A44 7,83
+     panneau sur #62C9F5 (= #184364) : #FFFFFF 10,37 · #DDE6EE 8,21 · #9BE1FF 7,21 · chiffres #62C9F5 5,53 (gros texte)
+     panneau sur #3BA9DD (= #113D5F) : #FFFFFF 11,31 · #DDE6EE 8,96 · #9BE1FF 7,87 · chiffres #62C9F5 6,03
+     carte #0A2238 : #FFFFFF 16,17 · #DDE6EE 12,80 · #9BE1FF 11,25 · #FFFFFF / étiquette (#163952) 12,06
+     #DDE6EE / emplacement dans le panneau (pire cas #24587B) 6,03
+   Vidéo : bande #7A0B12 → #66090F → #4A060B ; panneaux #2A0407
+     #FFFFFF / #7A0B12 11,15 · #FFD9D5 / #7A0B12 8,57 · #FF9C94 / #7A0B12 5,54 · #FF9C94 / #66090F 6,48
+     #FFFFFF / étiquette (#58080D) 14,43 · #FFD9D5 / #2A0407 14,42 · #FF9C94 / #2A0407 9,33
+     refusé en texte : #FF4D40 / #7A0B12 3,39 (filets et repères seulement)
+   Design : bande #8A1552 → #741247 → #5E0E38 ; panneaux #2C0619
+     #FFFFFF / #8A1552 9,09 · #FFD6EA / #8A1552 6,95 · #FFA8D3 / #8A1552 5,11 · #FFA8D3 / #741247 6,14
+     #FFFFFF / étiquette (#630F3B) 12,64 · #FFD6EA / #2C0619 14,00 · #FF5FB0 / #2C0619 6,55
+     refusé en texte : #FF5FB0 / #8A1552 3,25
+   Sommaire (pavés numérotés) : #FFFFFF / #5865F2 4,61 · #0B2A44 / #62C9F5 7,83 · #FFFFFF / #7A0B12 11,15 ·
+     #FFFFFF / #8A1552 9,09 · #08090D / #FFD60A 14,10
+   « Bientôt » (inactif mais lisible) : #C4C9D4 / #12151C 11,00 · #DDE6EE / #184364 8,21 · #FFD9D5 / #7A0B12 8,57
+   Anneau de focus #FFD60A : / #5865F2 3,26 · / #4752C4 4,55 · / #2B2D31 9,77 · / #184364 7,34 · / #7A0B12 7,89 ·
+     / #8A1552 6,44 · / #12151C 12,94 · / #08090D 14,10 (aucun élément focalisable sur le bleu clair)
+   Sélection de texte : #08090D / #FFD60A 14,10 (fond opaque : indépendant de la section)
+   ===================================================================================== */
+
+/* ---------- 1. Jetons ---------- */
+:root {
+  color-scheme: dark;
+  --nuit: #08090D;
+  --surface: #12151C;
+  --surface-haute: #1B1F29;
+  --filet: rgba(255, 255, 255, .12);
+  --filet-fort: rgba(255, 255, 255, .22);
+  --jaune: #FFD60A;
+  --halo: 255, 199, 0;            /* #FFC700 en composantes, pour les rgba() du halo */
+  --police: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --ombre: 0 12px 40px rgba(0, 0, 0, .45);
+
+  /* Mise en page : une colonne sombre à gauche pour le fil, puis les bandes des mondes */
+  /* Fil à 31 px (entier : le fil de 2 px tombe au milieu d’une gouttière de 64 px). iPhone à encoche ou à
+     Dynamic Island en paysage (plus de 720 px de large) : le fil se décale hors de la zone sûre, sinon l’encoche
+     le couperait au milieu de l’écran ; la gouttière suit (33 px après le fil : le halo n’atteint jamais les bandes). */
+  --fil-x: max(31px, calc(env(safe-area-inset-left, 0px) + 9px));
+  --gouttiere: calc(var(--fil-x) + 33px);
+  --largeur: 1120px;
+  --marge: clamp(24px, 4vw, 56px);
+  --marge-droite: max(var(--marge), env(safe-area-inset-right, 0px));
+  --rayon-bande: 28px;
+
+  /* Couleurs de section (socle sombre), redéfinies par chaque monde plus bas.
+     t1 texte principal, t2 secondaire, t3 libellés ; carte-* = panneaux ; tag-* = étiquettes ;
+     emp-* = emplacements « à venir » ; bientot-* = liens pas encore disponibles. */
+  --t1: #FFFFFF;
+  --t2: #C4C9D4;
+  --t3: #8D94A3;
+  --acc-t: #8D94A3;
+  --puce: #FFD60A;
+  --carte: #12151C;
+  --carte-bord: rgba(255, 255, 255, .12);
+  --carte-t1: #FFFFFF;
+  --carte-t2: #C4C9D4;
+  --carte-t3: #8D94A3;
+  --carte-acc-t: #8D94A3;
+  --tag-fond: #1B1F29;
+  --tag-t: #E6E9F0;
+  --tag-bord: rgba(255, 255, 255, .12);
+  --emp-fond: #12151C;
+  --emp-bord: rgba(255, 255, 255, .22);
+  --emp-t: #C4C9D4;
+  --bientot-t: #C4C9D4;
+  --bientot-etat: #8D94A3;
+  --bientot-bord: rgba(255, 255, 255, .35);
+}
+
+/* ---------- 2. Base ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+html {
+  background: var(--nuit);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 16px;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #08090D;
+  color: var(--t1);
+  font-family: var(--police);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, p, figure, dl, dd, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
+[hidden] { display: none !important; }
+::selection { background: #FFD60A; color: #08090D; }   /* opaque : 14,1:1 dans toutes les sections */
+
+/* Focus visible : anneau jaune (couleur du fil), jamais retiré */
+:focus-visible { outline: 3px solid var(--jaune); outline-offset: 3px; }
+#contenu:focus { outline: none; }
+
+.evitement {
+  position: absolute;
+  left: 16px;
+  top: -120px;
+  z-index: 500;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #08090D;
+  font-weight: 600;
+  text-decoration: none;
+}
+.evitement:focus { top: max(12px, env(safe-area-inset-top, 0px)); }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------- 3. Le fil jaune ----------
+   Retour du propriétaire : la ligne doit être PARFAITE, même épaisseur et même luminosité sur toute sa longueur.
+   - Un seul élément fixe : aucun dégradé, aucune opacité variable, aucune animation, aucune mise à l’échelle.
+   - Épaisseur entière (2 px) sur une abscisse entière : pas de demi-pixel qui scintillerait par endroits.
+   - Il dépasse l’écran de 48 px en haut et en bas : l’atténuation naturelle du halo aux extrémités reste hors champ.
+   - Il vit dans sa propre colonne (la gouttière), toujours sur le même fond #08090D : les bandes de couleur
+     commencent après lui et son halo ne les atteint pas, donc le jaune garde le même éclat dans chaque monde.
+   - Calque à part (will-change) : aucun repeint pendant le défilement. Décor seulement (aria-hidden). */
+.fil {
+  position: fixed;
+  top: -48px;
+  bottom: -48px;
+  left: var(--fil-x);
+  z-index: 2;
+  width: 2px;
+  background: #FFD60A;
+  box-shadow:
+    0 0 2px rgba(255, 214, 10, .9),
+    0 0 8px rgba(var(--halo), .5),
+    0 0 18px rgba(var(--halo), .22);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ---------- 4. Mise en page ---------- */
+.section,
+.entete,
+.pied { margin-left: var(--gouttiere); }
+.enveloppe {
+  max-width: calc(var(--largeur) + var(--marge) + var(--marge-droite));
+  margin-inline: auto;
+  padding-left: var(--marge);
+  padding-right: var(--marge-droite);
+}
+.section { position: relative; scroll-margin-top: 16px; }
+/* Bande pleine largeur (de la gouttière au bord droit), coins arrondis côté fil */
+.bande {
+  margin-top: 16px;
+  border-radius: var(--rayon-bande) 0 0 var(--rayon-bande);
+  color: var(--t1);
+}
+.bande > .enveloppe {
+  padding-top: clamp(64px, 8vw, 112px);
+  padding-bottom: clamp(64px, 8vw, 112px);
+}
+
+/* ---------- 5. Typographie ---------- */
+.libelle {
+  font-size: .75rem;
+  font-weight: 500;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+/* Puce de couleur devant le libellé de chaque monde */
+.tete-section > .libelle::before,
+.contact > .libelle::before,
+.db-tete-texte > .libelle::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--puce);
+  vertical-align: 1px;
+}
+.titre-section {
+  margin-top: 12px;
+  font-size: clamp(2.5rem, 6.2vw, 4.75rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -.025em;
+  color: var(--t1);
+  text-wrap: balance;
+}
+.intro {
+  max-width: 62ch;
+  margin-top: 18px;
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--t2);
+}
+.tete-section { max-width: 820px; margin-bottom: clamp(32px, 5vw, 56px); }
+.titre-carte {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  color: var(--t1);
+}
+.titre-bloc {
+  margin-bottom: 20px;
+  font-size: clamp(1.375rem, 2.4vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+}
+.type {
+  margin-bottom: 10px;
+  font-size: .75rem;
+  font-weight: 500;
+  letter-spacing: .14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--acc-t);
+}
+.texte { margin-top: 12px; color: var(--t2); }
+.note { margin-top: 8px; font-size: .9375rem; color: var(--t2); }
+.lien {
+  display: inline-flex;           /* cible tactile de 44 px de haut (lien du pied, retour à l’accueil) */
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 500;
+  color: #FFFFFF;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, .4);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color .25s var(--ease);
+}
+.lien:hover { text-decoration-color: var(--jaune); }
+
+/* ---------- 6. Composants ---------- */
+.logo { flex: none; width: 20px; height: 20px; }
+.logo--youtube { width: 24px; height: 17px; }
+
+/* Boutons : primaire blanc, secondaire contour clair, « Bientôt » en pointillés (inactif mais lisible) */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease);
+}
+.bouton--primaire { background: #FFFFFF; color: #08090D; }
+.bouton--primaire:hover { background: #E6E9F0; }
+.bouton--secondaire { border-color: rgba(255, 255, 255, .4); background: transparent; color: #FFFFFF; }
+/* Survol : le bouton s’inverse (blanc, texte nuit 19,9:1) ; seulement avec une souris, pour ne pas rester
+   « allumé » après un toucher */
+@media (hover: hover) {
+  .bouton--secondaire:hover { border-color: #FFFFFF; background: #FFFFFF; color: #08090D; }
+  .bouton--secondaire:hover .bouton-jeu-haut { color: #3A404C; }
+}
+.bouton--bientot {
+  border: 1px dashed var(--bientot-bord);
+  background: transparent;
+  color: var(--bientot-t);
+  font-weight: 500;
+  cursor: not-allowed;
+}
+.bouton--bientot .logo { filter: grayscale(1); opacity: .75; }
+.etat {
+  padding: 2px 8px;
+  border: 1px solid var(--bientot-bord);
+  border-radius: 999px;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--bientot-etat);
+}
+.bouton--petit { min-height: 44px; padding: 6px 16px; font-size: .9375rem; }
+.bouton--jeu { justify-content: flex-start; min-height: 58px; padding: 8px 20px 8px 14px; border-radius: 14px; text-align: left; }
+.bouton--jeu .logo { width: 26px; height: 26px; }
+.bouton-jeu-texte { display: flex; flex-direction: column; line-height: 1.15; }
+.bouton-jeu-haut {
+  font-size: .6875rem;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+.bouton--bientot .bouton-jeu-haut { color: var(--bientot-etat); }
+.bouton-jeu-nom { font-size: 1rem; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.pilule {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--filet-fort);
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-size: .875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;            /* jamais une pastille ovale sur deux lignes */
+  transition: background-color .25s var(--ease), border-color .25s var(--ease);
+}
+.pilule:hover { border-color: rgba(255, 255, 255, .45); background: var(--surface-haute); }
+
+/* Panneaux : leurs propres couleurs de texte (variables carte-* du monde) */
+.carte {
+  --t1: var(--carte-t1);
+  --t2: var(--carte-t2);
+  --t3: var(--carte-t3);
+  --acc-t: var(--carte-acc-t);
+  position: relative;
+  padding: clamp(20px, 2.6vw, 32px);
+  border: 1px solid var(--carte-bord);
+  border-radius: 18px;
+  background: var(--carte);
+  color: var(--t1);
+  box-shadow: var(--ombre);
+}
+
+/* Étiquettes (outils, livrables) */
+.etiquettes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.etiquettes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--tag-bord);
+  border-radius: 999px;
+  background: var(--tag-fond);
+  color: var(--tag-t);
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.etiquettes .logo { width: 16px; height: 16px; }
+
+/* Emplacements « à venir » : jamais d’image inventée */
+.emplacement {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: 1.5px dashed var(--emp-bord);
+  border-radius: 14px;
+  background: var(--emp-fond);
+  color: var(--emp-t);
+}
+.emplacement--16x9 { aspect-ratio: 16 / 9; }
+.emplacement--telephone { aspect-ratio: 9 / 19.5; border-radius: 22px; }
+.emplacement-texte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  font-size: .75rem;
+  font-weight: 500;
+  letter-spacing: .14em;
+  line-height: 1.3;
+  text-align: center;
+  text-transform: uppercase;
+}
+.emplacement-texte .logo { width: 28px; height: 28px; }
+.emplacement-texte small { font-size: .6875rem; letter-spacing: .12em; }
+.emplacement--telephone .emplacement-texte { padding: 8px; letter-spacing: .08em; }
+
+/* Cartes de projet : visuel 16:9 plein cadre, puis le texte */
+.projets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: clamp(16px, 2vw, 24px);
+}
+.projet { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.projet-visuel { aspect-ratio: 16 / 9; background: var(--emp-fond); }
+.projet-visuel img { width: 100%; height: 100%; object-fit: cover; }
+.projet-visuel .emplacement { height: 100%; border-width: 0 0 1px; border-style: solid; border-radius: 0; }
+.projet-corps { display: flex; flex: 1; flex-direction: column; padding: clamp(20px, 2.4vw, 28px); }
+.projet .actions { margin-top: auto; padding-top: 22px; }
+/* Fenêtre façon Discord (monde Code) : trois pastilles décoratives */
+.fenetre-barre {
+  display: flex;
+  gap: 6px;
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+  background: #1E1F22;
+}
+.fenetre-barre span { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+
+/* ---------- 7. En-tête et accueil ---------- */
+.entete-barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 76px;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+}
+.s-accueil > .enveloppe { padding-top: clamp(24px, 6vw, 72px); padding-bottom: clamp(56px, 8vw, 104px); }
+.accueil-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr);
+  gap: clamp(40px, 6vw, 88px);
+  align-items: end;
+}
+.titre-accueil {
+  font-size: clamp(3rem, 8.4vw, 7rem);
+  font-weight: 700;
+  line-height: .98;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.role { margin-top: 20px; font-size: clamp(1.125rem, 1.8vw, 1.375rem); font-weight: 500; }
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 10px 18px 10px 14px;
+  border: 1px solid rgba(255, 214, 10, .45);
+  border-radius: 999px;
+  background: rgba(255, 214, 10, .08);
+  color: #FFFFFF;
+  font-size: .9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.pastille-point {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--jaune);
+  box-shadow: 0 0 0 4px rgba(255, 214, 10, .16), 0 0 12px rgba(var(--halo), .8);
+}
+.sommaire ol { display: grid; gap: 8px; }
+.sommaire-lien {
+  --c: #FFD60A;
+  --c-t: #08090D;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 18px 8px 8px;
+  border: 1px solid var(--filet);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color .25s var(--ease), border-color .25s var(--ease);
+}
+.sommaire-lien[data-monde="code"] { --c: #5865F2; --c-t: #FFFFFF; }
+.sommaire-lien[data-monde="depthblitz"] { --c: #62C9F5; --c-t: #0B2A44; }
+.sommaire-lien[data-monde="video"] { --c: #7A0B12; --c-t: #FFFFFF; }
+.sommaire-lien[data-monde="design"] { --c: #8A1552; --c-t: #FFFFFF; }
+.sommaire-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
+  color: var(--c-t);
+  font-size: .9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sommaire-nom { flex: 1; min-width: 0; }
+.sommaire-fleche { color: var(--t3); transition: transform .25s var(--ease), color .25s var(--ease); }
+.sommaire-lien:hover { border-color: var(--filet-fort); background: var(--surface-haute); }
+.sommaire-lien:hover .sommaire-fleche { color: #FFFFFF; transform: translateY(3px); }
+
+/* ---------- 8. Monde Code : bleu Discord ---------- */
+.s-code {
+  --t2: #FFFFFF;                  /* sur #5865F2, seul le blanc passe 4,5:1 */
+  --t3: #FFFFFF;
+  --acc-t: #FFFFFF;
+  --puce: #FFFFFF;
+  --carte: #2B2D31;
+  --carte-bord: rgba(255, 255, 255, .08);
+  --carte-t1: #F2F3F5;
+  --carte-t2: #DBDEE1;
+  --carte-t3: #B5BAC1;
+  --carte-acc-t: #8F98FF;
+  --tag-fond: #1E1F22;
+  --tag-t: #DDE1FF;
+  --tag-bord: rgba(143, 152, 255, .3);
+  --emp-fond: #1E1F22;
+  --emp-bord: rgba(143, 152, 255, .45);
+  --emp-t: #B5BAC1;
+  background: linear-gradient(180deg, #5865F2 0, #5865F2 18rem, #4752C4 100%);
+}
+.outils { margin-top: clamp(16px, 2vw, 24px); }
+
+/* ---------- 9. Monde Depth Blitz : bleu clair sur toute la section, texte blanc sur panneaux bleu profond ---------- */
+.s-depthblitz {
+  --t2: #DDE6EE;
+  --t3: #9BE1FF;
+  --acc-t: #9BE1FF;
+  --puce: #62C9F5;                /* posée sur la pastille nuit du libellé (7,83:1) */
+  --carte: #0A2238;
+  --carte-bord: rgba(98, 201, 245, .35);
+  --carte-t2: #DDE6EE;
+  --carte-t3: #9BE1FF;
+  --carte-acc-t: #9BE1FF;
+  --tag-fond: rgba(98, 201, 245, .14);
+  --tag-t: #FFFFFF;
+  --tag-bord: rgba(98, 201, 245, .4);
+  --emp-fond: linear-gradient(180deg, rgba(98, 201, 245, .16), rgba(98, 201, 245, .06));
+  --emp-bord: rgba(98, 201, 245, .75);
+  --emp-t: #DDE6EE;
+  --bientot-t: #DDE6EE;
+  --bientot-etat: #9BE1FF;
+  --bientot-bord: rgba(98, 201, 245, .6);
+  overflow: hidden;               /* les deux fonds suivent les coins arrondis */
+  background: #62C9F5;
+}
+/* Bandeau « eau claire » : le logo, le sous-marin et le libellé sur sa pastille nuit (aucun texte direct sur le bleu clair) */
+/* OMEGA (test navigateur) : les rayons et le bas plus foncé (#3BA9DD) s'arrêtaient net au bas du bandeau, sur le
+   bleu clair de la section : on voyait un rectangle autour du sous-marin. Fond uni + reflet du haut ; les rayons
+   passent sur un calque qui s'efface vers le bas (aucun bord visible). */
+.db-tete {
+  position: relative;
+  background:
+    radial-gradient(90% 70% at 80% 0%, #D2F1FF 0, rgba(210, 241, 255, 0) 60%),
+    #62C9F5;
+}
+.db-tete::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(104deg, transparent 0 52%, rgba(255, 255, 255, .16) 58%, transparent 66%),
+    linear-gradient(98deg, transparent 0 72%, rgba(255, 255, 255, .1) 77%, transparent 83%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 35%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 35%, transparent 100%);
+}
+.db-tete > * { position: relative; }
+.db-tete-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: 24px;
+  align-items: end;
+  padding-top: clamp(56px, 7vw, 96px);
+}
+.db-tete .libelle {               /* texte blanc (charte) : pastille nuit, 14,7:1 */
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #0B2A44;
+  color: #FFFFFF;
+}
+.db-titre { margin: 18px 0 clamp(32px, 5vw, 64px); line-height: 0; }
+.db-titre img { width: min(100%, 440px); filter: drop-shadow(0 10px 24px rgba(11, 42, 68, .35)); }
+.db-sousmarin { justify-self: center; margin: 0; }
+.db-sousmarin img { width: min(100%, 380px); filter: drop-shadow(0 24px 32px rgba(6, 26, 48, .5)); }
+/* OMEGA (test navigateur) : le bandeau finit désormais sur #62C9F5 : le corps continue sans marche visible */
+.db-corps { background: #62C9F5; }
+/* Panneaux bleu profond (le voile de la charte, plus dense) : tout texte et tout élément focalisable du corps
+   est posé dessus. La carte .db-principe (#0A2238) a déjà son propre fond. */
+.db-presentation,
+.db-apercus,
+#db-attente,
+.boutons-jeu {
+  padding: clamp(20px, 2.6vw, 32px);
+  border-radius: 18px;
+  background: rgba(6, 34, 64, .8);
+}
+.db-corps > .enveloppe { padding-top: clamp(40px, 5vw, 64px); padding-bottom: clamp(64px, 8vw, 112px); }
+.db-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+.db-presentation .intro { margin-top: 0; font-size: clamp(1.25rem, 2.2vw, 1.625rem); font-weight: 500; line-height: 1.4; color: #FFFFFF; }
+.chiffres-jeu { display: flex; flex-wrap: wrap; gap: 12px clamp(28px, 4vw, 48px); margin-top: 28px; color: var(--t2); }
+.chiffres-jeu li { display: flex; flex-direction: column; }
+.chiffre {
+  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--t1);
+  font-variant-numeric: tabular-nums;
+}
+.chiffres-jeu .chiffre { color: #62C9F5; }
+.fiche { display: grid; gap: 12px; margin-top: 32px; padding-top: 24px; border-top: 1px solid rgba(98, 201, 245, .3); }
+.fiche div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.fiche dt { font-size: .75rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--t3); }
+.fiche dd { font-weight: 500; color: #FFFFFF; }
+.db-apercus { margin-top: clamp(48px, 6vw, 80px); }
+.db-medias {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: clamp(16px, 2.4vw, 28px);
+  align-items: start;
+}
+.captures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.captures img { width: 100%; aspect-ratio: 9 / 19.5; border: 1.5px solid rgba(98, 201, 245, .75); border-radius: 22px; object-fit: cover; }
+#db-attente { margin-top: 32px; }
+.boutons-jeu { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+
+/* Vidéo (Depth Blitz et vidéos à la une) : miniature 16:9 cliquable */
+.video { display: block; color: inherit; text-decoration: none; border-radius: 14px; }
+.video img { width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--carte-bord); border-radius: 14px; object-fit: cover; }
+.video-titre { display: block; margin-top: 10px; font-weight: 500; color: var(--t1); }
+a.video:hover .video-titre { text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- 10. Monde Vidéo & chaîne : rouge foncé ---------- */
+.s-video {
+  --t2: #FFD9D5;
+  --t3: #FF9C94;
+  --acc-t: #FF9C94;
+  --puce: #FF3B30;
+  --carte: #2A0407;
+  --carte-bord: rgba(255, 77, 64, .3);
+  --carte-t2: #FFD9D5;
+  --carte-t3: #FF9C94;
+  --carte-acc-t: #FF9C94;
+  --tag-fond: rgba(0, 0, 0, .28);
+  --tag-t: #FFFFFF;
+  --tag-bord: rgba(255, 156, 148, .35);
+  --emp-fond: #2A0407;
+  --emp-bord: rgba(255, 77, 64, .6);
+  --emp-t: #FFD9D5;
+  --bientot-t: #FFD9D5;
+  --bientot-etat: #FF9C94;
+  --bientot-bord: rgba(255, 217, 213, .5);
+  background: linear-gradient(180deg, #7A0B12 0, #66090F 55%, #4A060B 100%);
+}
+.s-video .tete-section > .libelle::before { box-shadow: 0 0 10px rgba(255, 59, 48, .8); }
+.video-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+.chiffres-chaine { display: grid; gap: 18px; }
+.chiffres-chaine li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; align-items: center; }
+.chiffres-chaine .logo { grid-row: span 2; justify-self: center; width: 40px; height: 40px; }
+.chiffres-chaine .logo--youtube { width: 46px; height: 33px; }
+.chiffre-libelle { font-size: .8125rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--t3); }
+#video-actions { margin-top: 28px; }
+.bloc-videos { margin-top: clamp(48px, 6vw, 80px); }
+.videos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2vw, 20px); margin-top: 20px; }
+
+/* ---------- 11. Monde Design & 3D : rose foncé ---------- */
+.s-design {
+  --t2: #FFD6EA;
+  --t3: #FFA8D3;
+  --acc-t: #FFA8D3;
+  --puce: #FF5FB0;
+  --carte: #2C0619;
+  --carte-bord: rgba(255, 95, 176, .3);
+  --carte-t2: #FFD6EA;
+  --carte-t3: #FFA8D3;
+  --carte-acc-t: #FF5FB0;
+  --tag-fond: rgba(0, 0, 0, .28);
+  --tag-t: #FFFFFF;
+  --tag-bord: rgba(255, 168, 211, .35);
+  --emp-fond: #2C0619;
+  --emp-bord: rgba(255, 95, 176, .6);
+  --emp-t: #FFD6EA;
+  background: linear-gradient(180deg, #8A1552 0, #741247 55%, #5E0E38 100%);
+}
+.tete-section .etiquettes { margin-top: 22px; }
+.projets--design { grid-template-columns: minmax(0, 1fr); }
+.projet--large { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.projet--large .projet-visuel { aspect-ratio: auto; min-height: 260px; }
+.modelisation { margin-top: clamp(16px, 2vw, 24px); }
+
+/* ---------- 12. Contact et pied ---------- */
+.s-contact > .enveloppe { padding-top: clamp(48px, 6vw, 80px); padding-bottom: clamp(48px, 6vw, 80px); }
+.contact { padding: clamp(28px, 5vw, 64px); }
+.adresse { margin-top: 28px; }
+.adresse-libelle { font-size: .75rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--t3); }
+.adresse-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 8px; }
+.adresse-texte {
+  min-width: 0;
+  font-size: clamp(1.125rem, 2.4vw, 1.5rem);
+  font-weight: 500;
+  color: #FFFFFF;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+#contact-actions { margin-top: 28px; }
+.reseaux { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.retour-haut { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--filet); }
+.pied { border-top: 1px solid var(--filet); }
+.pied-barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-top: 28px;
+  padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
+  color: var(--t3);
+  font-size: .9375rem;
+}
+
+/* ---------- 13. Visionneuse (page dans un cadre) et message ---------- */
+html.visionneuse-ouverte { overflow: hidden; }
+.visionneuse {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: #08090D;            /* opaque : rien ne transparaît derrière la barre, le fil compris */
+  overscroll-behavior: contain;
+}
+.visionneuse-barre { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.visionneuse-titre {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visionneuse-fermer { flex: none; }
+.visionneuse-cadre {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.visionneuse-cadre--image { object-fit: contain; }
+
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  z-index: 400;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 12px 20px;
+  border: 1px solid var(--filet-fort);
+  border-radius: 999px;
+  background: #1B1F29;
+  box-shadow: var(--ombre);
+  color: #FFFFFF;
+  font-size: .9375rem;
+  font-weight: 500;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px);
+  transition: opacity .25s var(--ease), transform .25s var(--ease);
+}
+.toast.visible { opacity: 1; transform: none; }
+
+/* ---------- 14. Écrans moyens ---------- */
+@media (max-width: 960px) {
+  .accueil-grille,
+  .db-grille,
+  .db-medias,
+  .video-grille,
+  .projet--large { grid-template-columns: minmax(0, 1fr); }
+  .accueil-grille { align-items: start; }
+  .projet--large .projet-visuel { aspect-ratio: 16 / 9; min-height: 0; }
+  .db-tete-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
+}
+
+/* ---------- 15. Téléphones ----------
+   Le fil reste visible mais discret : gouttière de 20 px, halo resserré pour ne jamais toucher les bandes. */
+@media (max-width: 720px) {
+  :root {
+    --gouttiere: calc(20px + env(safe-area-inset-left, 0px));
+    --fil-x: calc(9px + env(safe-area-inset-left, 0px));
+    --marge: 16px;
+    --rayon-bande: 18px;
+    --ombre: 0 6px 14px rgba(0, 0, 0, .35);   /* ombre courte (14 px) : elle s’arrête avant la gouttière du fil */
+  }
+  body { font-size: 1rem; }
+  .fil { box-shadow: 0 0 2px rgba(255, 214, 10, .85), 0 0 6px rgba(var(--halo), .4); }
+  .entete-barre { min-height: 64px; }
+  .contact { padding: 24px 20px; }          /* « Télécharger le CV · Bientôt » tient sur une ligne dès 360 px */
+  .db-tete-grille { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 48px; }
+  .db-titre { margin-bottom: 8px; }
+  .db-titre img { width: min(100%, 320px); }
+  .db-sousmarin img { width: 220px; }
+  .videos { grid-template-columns: minmax(0, 1fr); }
+  .captures { gap: 8px; }
+  .fiche div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .bouton--jeu { flex: 1 1 200px; }
+}
+/* Très petits écrans (360 px et moins) : l’en-tête reste sur une ligne */
+@media (max-width: 380px) {
+  .entete-barre { gap: 12px; }
+  .entete-barre .libelle { letter-spacing: .08em; }
+}
+
+/* ---------- 16. Mouvement : sobre, et coupé si l’utilisateur le demande ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .pastille-point { animation: pouls 2.6s ease-in-out infinite; }
+}
+@keyframes pouls {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(255, 214, 10, .16), 0 0 12px rgba(255, 199, 0, .8); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 214, 10, .06), 0 0 16px rgba(255, 199, 0, .9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after { transition-duration: .01ms !important; animation: none !important; }
+}
