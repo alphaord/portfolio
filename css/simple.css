@@ -582,13 +582,16 @@ sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
   mask-image: linear-gradient(180deg, #000 0, #000 35%, transparent 100%);
 }
 .db-tete > * { position: relative; }
+/* OMEGA (03/12, demande de Paul) : plus de sous-marin ; libellé, logo et chiffres centrés */
 .db-tete-grille {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
-  gap: 24px;
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
   padding-top: clamp(56px, 7vw, 96px);
+  padding-bottom: clamp(32px, 4vw, 48px);
 }
+.db-tete-texte { display: flex; flex-direction: column; align-items: center; }
 .db-tete .libelle {               /* texte blanc (charte) : pastille nuit, 14,7:1 */
   display: inline-flex;
   align-items: center;
@@ -597,10 +600,16 @@ sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
   background: #0B2A44;
   color: #FFFFFF;
 }
-.db-titre { margin: 18px 0 clamp(32px, 5vw, 64px); line-height: 0; }
+.db-titre { margin: 18px 0 20px; line-height: 0; }
 .db-titre img { width: min(100%, 440px); filter: drop-shadow(0 10px 24px rgba(11, 42, 68, .35)); }
-.db-sousmarin { justify-self: center; margin: 0; }
-.db-sousmarin img { width: min(100%, 380px); filter: drop-shadow(0 24px 32px rgba(6, 26, 48, .5)); }
+/* Chiffres du jeu en petit, sur la pastille nuit (aucun texte direct sur le bleu clair) */
+.db-tete .chiffres-jeu {
+  display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 0;
+  padding: 8px 18px; border-radius: 999px; background: #0B2A44;
+  font-size: .9375rem; font-weight: 500; color: #FFFFFF;
+}
+.db-tete .chiffres-jeu li { display: block; }
+.db-tete .chiffres-jeu .chiffre { font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; color: #62C9F5; }
 /* OMEGA (test navigateur) : le bandeau finit désormais sur #62C9F5 : le corps continue sans marche visible */
 .db-corps { background: #62C9F5; }
 /* Panneaux bleu profond (le voile de la charte, plus dense) : tout texte et tout élément focalisable du corps
@@ -621,6 +630,11 @@ sup { font-size: .62em; line-height: 0; vertical-align: .6em; }
   align-items: start;
 }
 .db-presentation .intro { margin-top: 0; font-size: clamp(1.25rem, 2.2vw, 1.625rem); font-weight: 500; line-height: 1.4; color: #FFFFFF; }
+/* Points forts façon CV : puce carrée bleu Depth Blitz, intitulé en gras */
+.db-points { list-style: none; display: grid; gap: 10px; margin-top: 22px; padding: 0; color: var(--t2); }
+.db-points li { position: relative; padding-left: 20px; line-height: 1.5; }
+.db-points li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; border-radius: 2px; background: #62C9F5; }
+.db-points strong { font-weight: 600; color: #FFFFFF; }
 .chiffres-jeu { display: flex; flex-wrap: wrap; gap: 12px clamp(28px, 4vw, 48px); margin-top: 28px; color: var(--t2); }
 .chiffres-jeu li { display: flex; flex-direction: column; }
 .chiffre {
@@ -817,7 +831,6 @@ html.visionneuse-ouverte { overflow: hidden; }
   .projet--large { grid-template-columns: minmax(0, 1fr); }
   .accueil-grille { align-items: start; }
   .projet--large .projet-visuel { aspect-ratio: 16 / 9; min-height: 0; }
-  .db-tete-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
 }
 
 /* ---------- 15. Téléphones ----------
@@ -834,10 +847,10 @@ html.visionneuse-ouverte { overflow: hidden; }
   .fil { box-shadow: 0 0 2px rgba(255, 214, 10, .85), 0 0 6px rgba(var(--halo), .4); }
   .entete-barre { min-height: 64px; }
   .contact { padding: 24px 20px; }          /* « Télécharger le CV · Bientôt » tient sur une ligne dès 360 px */
-  .db-tete-grille { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 48px; }
-  .db-titre { margin-bottom: 8px; }
+  .db-tete-grille { padding-top: 48px; padding-bottom: 28px; }
+  .db-titre { margin-bottom: 14px; }
   .db-titre img { width: min(100%, 320px); }
-  .db-sousmarin img { width: 220px; }
+  .db-tete .chiffres-jeu { font-size: .875rem; gap: 2px 14px; padding: 7px 14px; }
   .videos { grid-template-columns: minmax(0, 1fr); }
   .captures { gap: 8px; }
   .fiche div { grid-template-columns: minmax(0, 1fr); gap: 2px; }

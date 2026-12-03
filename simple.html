@@ -21,11 +21,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&amp;display=swap">
-  <link rel="stylesheet" href="css/simple.css">
+  <link rel="stylesheet" href="css/simple.css?v=20261203b">
 
   <!-- Contenu (window.PORTFOLIO) puis le script de la page, tous deux différés, dans cet ordre -->
-  <script src="contenu.js" defer></script>
-  <script src="js/simple.js" defer></script>
+  <script src="contenu.js?v=20261203b" defer></script>
+  <script src="js/simple.js?v=20261203b" defer></script>
 </head>
 <body>
   <a class="evitement" href="#contenu">Aller au contenu</a>
@@ -172,10 +172,12 @@
           <div class="db-tete-texte">
             <p class="libelle">02 — Jeu mobile</p>
             <h2 class="db-titre" id="titre-depthblitz"><img src="assets/depth-blitz-logo-540.webp" alt="Depth Blitz" width="540" height="332" loading="lazy" decoding="async"></h2>
+            <ul class="chiffres-jeu" aria-label="Le jeu en chiffres">
+              <li><span class="chiffre">3</span> biomes</li>
+              <li><span class="chiffre">15</span> boss</li>
+              <li><span class="chiffre">7</span> sous-marins</li>
+            </ul>
           </div>
-          <figure class="db-sousmarin">
-            <img src="assets/depth-blitz-sub-mat-400.webp" srcset="assets/depth-blitz-sub-mat-400.webp 400w, assets/depth-blitz-sub-mat-800.webp 800w" sizes="(max-width: 720px) 240px, 380px" alt="Le Classic, premier sous-marin de Depth Blitz" width="400" height="400" loading="lazy" decoding="async">
-          </figure>
         </div>
       </div>
 
@@ -183,15 +185,14 @@
         <div class="enveloppe">
           <div class="db-grille">
             <div class="db-presentation">
-              <p class="intro">Shoot’em up mobile sous-marin, conçu et développé seul sous Unity.</p>
-              <ul class="chiffres-jeu" aria-label="Le jeu en chiffres">
-                <li><span class="chiffre">3</span> biomes</li>
-                <li><span class="chiffre">15</span> boss</li>
-                <li><span class="chiffre">7</span> sous-marins</li>
+              <p class="intro" data-k="db-accroche">Conçu et codé seul avec Unity en 300 jours.</p>
+              <ul class="db-points" id="db-points" aria-label="Points forts">
+                <li><strong>Firebase</strong> · comptes, amis, classement anti-triche, sauvegarde cloud</li>
+                <li><strong>Monétisation</strong> · publicités récompensées</li>
               </ul>
               <dl class="fiche">
                 <div data-ligne="role"><dt>Rôle</dt><dd data-k="db-role">Développeur solo — Studio Ordness</dd></div>
-                <div data-ligne="statut"><dt>Statut</dt><dd data-k="db-statut">En développement · sortie prévue sur Android</dd></div>
+                <div data-ligne="statut"><dt>Statut</dt><dd data-k="db-statut">Terminé · bientôt sur Google Play et l’App Store</dd></div>
               </dl>
             </div>
             <article class="carte db-principe">
@@ -220,12 +221,13 @@
             </div>
           </div>
 
-          <p class="note" id="db-attente">Le jeu est en développement&nbsp;: la vidéo et les liens seront ajoutés ici.</p>
-          <!-- Boutons du jeu : Site du jeu et Google Play en « Bientôt » tant que leur lien est vide ;
-               App Store et PC ajoutés par js/simple.js seulement une fois leur lien rempli -->
+          <p class="note" id="db-attente">Le jeu est terminé et sort bientôt&nbsp;: la bande-annonce et d’autres vidéos arriveront ici.</p>
+          <!-- Boutons du jeu : Site du jeu, Google Play et App Store en « Bientôt » tant que leur lien est vide ;
+               PC ajouté par js/simple.js seulement une fois son lien rempli -->
           <div class="boutons-jeu" id="db-boutons" role="group" aria-label="Voir et installer Depth Blitz">
             <span class="bouton bouton--jeu bouton--bientot" role="link" aria-disabled="true" aria-label="Site du jeu&#160;: bientôt disponible"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-globe"/></svg><span class="bouton-jeu-texte" aria-hidden="true"><span class="bouton-jeu-haut">Bientôt</span><span class="bouton-jeu-nom">Site du jeu</span></span></span>
             <span class="bouton bouton--jeu bouton--bientot" role="link" aria-disabled="true" aria-label="Google Play&#160;: bientôt disponible"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-googleplay"/></svg><span class="bouton-jeu-texte" aria-hidden="true"><span class="bouton-jeu-haut">Bientôt</span><span class="bouton-jeu-nom">Google Play</span></span></span>
+            <span class="bouton bouton--jeu bouton--bientot" role="link" aria-disabled="true" aria-label="App Store&#160;: bientôt disponible"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-appstore"/></svg><span class="bouton-jeu-texte" aria-hidden="true"><span class="bouton-jeu-haut">Bientôt</span><span class="bouton-jeu-nom">App Store</span></span></span>
           </div>
         </div>
       </div>
@@ -244,11 +246,12 @@
           <div class="video-chaine">
             <ul class="chiffres-chaine" id="video-chiffres" aria-label="La chaîne en chiffres">
               <li><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg><span class="chiffre">25,8&nbsp;k</span><span class="chiffre-libelle">abonnés YouTube</span></li>
+              <li><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg><span class="chiffre">3,6&nbsp;M</span><span class="chiffre-libelle">vues YouTube</span></li>
               <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-tiktok"/></svg><span class="chiffre">15,1&nbsp;k</span><span class="chiffre-libelle">abonnés TikTok</span></li>
             </ul>
             <p class="actions" id="video-actions">
-              <span class="bouton bouton--bientot" role="link" aria-disabled="true" aria-label="YouTube&#160;: bientôt disponible" data-reseau="youtube"><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg>YouTube <span class="etat" aria-hidden="true">Bientôt</span></span>
-              <span class="bouton bouton--bientot" role="link" aria-disabled="true" aria-label="TikTok&#160;: bientôt disponible" data-reseau="tiktok"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-tiktok"/></svg>TikTok <span class="etat" aria-hidden="true">Bientôt</span></span>
+              <a class="bouton bouton--secondaire" href="https://www.youtube.com/channel/UCSR7ATpl-HCDD1gXQioGF3Q" target="_blank" rel="noopener me" aria-label="YouTube (nouvel onglet)" data-reseau="youtube"><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg>YouTube <span aria-hidden="true">↗</span></a>
+              <a class="bouton bouton--secondaire" href="https://www.tiktok.com/@alpha_ytb" target="_blank" rel="noopener me" aria-label="TikTok (nouvel onglet)" data-reseau="tiktok"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-tiktok"/></svg>TikTok <span aria-hidden="true">↗</span></a>
             </p>
           </div>
           <article class="carte">
@@ -264,12 +267,12 @@
 
         <div class="bloc-videos">
           <h3 class="titre-bloc">Vidéos à la une</h3>
-          <p class="note" id="videos-attente">Miniatures et liens à venir.</p>
+          <p class="note" id="videos-attente" hidden>Miniatures et liens à venir.</p>
           <!-- Emplacements 16:9, remplacés par contenu.videos (titre, miniature, lien) -->
           <ul class="videos" id="videos" aria-label="Vidéos à la une">
-            <li><div class="emplacement emplacement--16x9" role="img" aria-label="Vidéo 1&#160;: miniature à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-lecture"/></svg>Miniature à venir</span></div></li>
-            <li><div class="emplacement emplacement--16x9" role="img" aria-label="Vidéo 2&#160;: miniature à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-lecture"/></svg>Miniature à venir</span></div></li>
-            <li><div class="emplacement emplacement--16x9" role="img" aria-label="Vidéo 3&#160;: miniature à venir"><span class="emplacement-texte" aria-hidden="true"><svg class="logo" viewBox="0 0 24 24" focusable="false"><use href="#logo-lecture"/></svg>Miniature à venir</span></div></li>
+            <li><a class="video" href="https://www.youtube.com/watch?v=MV6ckmiZJBo" target="_blank" rel="noopener" aria-label="Pourquoi la fin de The Amazing Digital Circus change tout (nouvel onglet)"><img src="assets/videos/digital-circus.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"><span class="video-titre">Pourquoi la fin de The Amazing Digital Circus change tout <span aria-hidden="true">↗</span></span></a></li>
+            <li><a class="video" href="https://www.youtube.com/watch?v=9sCtWKM9L2Y" target="_blank" rel="noopener" aria-label="Bloqué dans le rêve de l’autre (nouvel onglet)"><img src="assets/videos/reve-de-l-autre.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"><span class="video-titre">Bloqué dans le rêve de l’autre <span aria-hidden="true">↗</span></span></a></li>
+            <li><a class="video" href="https://www.youtube.com/watch?v=v9q1k-F1lJg" target="_blank" rel="noopener" aria-label="Je dors enfin (nouvel onglet)"><img src="assets/videos/je-dors-enfin.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"><span class="video-titre">Je dors enfin <span aria-hidden="true">↗</span></span></a></li>
           </ul>
         </div>
       </div>
@@ -338,8 +341,8 @@
           </p>
 
           <ul class="reseaux" id="reseaux" aria-label="Réseaux et liens">
-            <li><span class="bouton bouton--bientot bouton--petit" role="link" aria-disabled="true" aria-label="YouTube&#160;: bientôt disponible"><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg>YouTube <span class="etat" aria-hidden="true">Bientôt</span></span></li>
-            <li><span class="bouton bouton--bientot bouton--petit" role="link" aria-disabled="true" aria-label="TikTok&#160;: bientôt disponible"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-tiktok"/></svg>TikTok <span class="etat" aria-hidden="true">Bientôt</span></span></li>
+            <li><a class="bouton bouton--secondaire bouton--petit" href="https://www.youtube.com/channel/UCSR7ATpl-HCDD1gXQioGF3Q" target="_blank" rel="noopener me" aria-label="YouTube (nouvel onglet)"><svg class="logo logo--youtube" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><use href="#logo-youtube"/></svg>YouTube <span aria-hidden="true">↗</span></a></li>
+            <li><a class="bouton bouton--secondaire bouton--petit" href="https://www.tiktok.com/@alpha_ytb" target="_blank" rel="noopener me" aria-label="TikTok (nouvel onglet)"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#logo-tiktok"/></svg>TikTok <span aria-hidden="true">↗</span></a></li>
           </ul>
 
           <p class="retour-haut"><a class="lien" href="#haut">Revenir à l’accueil <span aria-hidden="true">↑</span></a></p>

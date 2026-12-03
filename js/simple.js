@@ -238,7 +238,7 @@
   const LIENS_JEU = [
     { cle: 'site', logo: 'globe', nom: 'Site du jeu', haut: 'Site officiel', toujours: true },
     { cle: 'googlePlay', logo: 'googleplay', nom: 'Google Play', haut: 'Disponible sur', toujours: true },
-    { cle: 'appStore', logo: 'appstore', nom: 'App Store', haut: 'Disponible sur' },
+    { cle: 'appStore', logo: 'appstore', nom: 'App Store', haut: 'Disponible sur', toujours: true },
     { cle: 'pc', logo: 'pc', nom: 'PC', haut: 'Télécharger sur' },
   ];
   function remplirDepthBlitz(P) {
@@ -255,6 +255,16 @@
     champ('db-role', insecable(DB.role) || 'Développeur solo — Studio Ordness', '[data-ligne]');
     champ('db-statut', insecable(DB.statut), '[data-ligne]');
     champ('db-texte', insecable(DB.texte));
+    if (texte(DB.accroche)) champ('db-accroche', insecable(DB.accroche));
+
+    // Points forts (comme le CV) : « Firebase · comptes, amis… » ; absents de contenu.js → liste du HTML gardée
+    if (Array.isArray(DB.points)) {
+      const pts = DB.points.map(objet).filter((x) => texte(x.titre) || texte(x.texte));
+      remplacer($('#db-points'), pts.map((x) => h('li', null,
+        texte(x.titre) ? h('strong', null, insecable(x.titre)) : null,
+        texte(x.titre) && texte(x.texte) ? ' · ' : null,
+        insecable(x.texte))));
+    }
 
     // Captures (format téléphone) : remplacent les emplacements quand elles existent
     const caps = tableau(DB.captures).map(lienSur).filter(Boolean);
@@ -294,9 +304,10 @@
     });
     remplacer($('#db-boutons'), boutons);
 
-    // La note « en développement » disparaît dès qu’un lien du jeu ou la vidéo existe
+    // La note « bande-annonce à venir » disparaît dès que la vidéo du jeu existe (miniature ou lien) ;
+    // le lien du site ne compte pas (il existe déjà alors que la vidéo manque encore)
     const attente = $('#db-attente');
-    if (attente) attente.hidden = LIENS_JEU.some((x) => !!lienJeu(x.cle)) || !!mini || !!urlVideo;
+    if (attente) attente.hidden = !!mini || !!urlVideo;
   }
 
   // 03 Vidéo & chaîne : chiffres (jamais recalculés), boutons des chaînes, montage, vidéos à la une

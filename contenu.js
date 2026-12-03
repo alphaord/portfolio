@@ -18,8 +18,8 @@ window.PORTFOLIO = {
   cv: "",                        // À REMPLIR, ex. "assets/cv-paul-pouyadoux.pdf" (mets le PDF dans assets/)
 
   liens: {
-    youtube: "",                 // À REMPLIR : lien de ta chaîne
-    tiktok: "",                  // À REMPLIR
+    youtube: "https://www.youtube.com/channel/UCSR7ATpl-HCDD1gXQioGF3Q",   // ta chaîne (adresse par identifiant : ne change jamais)
+    tiktok: "https://www.tiktok.com/@alpha_ytb",
     instagram: "",
     linkedin: "",                // À REMPLIR si possible (sans e-mail, « M’écrire » mène ici)
     github: "",
@@ -27,11 +27,12 @@ window.PORTFOLIO = {
   },
 
   // Chiffres affichés : uniquement des chiffres vrais. Laisse "" pour masquer.
-  // Format libre : "25,8 k", "12 480"… Relevé du 1er novembre 2026 : à actualiser juste avant la mise en ligne
+  // Format libre : "25,8 k", "12 480"… Relevé du 3 décembre 2026 (YouTube : 25 855 abonnés, 3 681 662 vues ;
+  // TikTok : 15,1 k abonnés, 75,6 k j’aime). Arrondis vers le bas, jamais gonflés. À actualiser de temps en temps
   // (monde « Vidéo & chaîne » de la version immersive, et version simple).
   chiffres: {
     youtubeAbonnes: "25,8 k",
-    youtubeVues: "",             // ex. "2,4 M"
+    youtubeVues: "3,6 M",
     tiktokAbonnes: "15,1 k",
     telechargements: ""          // Depth Blitz, après la sortie
   },
@@ -50,16 +51,22 @@ window.PORTFOLIO = {
   // Projet phare : Depth Blitz (monde « Depth Blitz » de la version immersive, version simple)
   depthBlitz: {
     texte: "Un shoot’em up mobile : on pilote un petit sous-marin toujours plus profond dans les abysses, avec des cartes de pouvoirs. Conception, code, 3D et interface : tout est fait seul, sous Unity.", // BROUILLON (les chiffres 3 biomes, 15 boss, 7 sous-marins sont affichés à part, en grand)
+    // Version simple : phrase d’accroche et points forts sous le logo (même discours que le CV)
+    accroche: "Conçu et codé seul avec Unity en 300 jours.",
+    points: [
+      { titre: "Firebase", texte: "comptes, amis, classement anti-triche, sauvegarde cloud" },
+      { titre: "Monétisation", texte: "publicités récompensées" }
+    ],
     role: "Développeur solo — Studio Ordness",
-    statut: "En développement · sortie prévue sur Android",
+    statut: "Terminé · bientôt sur Google Play et l’App Store",
     captures: [],                // captures du jeu, ex. ["assets/depth-blitz/capture-1.jpg"] (format téléphone de préférence)
                                  // tant que c’est vide, des emplacements cadrés « Capture à venir » les remplacent
     // Vidéo du jeu (monde « Depth Blitz », écran 16:9) : miniature = image 16:9 dans assets/, lien = adresse complète.
     // Laisse "" : l’écran affiche « Vidéo à venir » et aucun lien n’apparaît.
     video: { miniature: "", lien: "" },
     // Boutons du jeu. Colle l’adresse complète (https://…).
-    // Site et Google Play : bouton « Bientôt » (visible, pas cliquable) tant que le lien est vide.
-    // App Store et PC : bouton masqué tant que le lien est vide.
+    // Site, Google Play et App Store : bouton « Bientôt » (visible, pas cliquable) tant que le lien est vide.
+    // PC : bouton masqué tant que le lien est vide.
     liens: {
       site: "",                  // site officiel de Depth Blitz (si vide : liens.siteJeu plus haut)
       googlePlay: "",            // page Google Play, ex. "https://play.google.com/store/apps/details?id=…"
@@ -70,10 +77,11 @@ window.PORTFOLIO = {
 
   // La chaîne (monde « Vidéo & chaîne ») : jusqu’à 3 vidéos à mettre en avant (miniature = image 16:9 dans assets/,
   // ex. "assets/videos/miniature-1.jpg"). Tant qu’une vidéo est vide, un emplacement « Miniature à venir » la remplace.
+  // Les 3 dernières vidéos de la chaîne, de la plus récente à la plus ancienne (relevé du 3 décembre 2026).
   videos: [
-    { titre: "", miniature: "", lien: "" },
-    { titre: "", miniature: "", lien: "" },
-    { titre: "", miniature: "", lien: "" }
+    { titre: "Pourquoi la fin de The Amazing Digital Circus change tout", miniature: "assets/videos/digital-circus.webp", lien: "https://www.youtube.com/watch?v=MV6ckmiZJBo" },
+    { titre: "Bloqué dans le rêve de l’autre", miniature: "assets/videos/reve-de-l-autre.webp", lien: "https://www.youtube.com/watch?v=9sCtWKM9L2Y" },
+    { titre: "Je dors enfin", miniature: "assets/videos/je-dors-enfin.webp", lien: "https://www.youtube.com/watch?v=v9q1k-F1lJg" }
   ],
 
   // Projets. image = chemin dans assets/projets/ (WebP ou JPEG). Ajoute ou enlève des lignes librement.

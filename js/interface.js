@@ -54,7 +54,7 @@ const TEXTES = {
   depthblitz: {
     surtitre: '02 — Jeu mobile',
     texte: 'Shoot’em up mobile sous-marin, conçu et développé seul sous Unity.',
-    attente: 'Le jeu est en développement\u00a0: la vidéo et les liens seront ajoutés ici.',
+    attente: 'Le jeu est terminé et sort bientôt\u00a0: la bande-annonce et d’autres vidéos arriveront ici.',
   },
   video: {
     surtitre: '03 — Vidéo',
@@ -73,7 +73,7 @@ const TEXTES = {
   },
 };
 const PASTILLE_STATUT = 'En recherche de stage · développement en priorité';
-const FAITS_DB = '3 biomes · 15 boss · 7 sous-marins · Android, en développement';
+const FAITS_DB = '3 biomes · 15 boss · 7 sous-marins · bientôt sur Google Play et l’App Store';
 const ROLE_DB = 'Développeur solo — Studio Ordness';
 // Depth Blitz k0 : le jeu en chiffres (faits d'index.html), recréés seulement si le HTML ne les porte pas
 const CHIFFRES_DB = [['3', 'biomes'], ['15', 'boss'], ['7', 'sous-marins']];
@@ -1076,7 +1076,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
       lier(a, urlVideo, { rel: 'noopener' });
       ajouts.push(h('p', { class: 'lien-video' }, a));
     }
-    ajouts.push(boutonsJeu('', (d) => d.cle === 'site' || d.cle === 'googlePlay' || !!lienJeu(d.cle)));
+    ajouts.push(boutonsJeu('', (d) => d.cle === 'site' || d.cle === 'googlePlay' || d.cle === 'appStore' || !!lienJeu(d.cle)));
     if (suite) suite.before(...ajouts); else k2.append(...ajouts);
     let attente = k2.querySelector(':scope > .texte--attente');
     if (!attente) {
@@ -1084,8 +1084,9 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
       const titreK2 = k2.querySelector(':scope > .titre-projet');
       if (titreK2) titreK2.after(attente); else k2.prepend(attente);
     }
-    // L'attente disparaît dès qu'un lien du jeu, le lien de la vidéo ou sa miniature est rempli
-    cacher(attente, LIENS_JEU.some((d) => !!lienJeu(d.cle)) || !!urlVideo || !!texte(VDB.miniature));
+    // L'attente (bande-annonce à venir) disparaît dès que la vidéo du jeu est remplie (lien ou miniature).
+    // Le lien du site ne compte pas : il existe déjà alors que la vidéo manque encore.
+    cacher(attente, !!urlVideo || !!texte(VDB.miniature));
     // État initial : première sous-étape, côté gauche
     sous[s.m.index] = -1;
     appliquerSousEtape(s.m.index, 0, false);
