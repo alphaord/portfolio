@@ -1,8 +1,9 @@
 // =====================================================================================
 //  js/chapitres/depthblitz.js — Chapitre 02 « Depth Blitz » : « La plongée claire » (SPEC_MONDES §2).
-//  Une eau claire de plein jour, sans sol : le vrai sous-marin du jeu (util/sousmarin.js, lecture seule,
-//  usage réduit : ni faisceau du périscope, ni bande hologramme) attend à l'arrivée ; ses yeux LED suivent
-//  le pointeur. Au défilement il se tourne et file devant : la ligne jaune étincelante (lisse) est son sillage.
+//  Une eau claire de plein jour, sans sol : le vrai sous-marin du jeu (util/sousmarin.js : coque, rotor de
+//  l'hélice qui tourne comme dans le menu du jeu, yeux ronds de base et bande hologramme dessous ; sans le
+//  faisceau du périscope) attend à l'arrivée ; ses yeux LED suivent le pointeur. Autour, des éléments du jeu en
+//  décor (util/decorjeu.js : méduses, ange, calmar, atolla, coffre au trésor, gemmes et diamants qui tournent). Au défilement il se tourne et file devant : la ligne jaune étincelante (lisse) est son sillage.
 //  Il laisse le visiteur devant trois téléphones blancs (emplacements sombres « Capture à venir »), puis un
 //  écran 16:9 (« Vidéo à venir »), cotés comme les fenêtres de Code ; il attend à gauche du seuil de sortie vers
 //  03 Vidéo & chaîne et y plonge le premier. Rayons de lumière doux et bulles montantes.
@@ -10,7 +11,12 @@
 //  libellés Outfit blancs sur halo bleu nuit ; le texte HTML a son propre voile bleu nuit (SOCLE-HTML).
 //  Contrat figé : SPEC_V3 §9.0 et SPEC_MONDES §0.3 (meta, creer(ctx) → membres du §2.8). Tout est construit
 //  en coordonnées locales dans `groupe` (mètres, y vers le haut, le visiteur avance vers −z).
-//  Programmes : +2 (coque + hélice « formes-sousmarin-coque-v2 », visage LED « formes-sousmarin-visage-v2 ») ;
+//  LUOSH, le boss de la zone 1 du jeu (util/luosh.js), garde le seuil : au défilement (108 vh de plus) le
+//  sous-marin le vise et le crible de balles jaunes, Luosh se tord et éclate en néon (comme dans le jeu), le seuil
+//  réapparaît, et le sous-marin se retourne vers la caméra pour un clin d'œil.
+//  Programmes : +8 (coque + rotor « formes-sousmarin-coque-v2 », visage LED « formes-sousmarin-visage-v2 », bande
+//  « formes-sousmarin-bande-v1 », décor du jeu « formes-decorjeu-bio-v1 », Luosh « formes-luosh-v1 », ses éclats
+//  « formes-luosh-pop-v1 », boule et onde « formes-luosh-boule-v1 », balles « formes-luosh-tir-v1 ») ;
 //  le reste partage ceux du kit : MeshStandard instancié, MeshBasic + map TOUJOURS transparent, ombres douces
 //  (les bulles en partagent le programme : instanceColor créé avant la compilation), LineBasic transparent.
 //  Le Trait (état « etincelant ») dessine son halo additif et ses étincelles : programmes du kit trait.js,
@@ -19,11 +25,13 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clamp, lerp, damp, dampAngle, smoothstep, easeOutCubic, ressort } from '../util/anim.js';
+import { clamp, lerp, damp, dampAngle, smoothstep, easeOutCubic, ressort, pchip } from '../util/anim.js';
 import { creerTrait } from '../util/trait.js';
 import { ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
 import { charger as chargerSousMarin } from '../util/sousmarin.js';
+import { chargerDecorJeu } from '../util/decorjeu.js';
+import { chargerLuosh } from '../util/luosh.js';
 
 // ================================================================ constantes générales (§2)
 
@@ -37,9 +45,22 @@ const ACCENT = '#62C9F5', TEXTE = '#FFFFFF', FOND = '#62C9F5', ROUGE = '#7A0B12'
 const NUIT = '#0B2A45', ECRAN = '#12151C', JAUNE = '#FFD21F', REFLET = '#D2F1FF', ROUGE_VIF = '#FF3B30';
 const STATIONS = [0.22, 0.47, 0.72], COTES = ['gauche', 'droite', 'gauche'], DECALAGE = 0.10;
 const CONTENU = [0.145, 0.79];            // plage du texte : décalage de cadre nul en dehors (§2.1)
-const H_VH = 1.35 * 240;                  // 324 vh
-const P_ARRIVEE = 27 / H_VH, P_FIN_ARRIVEE = 45 / H_VH, P_DEBUT_VOL = 1 - 45 / H_VH, P_DEPART = 1 - 27 / H_VH;
-// = 0.083333, 0.138889, 0.861111, 0.916667
+// Combat contre LUOSH (boss de la zone 1 du jeu, 04/12) : 108 vh de défilement insérés pendant l'attente du
+// sous-marin devant le seuil de sortie. Toutes les poses p de ce fichier restent exprimées dans la traversée
+// « d'avant » (324 vh) ; pAvant() convertit le p du moteur, figé à P_ATTENTE pendant le combat.
+const H_VH_AVANT = 1.35 * 240;            // 324 vh : la traversée sans le combat
+const VH_COMBAT = 108;                    // vh de combat
+const H_VH = H_VH_AVANT + VH_COMBAT;      // 432 vh (hauteurVh 320)
+const P_ATTENTE = 0.795;                  // sous-marin au seuil : le combat se joue là
+const P_COMBAT0 = (P_ATTENTE * H_VH_AVANT) / H_VH, P_COMBAT1 = P_COMBAT0 + VH_COMBAT / H_VH;   // 0.59625, 0.84625
+const pMoteur = (pa) => (pa <= P_ATTENTE ? (pa * H_VH_AVANT) / H_VH : P_COMBAT1 + ((pa - P_ATTENTE) * H_VH_AVANT) / H_VH);
+function pAvant(p) {
+  if (p <= P_COMBAT0) return (p * H_VH) / H_VH_AVANT;
+  if (p <= P_COMBAT1) return P_ATTENTE;
+  return P_ATTENTE + ((p - P_COMBAT1) * H_VH) / H_VH_AVANT;
+}
+const P_ARRIVEE = 27 / H_VH_AVANT, P_FIN_ARRIVEE = 45 / H_VH_AVANT, P_DEBUT_VOL = 1 - 45 / H_VH_AVANT, P_DEPART = 1 - 27 / H_VH_AVANT;
+// = 0.083333, 0.138889, 0.861111, 0.916667 (traversée d'avant : 27 et 45 vh des deux bouts, comme le moteur)
 const DUREE_ALLUMAGE = 0.6;               // s : la ligne s'allume du plan d'arrivée au menton du sous-marin
 const DUREE_ECLAT = 0.4;                  // s : décroissance de l'éclat de pointe après une frappe
 const SEUIL_ANCRE = 0.85;                 // légende « Suivant · 03 Vidéo & chaîne » posée à partir de là
@@ -53,9 +74,9 @@ export const meta = {
   nom: 'Depth Blitz',
   libelle: 'DEPTH BLITZ',
   lettre: '',
-  hauteurVh: 240,
-  stations: STATIONS.slice(),
-  contenu: CONTENU.slice(),
+  hauteurVh: H_VH / 1.35,                 // 320 (combat compris)
+  stations: STATIONS.map(pMoteur),        // [0.165, 0.3525, 0.54]
+  contenu: CONTENU.map(pMoteur),          // [0.10875, 0.5925]
   raccord: null,
   decalageCadre: DECALAGE,
   accent: ACCENT,
@@ -78,7 +99,10 @@ const ANCRE_SORTIE = [-1.98, 0.475, Z_SORTIE];
 // Sous-marin (§2.2.1) : pose fonction pure de p, puis amortie
 const LONGUEUR_SOUS = 3.0;                // m, nez-queue
 const LEAD = 1.485, HAUT = 0.458;         // demi-coque (queue = pointe de la ligne) ; hauteur du moyeu
-const A0 = 0.25, A1 = 0.38, D0 = 0.80, D1 = 0.85;
+// OMEGA (04/12, rythme) : la nage dure de A0 jusqu'au seuil (A1 = P_ATTENTE, début du combat) au lieu de tenir en
+// 0,25 → 0,38 (jusqu'à 6 fois la vitesse de la caméra, puis 40 m d'avance hors champ). Plongée un peu plus longue
+// (D1 0,85 → 0,86, encore avant le pli du portail à 0,8611).
+const A0 = 0.25, A1 = P_ATTENTE, D0 = 0.80, D1 = 0.86;
 const YAW_H0 = -2.40, YAW_HP = -1.245;    // cap à l'arrivée (3/4, visage visible) ; cap au seuil
 const ELAN_PLONGEE = 3.6;                 // m au-delà de la fin de la ligne (uF2)
 const SOUS = {
@@ -94,6 +118,12 @@ const SOUS = {
   saut: { hauteur: 0.15, duree: 0.22, raideur: 60, zeta: 0.5 },
   clinMin: 4,                             // s entre deux clins d'œil au survol
 };
+// OMEGA (04/12, rythme) : abscisse de la queue (m le long de LIGNE, L = 81,18) en fonction de p, calée sur les plans
+// de caméra pour que la pointe et la coque restent dans le cadre (simulé : |x| ≤ 0,79 en 16:9, ≤ 0,67 en portrait ;
+// pointe ≤ 2,9 fois la vitesse de la caméra). null = uT0·L (départ) ou uP·L (seuil). À recaler si LIGNE change.
+const NAGE = [[0.25, null], [0.31, 25.0], [0.39, 36.0], [0.47, 38.5], [0.555, 49.0], [0.635, 52.5], [0.72, 55.0], [0.795, null]];
+const NAGE_PORTRAIT = [[0.25, null], [0.28, 23.8], [0.31, 27.5], [0.39, 33.0], [0.47, 35.0], [0.51, 40.5], [0.555, 48.5],
+  [0.635, 50.0], [0.72, 50.5], [0.76, 58.0], [0.795, null]];
 
 // Téléphones (§2.2.2) : 3 emplacements « Capture à venir », 9:19,5
 const TELEPHONES = [
@@ -145,6 +175,31 @@ const BULLES = {
   sillage: 12, debit: 10, vie: 1.6, montee: 0.8, r0: 0.05, r1: 0.11, fin: 0.25, seuil: 1.5, eparpille: 0.15,
 };
 
+// Décor : éléments du jeu (util/decorjeu.js), placés plan par plan hors du texte HTML, des téléphones, de l'écran,
+// du seuil et du sillage (y ≤ 2,8 m le long de la ligne) : surtout en hauteur (le haut de l'image reste libre).
+// Arrivée : méduse en haut à droite, ange en haut à gauche (pas de texte avant p 0,145), gemmes au-dessus du
+// sous-marin ; vers les téléphones : atolla en haut à gauche, méduse et diamants au-dessus des téléphones ; écran
+// vidéo : méduse, coffre et gemmes à sa droite, diamants au-dessus de son coin droit ; approche du seuil : calmar
+// au-dessus du sous-marin qui attend. h = hauteur (m) ; yaw = cap (rad) ; derive = [amplitude, période] du flottement ;
+// sousRayon : derrière un rayon de lumière (plus loin que lui le long de la caméra) : dessiné avant les rayons
+// (renderOrder -2 < -1), sinon la gelée, transparente, repeindrait par-dessus le rayon qui passe devant elle
+const DECOR = [
+  { id: 'meduse', pos: [10.0, 7.5, 2.0], h: 2.4, yaw: 0.3, derive: [0.30, 6.2], sousRayon: true },
+  { id: 'meduse', pos: [-12.5, 8.5, -16.0], h: 2.0, yaw: -0.6, derive: [0.35, 5.4] },
+  { id: 'meduse', pos: [18.5, 8.0, -25.5], h: 2.6, yaw: 1.1, derive: [0.28, 6.8] },
+  { id: 'atolla', pos: [-9.0, 6.5, -1.0], h: 1.9, yaw: 0.4, derive: [0.25, 7.4], sousRayon: true },
+  { id: 'ange', pos: [-6.5, 6.6, 9.0], h: 1.5, yaw: 0.5, derive: [0.35, 4.6] },
+  { id: 'calmar', pos: [-6.5, 7.0, -32.0], h: 2.2, yaw: 0.6, derive: [0.22, 5.8] },
+  { id: 'coffre', pos: [17.0, 1.5, -26.8], h: 1.6, yaw: -0.9, derive: [0.08, 5.0] },
+];
+// Butin : amas de gemmes et de diamants (un maillage par amas), qui tournent et flottent
+const BUTIN = [
+  { id: 'gemme', taille: 0.36, centres: [[4.6, 5.9, 8.6], [5.3, 6.3, 8.0], [6.0, 6.0, 7.4], [6.6, 6.5, 6.8], [7.3, 6.1, 6.2]] },
+  { id: 'gemme', taille: 0.36, centres: [[15.7, 3.2, -25.8], [16.9, 3.6, -25.4], [18.2, 3.3, -26.1], [18.1, 3.0, -27.7], [16.1, 3.0, -27.9]] },
+  { id: 'diamant', taille: 0.55, centres: [[-10.4, 7.1, -10.6], [-11.4, 7.6, -11.4], [-12.4, 7.2, -12.2], [-13.4, 7.7, -13.0]] },
+  { id: 'diamant', taille: 0.55, centres: [[12.0, 7.4, -24.0], [13.2, 7.9, -24.9], [14.4, 7.5, -25.8]] },
+];
+
 // Lumière d'accent or[1] (§2.1) : seuil survolé, puis écran de la station
 const SPILL = {
   distance: 7,
@@ -152,9 +207,22 @@ const SPILL = {
   ecran: { intensite: 1.6, lambda: 6, fenetre: 0.06, devant: 2, dessus: 0.5 },
 };
 
+// LUOSH devant le seuil (util/luosh.js) : face à la caméra, ses bras couvrent le portail (3,96 × 5,45 m).
+// Combat en progression u (0 → 1 sur les 108 vh) : le sous-marin se tourne et vise, tire (les PV suivent le
+// défilement), Luosh meurt (1,7 s, en temps réel, comme dans le jeu) et éclate, le seuil réapparaît, le
+// sous-marin se retourne vers la caméra et fait un clin d'œil.
+const LUOSH = { pos: [0.2, 3.55, Z_SORTIE + 2.8], lacet: 0.1, tangage: -0.04, echelle: 0.95 };
+const COMBAT = {
+  vise: 0.1,                              // le sous-marin a fini de se tourner vers Luosh
+  tir0: 0.1, mort: 0.5,                   // tirs, PV de 1 à 0 ; à 0,5 Luosh meurt
+  cadence: 8,                             // balles par seconde
+  retour0: 0.6, retour1: 0.7,             // il se retourne vers la caméra (au plus tard 0,6 s après l'éclat)
+  clin: 0.76,                             // clin d'œil
+};
+
 // ================================================================ caméra (§2.3)
 
-const PLANS = [
+const PLANS_AVANT = [
   { p: 0, position: [0, 3.45, 26], cible: [0, 3.45, 2], fov: 34 },
   { p: P_ARRIVEE, position: [0, 3.45, 26], cible: [0, 3.45, 2], fov: 34 },            // pose d'arrivée du pli
   { p: P_FIN_ARRIVEE, position: [0.1, 3.55, 24.6], cible: [0.5, 3.3, 3], fov: 34 },
@@ -181,10 +249,39 @@ const RETOUCHES_PORTRAIT = [
   { p: 0.72, position: [-0.2, 4.2, -8.4], cible: [7.6, 2.3, -21.0] },
   { p: 0.795, position: [-0.4, 4.2, -12.5], cible: [-1.3, 1.5, Z_SORTIE] },
 ];
-const PLANS_PORTRAIT = PLANS.map((k) => {
+const PLANS_PORTRAIT_AVANT = PLANS_AVANT.map((k) => {
   const r = RETOUCHES_PORTRAIT.find((x) => Math.abs(x.p - k.p) < 1e-6);
   return r ? { p: k.p, position: r.position, cible: r.cible, fov: k.fov } : k;
 });
+// Plans du combat (u = progression du combat) : par-dessus l'épaule du sous-marin, Luosh en haut à droite ;
+// recul sur l'éclat et le seuil qui réapparaît ; gros plan du clin d'œil (le sous-marin face à la caméra, YAW_HP)
+const PLANS_COMBAT = [
+  { u: 0.12, position: [2.6, 5.0, -21.5], cible: [-0.4, 3.4, -35.5] },
+  { u: 0.46, position: [2.0, 4.7, -23.0], cible: [-0.2, 3.5, -36.0] },
+  { u: 0.6, position: [1.4, 4.4, -22.0], cible: [0.0, 3.5, -37.5] },
+  { u: 0.8, position: [0.4, 3.4, -24.9], cible: [-1.9, 2.9, -31.7] },
+  { u: 1, position: [0.45, 3.4, -24.7], cible: [-1.85, 2.9, -31.8] },
+];
+const PLANS_COMBAT_PORTRAIT = [
+  { u: 0.12, position: [0.8, 6.2, -20.0], cible: [-0.6, 3.3, -35.5] },
+  { u: 0.46, position: [0.6, 6.0, -21.0], cible: [-0.5, 3.4, -36.0] },
+  { u: 0.6, position: [0.6, 4.6, -21.0], cible: [0.0, 3.6, -37.5] },
+  { u: 0.8, position: [0.8, 3.5, -23.6], cible: [-1.9, 2.9, -31.7] },
+  { u: 1, position: [0.85, 3.5, -23.4], cible: [-1.85, 2.9, -31.8] },
+];
+// p d'avant → p du moteur, avec les plans du combat insérés juste après la pose d'attente (P_ATTENTE)
+function plansMoteur(avant, combat) {
+  const out = [];
+  for (const k of avant) {
+    out.push({ p: pMoteur(k.p), position: k.position, cible: k.cible, fov: k.fov });
+    if (Math.abs(k.p - P_ATTENTE) < 1e-6) {
+      for (const c of combat) out.push({ p: P_COMBAT0 + c.u * (P_COMBAT1 - P_COMBAT0), position: c.position, cible: c.cible, fov: 34 });
+    }
+  }
+  return out;
+}
+const PLANS = plansMoteur(PLANS_AVANT, PLANS_COMBAT);
+const PLANS_PORTRAIT = plansMoteur(PLANS_PORTRAIT_AVANT, PLANS_COMBAT_PORTRAIT);
 const copierPlan = (k) => ({ p: k.p, position: k.position.slice(), cible: k.cible.slice(), fov: k.fov });
 
 // ================================================================ petits outils (copies de code.js, §0.5 c)
@@ -445,9 +542,11 @@ function sousMarinVide() {
 
 // ================================================================ creer
 export async function creer(ctx) {
-  const promesseSM = chargerSousMarin(ctx, { longueur: 3.0 });   // en premier : ~1,16 Mo à télécharger (§2.10)
+  const promesseSM = chargerSousMarin(ctx, { longueur: 3.0, yeuxDeBase: true });   // en premier : ~1,2 Mo (§2.10)
   const basse = ctx.qualite === 'basse';
+  const promesseDecor = chargerDecorJeu(ctx, { halos: !basse });                   // ~1 Mo, en parallèle
   const reduit = !!ctx.reduit;
+  const promesseLuosh = chargerLuosh(ctx, { basse, reduit, echelle: LUOSH.echelle });   // ~0,3 Mo compressé
   const tactile = !!ctx.tactile;
   const groupe = new THREE.Group();
   groupe.name = 'chapitre-depthblitz';
@@ -518,11 +617,21 @@ export async function creer(ctx) {
   // OMEGA (sombre) : le halo additif #FFC700 de l'état « etincelant » reste VISIBLE (il n'est plus masqué ici)
   const uT0 = trait.uDe(I_T0), uP = trait.uDe(I_P), uF2 = 1 + (LEAD + ELAN_PLONGEE) / trait.longueur;
 
-  // Paramètre de ligne de la queue du sous-marin (§2.2.1)
-  function uSous(p) {
+  // Paramètre de ligne de la queue du sous-marin (§2.2.1). OMEGA (04/12, rythme) : la nage suit la table calée sur la
+  // caméra (paysage ou portrait), part du repos et arrive au seuil à pente nulle (aucun à-coup quand p se fige pour
+  // le combat) ; jamais en arrière de uT0 ni au-delà de uP.
+  const courbeNage = (table) => pchip(table.map((k) => k[0]),
+    table.map((k) => (k[1] == null ? (k[0] < 0.5 ? uT0 : uP) * trait.longueur : k[1])));
+  const sNage = courbeNage(NAGE), sNagePortrait = courbeNage(NAGE_PORTRAIT);
+  function uSous(p, portrait) {
     if (p <= A0) return uT0;
-    if (p <= A1) return uT0 + (uP - uT0) * smoothstep(A0, A1, p);   // nage
-    if (p <= D0) return uP;                                         // attente à côté du seuil
+    if (p < A1) {                                                   // nage
+      let u = (portrait ? sNagePortrait : sNage)(p) / trait.longueur;
+      u = uT0 + (u - uT0) * smoothstep(A0, A0 + 0.04, p);
+      u += (uP - u) * smoothstep(A1 - 0.03, A1, p);
+      return clamp(u, uT0, uP);
+    }
+    if (p <= D0) return uP;                                         // attente à côté du seuil (combat)
     return uP + (uF2 - uP) * smoothstep(D0, D1, p);                 // plongée
   }
   // Centre de la coque pour une queue en u (au-delà de la ligne : tout droit vers −z)
@@ -860,12 +969,11 @@ export async function creer(ctx) {
   if (!sm || !sm.groupe || !sm.groupe.isObject3D) sm = sousMarinVide();
   const corps = new THREE.Group(); corps.name = 'db-sous-marin'; corps.rotation.order = 'YZX';   // x roulis, y lacet, z tangage
   corps.add(sm.groupe); groupe.add(corps);
-  // faisceau du périscope et bande hologramme détachés : jamais compilés (le préchauffage montre les objets cachés)
+  // faisceau du périscope détaché : jamais compilé (le préchauffage montre les objets cachés). La bande hologramme
+  // sous les yeux reste, comme dans le jeu.
   const piv = sm.scan && sm.scan.parent;
   if (piv && piv !== sm.groupe && piv.parent) piv.parent.remove(piv);
-  const bande = sm.visage && sm.visage.getObjectByName && sm.visage.getObjectByName('sousmarin-bande');
-  if (bande && bande.parent) bande.parent.remove(bande);
-  sm.setScan(0); sm.setHelice(0.1);                                     // la lentille reste d'un rouge discret
+  sm.setScan(0); sm.setHelice(0);                                       // la lentille reste d'un rouge discret
   sm.groupe.traverse((o) => { o.castShadow = false; o.receiveShadow = false; if (o.isMesh) o.raycast = rien; });
   const u = !sm.repli && sm.coque && sm.coque.material && sm.coque.material.uniforms;   // coque et hélice : uniforms seuls
   if (u && u.uSmGain) {
@@ -908,10 +1016,58 @@ export async function creer(ctx) {
     },
   });
 
+  // ============================================================ 7 bis. éléments du jeu en décor
+  let decor = null;
+  const elementsDecor = [];
+  try { decor = await promesseDecor; } catch (err) { decor = null; }
+  if (decor && !detruit) {
+    const groupeDecor = new THREE.Group();
+    groupeDecor.name = 'db-decor-jeu';
+    groupe.add(groupeDecor);
+    const liste = basse ? DECOR.filter((d, i) => i % 2 === 0 || d.id === 'coffre') : DECOR;
+    for (const d of liste) {
+      try {
+        const g = await decor.creer(d.id, d.h);
+        g.position.fromArray(d.pos);
+        g.rotation.y = d.yaw || 0;
+        if (d.sousRayon) g.traverse((o) => { if (o.isMesh) o.renderOrder = -2; });   // halo puis corps, avant les rayons
+        groupeDecor.add(g);
+        elementsDecor.push({ g, d, phase: elementsDecor.length * 1.7 });
+      } catch (err) { console.warn('[depthblitz] décor', d.id, err); }
+      await ceder();
+    }
+    for (const b of BUTIN) {
+      try { groupeDecor.add(await decor.amas(b.id, b.centres, b.taille)); } catch (err) { console.warn('[depthblitz] butin', b.id, err); }
+    }
+  }
+  function majDecor(t) {
+    if (!decor) return;
+    decor.update(reduit ? 0 : t);
+    if (reduit) return;
+    for (const e of elementsDecor) {
+      const [amp, per] = e.d.derive || [0.25, 6];
+      e.g.position.y = e.d.pos[1] + amp * Math.sin((DEUX_PI * t) / per + e.phase);
+      e.g.position.x = e.d.pos[0] + amp * 0.6 * Math.sin((DEUX_PI * t) / (per * 1.7) + e.phase * 1.3);
+      e.g.rotation.y = (e.d.yaw || 0) + 0.25 * Math.sin((DEUX_PI * t) / (per * 2.3) + e.phase);
+    }
+  }
+  majDecor(0);
+
+  // ============================================================ 7 ter. LUOSH, le boss de la zone 1, garde le seuil
+  let luosh = null;
+  try { luosh = await promesseLuosh; } catch (err) { luosh = null; }
+  if (luosh && !detruit) {
+    luosh.placer(LUOSH.pos, LUOSH.lacet, LUOSH.tangage);
+    groupe.add(luosh.groupe);
+    luosh.update(0, 0);
+  }
+  const _lc = new THREE.Vector3(), _nez = new THREE.Vector3();
+  let uCPrec = null, prochainTir = 0, prochainFocus = 0, clinFait = false;
+  let origineGroupe = null, secoue = false;
+
   // ============================================================ 8. état et comportements (§2.4)
   let actif = false;
   let allumage = 1, attenteAllumage = false, enAllumage = false;
-  let attenteHumeur = false;
   let eclat = 0;
   let pressePrec = true;
   let ecoute = false, ancrePosee = false;
@@ -965,7 +1121,11 @@ export async function creer(ctx) {
     const dt = clamp(Number(etat.dt) || 0, 0, 0.05);
     const t = Number(etat.t) || 0;
     tCourant = t;
-    const p = clamp(Number(etat.p) || 0, 0, 1);
+    const pM = clamp(Number(etat.p) || 0, 0, 1);          // p du moteur (combat compris)
+    const p = pAvant(pM);                                  // p de la traversée d'avant : toute la suite le lit
+    const uBrut = (pM - P_COMBAT0) / (P_COMBAT1 - P_COMBAT0);
+    const uC = clamp(uBrut, 0, 1);                         // progression du combat
+    const enCombat = uBrut >= 0 && uBrut <= 1;
     const masque = Number.isFinite(+etat.masque) ? +etat.masque : 0;
     const souris = etat.souris || null;
     const presse = !!(souris && souris.presse);
@@ -986,7 +1146,7 @@ export async function creer(ctx) {
     // 3. sous-marin : pose fonction de p, amortie (lambda 7) LE LONG DE LA LIGNE : on amortit le paramètre de sa
     //    queue, pas sa position. Il reste sur son sillage (amortie en xyz, la coque coupait le virage et touchait
     //    le montant gauche du seuil dès ~100 vh/s), et la pointe de la ligne reste à sa queue. Cap et tangage lambda 5.
-    const uS = uSous(p);
+    const uS = uSous(p, !!(camera && camera.aspect < 1));     // portrait : même test que le moteur (plansPortrait)
     uQueue = (snap || reduit) ? uS : damp(uQueue, uS, SOUS.lambdaPos, dt);
     centreSous(uQueue, posSous);
     if (snap) vitesse.set(0, 0, 0);
@@ -1013,6 +1173,28 @@ export async function creer(ctx) {
     const capFace = p < 0.3 ? YAW_H0 : YAW_HP;
     let capCible = capNage + w * wrapPi(capFace - capNage);
     let tangageCible = tangageNage * (1 - w);
+    // combat : Luosh revit avant la mort (PV suivant le défilement), meurt au passage de COMBAT.mort vers l'avant,
+    // est absent au-delà ; le sous-marin le vise, puis se retourne vers la caméra (capFace) après l'éclat
+    let capVise = capCible, wVise = 0;
+    if (luosh) {
+      if (uBrut < COMBAT.mort) {
+        if (luosh.etat !== 'vivant') { luosh.reapparaitre(t); clinFait = false; }
+        luosh.setVie(1 - clamp((uBrut - COMBAT.tir0) / (COMBAT.mort - COMBAT.tir0), 0, 1));
+      } else if (luosh.etat === 'vivant') {
+        if (uCPrec !== null && uCPrec < COMBAT.mort && uBrut <= 1.05) luosh.mourir(t); else luosh.cacher();
+      }
+      uCPrec = uBrut;
+      if (enCombat) {
+        luosh.centre(_lc);
+        capVise = Math.atan2(-(_lc.z - posSous.z), _lc.x - posSous.x);
+        const dh = Math.hypot(_lc.x - posSous.x, _lc.z - posSous.z);
+        const retour = luosh.etat === 'absent'
+          ? Math.max(smoothstep(COMBAT.retour0, COMBAT.retour1, uC), clamp((luosh.depuisEclat(t) - 0.6) / 0.5, 0, 1)) : 0;
+        wVise = smoothstep(0, COMBAT.vise, uC) * (1 - retour);
+        capCible += wVise * wrapPi(capVise - capCible);
+        tangageCible = lerp(tangageCible, clamp(Math.atan2(_lc.y - (posSous.y + 0.1), dh), -SOUS.tangageMax, SOUS.tangageMax), wVise);
+      }
+    }
     if (sm.repli) {
       // image plate de repli : toujours face à la caméra, sans tangage
       capCible = Math.atan2(_cam.x - posSous.x, _cam.z - posSous.z);
@@ -1041,25 +1223,44 @@ export async function creer(ctx) {
     corps.visible = posSous.z >= SOUS.zCache;
     corps.updateMatrix();                              // la cible du clic et l'hélice suivent sans retard
     const v = vitesse.length();
-    sm.setHelice(clamp(v / 5, 0.1, 1));
+    sm.setHelice(clamp((v - 0.6) / 4.4, 0, 1));          // régime lent du jeu à l'arrêt, plus vite quand il nage
     // regard : souris à chaque image (masque < 0,5) ; tactile au seul front d'appui
     if (souris && Number.isFinite(souris.x) && Number.isFinite(souris.y)) {
       if (tactile) { if (frontAppui) sm.regarder(souris.x, souris.y); }
       else if (masque < 0.5) sm.regarder(souris.x, souris.y);
     }
     sm.update(t, dt);
+    if (luosh) {
+      // tirs : en rafale tant que Luosh vit dans la fenêtre de tir et que le nez est sur lui ; regard « focus »
+      const aligne = Math.abs(wrapPi(cap - capVise)) < 0.3;
+      if (enCombat && luosh.etat === 'vivant' && uC >= COMBAT.tir0 && wVise > 0.9 && aligne && !sm.repli) {
+        if (t >= prochainTir) {
+          prochainTir = Math.max(prochainTir + 1 / COMBAT.cadence, t - 0.05);
+          luosh.tirer(_nez.copy(sm.nez).applyMatrix4(corps.matrix), t);
+        }
+        if (t >= prochainFocus) { sm.setHumeur('focus', 1.2); prochainFocus = t + 1.0; }
+      } else prochainTir = Math.max(prochainTir, t);
+      // clin d'œil une fois retourné vers la caméra, Luosh éclaté (une fois par passage)
+      const fenetreClin = (enCombat && uC >= COMBAT.clin) || (pM > P_COMBAT1 && p < D0);
+      if (!fenetreClin && uC < COMBAT.clin - 0.08) clinFait = false;
+      if (fenetreClin && !clinFait && luosh.etat === 'absent' && luosh.depuisEclat(t) > 0.5 && Math.abs(wrapPi(cap - capFace)) < 0.35) {
+        clinFait = true;
+        sm.setHumeur('wink', 1.0);
+      }
+      luosh.update(t, dt);
+      // secousse de l'éclat : tout le monde du chapitre bouge un instant (le moteur pose la caméra)
+      const s = luosh.secousse;
+      if (!origineGroupe) origineGroupe = groupe.position.clone();
+      if (s.lengthSq() > 0) { groupe.position.copy(origineGroupe).add(s); secoue = true; }
+      else if (secoue) { groupe.position.copy(origineGroupe); secoue = false; }
+    }
     ombres.poser(iSous, {
       x: corps.position.x, z: corps.position.z, h: corps.position.y - SOUS.demiHaut, rx: SOUS.ombre.rx, rz: SOUS.ombre.rz,
       k: SOUS.ombre.k * smoothstep(SOUS.zCache, SOUS.zOmbre, corps.position.z),
     });
 
-    // 4. humeurs (§2.4)
-    if (attenteHumeur && masque < 0.6) { attenteHumeur = false; sm.setHumeur('happy', 1.6); }
-    if (pPrec !== null) {
-      if (pPrec < 0.78 && p >= 0.78) sm.setHumeur('happy', 1.4);   // au revoir avant la plongée
-      const h = sm.humeur();
-      if ((h === 'sleepy' || h === 'sleeping') && Math.abs(p - pPrec) > 0.0005) sm.setHumeur('surprised', 0.9);
-    }
+    // 4. humeurs (§2.4) : les yeux ronds du jeu (yeuxDeBase) ; seuls le survol, le clic et l'éclair les changent un
+    //    instant. Plus de « happy » à l'arrivée ni d'au revoir automatique (04/12 : « les vrais yeux originaux »).
     pPrec = p;
 
     // 5. ligne : allumage 0,6 s dès que le masque passe sous 0,6 après activer(+1), puis la queue du sous-marin
@@ -1108,6 +1309,7 @@ export async function creer(ctx) {
     if (emettre) _helice.copy(sm.helice).applyMatrix4(corps.matrix);
     majBulles(t, dt, _qCam, emettre, emettre ? _helice : null);
     majRayons(_cam);
+    majDecor(t);
 
     // 8. légende « MODÈLE 3D DU JEU » : s'efface quand le sous-marin part (cachée en repli)
     const op = (1 - smoothstep(0.23, 0.25, p)) * (sm.repli ? 0 : 1);
@@ -1140,7 +1342,6 @@ export async function creer(ctx) {
       enAllumage = false;
       trait.setProgression(0);
     }
-    attenteHumeur = enAvant;                           // « happy » quand le masque se lève
     cas = 0;
     spill = 0;
     const L = ctx.rig && Array.isArray(ctx.rig.or) ? ctx.rig.or[1] : null;
@@ -1150,6 +1351,9 @@ export async function creer(ctx) {
       L.intensity = 0;
     }
     pressePrec = true;                                 // l'appui en cours (clic d'un saut) ne compte pas comme un tap
+    uCPrec = null;                                     // arrivée au milieu du combat : Luosh n'y meurt pas, il est absent
+    clinFait = false;
+    prochainTir = 0; prochainFocus = 0;
     ecouter();
     // la légende de sortie est posée par update() (p ≥ 0,85)
   }
@@ -1162,10 +1366,12 @@ export async function creer(ctx) {
     if (portail) portail.setSurvol(false);
     attenteAllumage = false;
     enAllumage = false;
-    attenteHumeur = false;
     cas = 0;
     spill = 0;
     saut.x = 0; saut.v = 0; sautRestant = 0;
+    if (secoue && origineGroupe) { groupe.position.copy(origineGroupe); secoue = false; }
+    // mort pas finie (saut ou défilement rapide vers 03) : on l'annule, sinon l'éclat partirait au retour
+    if (luosh && luosh.etat === 'mourant') luosh.cacher();
     // les lumières du rig appartiennent déjà au chapitre suivant (son activer passe avant) : on n'y touche pas
   }
 
@@ -1196,7 +1402,9 @@ export async function creer(ctx) {
     retraits.length = 0;
     try { trait.dispose(); } catch (e) { /* rien */ }
     if (portail) { try { portail.dispose(); } catch (e) { /* rien */ } portail = null; }
-    try { sm.dispose(); } catch (e) { /* rien */ }   // libère aussi la bande et le faisceau détachés
+    try { sm.dispose(); } catch (e) { /* rien */ }   // libère aussi la bande et le faisceau détaché
+    if (decor) { try { decor.dispose(); } catch (e) { /* rien */ } decor = null; }
+    if (luosh) { try { luosh.dispose(); } catch (e) { /* rien */ } luosh = null; }
     for (const emp of emplacements) if (emp && estFn(emp.dispose)) { try { emp.dispose(); } catch (e) { /* rien */ } }
     emplacements.length = 0;
     try { ombres.dispose(); } catch (e) { /* rien */ }

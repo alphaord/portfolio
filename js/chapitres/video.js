@@ -3,13 +3,16 @@
 //  OMEGA (sombre) : monde rouge foncé saturé (fond et brouillard #7A0B12, zones profondes #4A060B, panneaux #2A0407),
 //  accents et tête de lecture #FF3B30, textes et chiffres blancs, police Outfit partout. Aucun sol, des ombres douces.
 //  Trois stations, texte à gauche / droite / gauche (comme Code) :
-//   - k0 : deux cartes de format (YouTube 16:9, TikTok 9:16) avec leurs chiffres vrais posés en « bas de cadre »,
-//     repères de zone titre, lignes de cote, et un prisme ▶ rouge qui flotte au-dessus ;
+//   - k0 : deux cartes de format (YouTube 16:9, TikTok 9:16) : page de chaîne et écran vertical, chiffres vrais
+//     en tuiles à icône, lignes de cote, et un prisme ▶ qui flotte au-dessus ;
 //   - k1 : une frise de montage à trois pistes (V2 HABILLAGE, V1 MONTAGE, A1 RYTHME) qui s'assemble au
 //     défilement ; la ligne d'or devient sa règle et la tête de lecture rouge se tient sur la pointe ;
 //   - k2 : un banc de trois moniteurs 16:9 (1 + 2) aux emplacements vides « Miniature à venir », barres de
 //     progression rouges qui se remplissent au défilement ;
 //   puis le seuil de sortie vers 04 Design & 3D.
+//  OMEGA (04/12) : décor du monde (util/decor-video.js : icônes de créateur qui flottent, bokeh de studio, pellicules
+//  qui défilent avec les miniatures), caméscope REC à k0, images clés en losange sur la frise, bouton « S'ABONNER »
+//  cliqué à k2. Refonte de k0 (même jour) : bannière (sans le nom) et avatar de la chaîne, une icône par chiffre.
 //  Contrat figé : SPEC_V3 §9.0 / SPEC_MONDES §0.3 (meta, creer(ctx) → membres du §3.13). Tout est construit en
 //  coordonnées locales dans `groupe` (mètres, y vers le haut, le visiteur avance vers −z).
 //  Programmes : aucun nouveau (MeshStandard instancié du kit, MeshBasic + carte TOUJOURS transparent, LineBasic
@@ -22,6 +25,7 @@ import { clamp, lerp, damp, smoothstep, easeOutCubic, ressort } from '../util/an
 import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
+import { creerDecorVideo } from '../util/decor-video.js';
 
 // ================================================================ constantes générales
 
@@ -106,18 +110,48 @@ const G2 = { origine: [8.0, 4.2, -34.0], ry: -Math.PI / 4 };   // banc de monite
 // ---------------------------------------------------------------- k0 : cartes de format (§3.3)
 const EPAISSEUR_CARTE = 0.06;             // face avant à z′ +0,03
 const Z_FACE_CARTE = 0.031;
+// OMEGA (04/12, refonte) : la carte YouTube devient une page de chaîne (bannière SANS le nom, avatar, logo,
+// « Chaîne YouTube », pastille calendrier « DEPUIS 2018 », une tuile par chiffre avec son icône) ; la carte TikTok,
+// un écran vertical (logo, pictos, tuile « abonnés », barre de lecture). Le bloc des gains et ses pièces n'existent
+// plus : les 3 000 € ont leur tuile sur la page. Mètres depuis le coin haut-gauche de chaque carte.
 const CARTES = [
-  { nom: 'YouTube', largeur: 3.84, hauteur: 2.16, x: -1.02, toile: [1024, 576], croix: [1.92, 1.08],
-    tiers: [{ gauche: 0.22, cle: 'youtubeAbonnes', libelle: 'ABONNÉS YOUTUBE' }, { gauche: 1.62, cle: 'youtubeVues', libelle: 'VUES YOUTUBE' }],
-    haut: 1.30, lien: 'youtube', libelleLien: 'Ouvrir la chaîne YouTube' },
-  { nom: 'TikTok', largeur: 1.62, hauteur: 2.88, x: 2.13, toile: [576, 1024], croix: [0.81, 1.44],
-    tiers: [{ gauche: 0.16, cle: 'tiktokAbonnes', libelle: 'ABONNÉS TIKTOK' }],
-    haut: 2.00, lien: 'tiktok', libelleLien: 'Ouvrir le compte TikTok' },
+  { nom: 'YouTube', largeur: 3.84, hauteur: 2.16, x: -1.02, toile: [1024, 576], lien: 'youtube', libelleLien: 'Ouvrir la chaîne YouTube',
+    tuiles: [{ cle: 'youtubeAbonnes', libelle: 'ABONNÉS', icone: 'abonnes' }, { cle: 'youtubeVues', libelle: 'VUES', icone: 'vues' },
+      { cle: 'youtubeGains', libelle: 'GAGNÉS', icone: 'gains' }] },
+  { nom: 'TikTok', largeur: 1.62, hauteur: 2.88, x: 2.13, toile: [576, 1024], lien: 'tiktok', libelleLien: 'Ouvrir le compte TikTok',
+    tuiles: [{ cle: 'tiktokAbonnes', libelle: 'ABONNÉS', icone: 'tiktok' }] },
 ];
-// Bas de cadre (« habillage ») : boîte, bande, chiffre et libellé (mètres depuis le coin haut-gauche de la boîte)
-const TIERS = { l: 1.30, h: 0.62, r: 0.04, bande: 0.035, retrait: 0.115, ligneChiffre: 0.38, ligneLibelle: 0.53,
-  pxLibelle: 0.075, chiffreMax: 0.32, largeurChiffre: 1.125 };
-const REPERES = { retrait: 0.10, bras: 0.12, trait: 0.012, croix: 0.06, traitCroix: 0.008 };
+// images de la chaîne (déjà dans assets/) ; de la bannière, seuls le ciel (gauche) et les personnages (droite) sont
+// repris, en fractions de la largeur source : le nom, au milieu, n'est jamais montré
+const IMAGES_CHAINE = { avatar: 'assets/alpha-logo-460.webp', banniere: 'assets/alpha-banniere-bande.webp' };
+const BANNIERE_SRC = { ciel: [0, 0.28], perso: [0.625, 1.0], fondu: 0.2 };
+const PAGE = {
+  banniere: { x: 0.08, y: 0.08, l: 3.68, h: 0.58, r: 0.07 },
+  avatar: { cx: 0.60, cy: 0.70, r: 0.33, anneau: 0.045 },
+  logo: { x: 1.10, cy: 0.90, l: 0.31, h: 0.22 },          // logo YouTube : rectangle arrondi rouge, triangle blanc
+  nom: { x: 1.53, cy: 0.90, px: 0.165 },                   // « Chaîne YouTube » (jamais le nom de la chaîne)
+  pastille: { droite: 3.74, cy: 0.90, h: 0.21, px: 0.085, cal: 0.12, pad: 0.075, ecart: 0.055 },   // au bout de la ligne du nom
+  tuiles: { x: 0.10, y: 1.16, l: 3.64, h: 0.86, ecart: 0.10 },
+};
+const PROFIL = {
+  logo: { cx: 0.81, cy: 0.66, h: 0.62 },                   // note TikTok (cyan, rose, blanc)
+  lecture: { cx: 0.66, cy: 1.42, r: 0.21 },                // ▶ en pause, discret
+  pictos: { x: 1.36, y0: 1.18, pas: 0.25, taille: 0.15 },  // cœur, bulle, partage : pictos seuls, aucun nombre
+  tuiles: { x: 0.12, y: 1.86, l: 1.38, h: 0.82, ecart: 0 },
+  barre: { x: 0.12, y: 2.75, l: 1.38, h: 0.024, part: 0.38 },
+};
+// tuile chiffrée : icône ronde et libellé en haut, chiffre en dessous (taille commune à toutes les tuiles)
+const TUILE = { r: 0.07, pad: 0.11, icone: 0.30, ecartLibelle: 0.085, pxLibelle: 0.08, chiffreMax: 0.34, basChiffre: 0.15, filet: 0.006 };
+const FONDS_ICONES = { abonnes: ACCENT, vues: ACCENT, gains: '#FFC23D', tiktok: '#FE2C55' };
+const ROUGE_YOUTUBE = '#FF0000', TIKTOK_CYAN = '#25F4EE', TIKTOK_ROSE = '#FE2C55', OR_ENCRE = '#3A2300';
+// Caméscope qui « filme » le visiteur, à droite de la carte TikTok (repère du groupe des cartes)
+const CAMESCOPE = { position: [3.95, 1.05, 0.15], echelle: 1.55, visee: [7, -1.2, 0], bob: 0.08, periode: 7, pan: 0.14, rec: 0.7 };
+// OMEGA (04/12) : images clés en losange sur les clips de la frise (x des pistes, dans les clips) ; bouton
+// « S'ABONNER » sous le petit moniteur de droite du banc, cliqué par un curseur toutes les `cycle` secondes
+const CLES = { rayon: 0.068, z: 0.082, aplat: 0.5, pistes: { V2: [-1.98, -1.30, 1.32, 1.98], V1: [-1.70, -0.81, 0.03, 1.70, 2.83] } };
+// (le curseur arrive et repart par la droite, à hauteur du bouton : la ligne jaune passe juste en dessous)
+const ABONNER = { position: [1.28, -2.79, 0.22], l: 1.46, h: 0.38, p: 0.12, toile: [512, 266], cycle: 8,
+  curseurDepart: [1.32, -0.02, 0.30], curseurClic: [0.55, 0.0, 0.095], curseurFin: [1.28, 0.12, 0.30] };
 const NOM_SECOURS = { px: 0.30, ligne: 0.58 };
 // Prisme ▶ (primitive du monde) : flotte, ne tourne pas
 const PRISME = { rayon: 0.42, epaisseur: 0.22, position: [1.11, 2.05, 0.30], bob: 0.10, periode: 6 };
@@ -200,7 +234,8 @@ const PLANS = [
   { p: 0.575, position: [-2.2, 3.7, -13.5], cible: [-4.3, 3.6, -37.5], fov: 34 },
   { p: 0.625, position: [-2.3, 4.2, -19.5], cible: [8.0, 4.3, -33.0], fov: 34 },
   { p: 0.69, position: [-1.899, 4.6, -24.808], cible: [7.646, 4.47, -34.354], fov: 34 }, // k2 · texte à gauche
-  { p: 0.75, position: [0.5, 4.2, -31.0], cible: [8.5, 4.0, -40.0], fov: 34 },
+  // départ : en retrait, le banc encore à droite et la pointe (point 10) au centre bas ; la sortie suit
+  { p: 0.75, position: [-1.5, 4.4, -28.0], cible: [6.5, 3.5, -35.5], fov: 34 },
   { p: P_BL1, position: [0, 3.45, -48], cible: [0, 3.45, -72], fov: 34 },              // 12 m avant le seuil
   { p: P_EXI, position: [0, 3.45, -52], cible: [0, 3.45, -76], fov: 34 },              // pose de départ du pli
   { p: 1.000, position: [0, 3.45, -52.5], cible: [0, 3.45, -76.5], fov: 34 },
@@ -211,13 +246,60 @@ const RETOUCHES_PORTRAIT = [
   { p: 0.46, position: [1.607, 3.4, -1.393], cible: [-9.0, -0.675, -12.0] },
   { p: 0.625, position: [-2.3, 4.2, -19.5], cible: [8.0, 3.0, -33.0] },
   { p: 0.69, position: [-1.192, 4.8, -24.808], cible: [8.0, 2.045, -34.0] },
-  { p: 0.75, position: [0.5, 4.2, -31.0], cible: [8.5, 2.6, -40.0] },
+  { p: 0.75, position: [-2.0, 4.8, -27.5], cible: [6.5, 1.7, -33.6] },  // banc en haut, pointe (point 10) à gauche
 ];
 const PLANS_PORTRAIT = PLANS.map((k) => {
   const r = RETOUCHES_PORTRAIT.find((x) => Math.abs(x.p - k.p) < 1e-6);
   return r ? { p: k.p, position: r.position, cible: r.cible, fov: k.fov } : k;
 });
 const copierPlan = (k) => ({ p: k.p, position: k.position.slice(), cible: k.cible.slice(), fov: k.fov });
+
+// ================================================================ décor du monde (OMEGA, 04/12 ; util/decor-video.js)
+// Boîtes [x0, x1, y0, y1, z0, z1] en coordonnées du chapitre. Les icônes restent à 3,4 m du trajet de la caméra
+// et à 2,4 m des lignes de vue des stations ; jamais dans les sujets (cartes, frise, banc, seuil).
+const DECOR = {
+  icones: [
+    // regard : caméra de la station qui cadre la zone (sinon la plus proche des `regards`)
+    { boite: [8.5, 13, 1.5, 7.5, 1, 12], n: 4, regard: [2.302, 3.65, 21.935] },      // à droite des cartes (k0)
+    { boite: [-1, 10, 7.2, 10, -4, 5], n: 3, regard: [2.302, 3.65, 21.935] },        // au-dessus, derrière les cartes
+    { boite: [-14, -6.5, 1.2, 7.5, 8, 24], n: 3 },                                   // à gauche de l'arrivée
+    { boite: [-21, -13, 0.8, 8, -25, -9], n: 5, regard: [1.253, 3.2, -3.161] },      // derrière la frise (k1)
+    { boite: [-15, -4, 6.5, 9.5, -21, -7], n: 2, regard: [1.253, 3.2, -3.161] },     // au-dessus de la frise
+    { boite: [5, 13, 1.2, 8, -25, -12], n: 3 },                                      // à droite, entre k1 et k2
+    { boite: [12, 19, 1.2, 9, -45, -28], n: 5, regard: [-1.899, 4.6, -24.808] },     // derrière le banc (k2)
+    { boite: [10.5, 15, 1.5, 8.5, -40, -31], n: 4, regard: [-1.899, 4.6, -24.808] }, // à droite du banc (k2), dans le champ
+    { boite: [-12, -5, 1.2, 8, -47, -28], n: 3 },                                    // à gauche, vers la sortie
+    { boite: [-10, 10, 6.3, 9.2, -59, -50], n: 2, regard: [0, 3.45, -48] },          // autour du seuil
+  ],
+  bokeh: [
+    { boite: [-6, 16, 0, 12, -14, -2], n: 8 },        // fond de k0
+    { boite: [-30, -18, 0, 12, -34, -14], n: 8 },     // fond de k1
+    { boite: [16, 30, 0, 12, -52, -32], n: 8 },       // fond de k2
+    { boite: [-16, 16, 0, 12, -82, -66], n: 6 },      // derrière le seuil
+  ],
+  interdits: [
+    [0, 9.0, 0.8, 6.6, 7.0, 11.5],                    // cartes et caméscope (k0)
+    [-12.2, -5.8, 0.4, 4.4, -15.2, -8.8],             // frise (k1)
+    [5.6, 10.4, 0.4, 7.4, -36.6, -31.4],              // banc (k2)
+    [-3.2, 3.2, 0, 7.2, -62, -57],                    // seuil de sortie
+  ],
+  // [caméra, sujet, demi-taille du sujet en m] : tube autour de la ligne + cône de la taille du sujet (paysage et
+  // portrait) ; aucune icône n'y passe, ni devant ni derrière le sujet à l'écran
+  vues: [
+    [[2.302, 3.65, 21.935], [3.8, 3.4, 9.0], 4.0], [[2.252, 4.3, 22.433], [3.8, 3.0, 9.0], 4.0],
+    [[1.253, 3.2, -3.161], [-9.0, 2.45, -12.0], 3.8], [[1.607, 3.4, -1.393], [-9.0, 2.0, -12.0], 3.8],
+    [[-1.899, 4.6, -24.808], [8.0, 4.2, -34.0], 3.4], [[-1.192, 4.8, -24.808], [8.0, 3.4, -34.0], 3.4],
+    [[0, 3.45, -48], [0, 3.45, -60], 2.6],
+  ],
+  regards: [[0, 3.45, 26], [2.302, 3.65, 21.935], [-2.6, 3.6, 8.0], [1.253, 3.2, -3.161], [-2.2, 3.7, -13.5],
+    [-1.899, 4.6, -24.808], [0, 3.45, -48]],
+  // pellicules : une derrière chaque station, au-dessus de son sujet, tournée vers la caméra de la station
+  pellicules: [
+    { centre: [5.2, 10.0, -3.0], regard: [2.302, 3.65, 21.935], longueur: 14, rayon: 16, inclinaison: -0.05, onde: 0.25 },
+    { centre: [-16.5, 6.6, -19.5], regard: [1.253, 3.2, -3.161], longueur: 12, rayon: 14, inclinaison: 0.05, onde: 0.25 },
+    { centre: [17.0, 11.2, -44.0], regard: [-1.899, 4.6, -24.808], longueur: 14, rayon: 16, inclinaison: -0.04, onde: 0.25 },
+  ],
+};
 
 // ================================================================ petits outils
 
@@ -474,77 +556,379 @@ function timecode(x) {
 
 // ================================================================ dessins des textures
 
-// Face d'une carte de format (logique : mètres × K) : filet, repères de zone titre, croix, bas de cadre
-function dessinerCarte(g, carte, K, boites, s) {
-  const M = (m) => m * K;
-  const W = M(carte.largeur), H = M(carte.hauteur);
+// ---------------------------------------------------------------- k0 : page de chaîne et écran TikTok (refonte 04/12)
+
+// Image même origine, chargée par onload (comme delta.js : img.decode() ne se résout pas dans un onglet en fond)
+function chargerImageChaine(url) {
+  return new Promise((ok, ko) => {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => ok(im);
+    im.onerror = () => ko(new Error('image ' + url));
+    im.src = url;
+  });
+}
+
+// Bannière recomposée une fois, à la résolution de la source : ciel en miroir alterné, personnages à droite au bord
+// gauche fondu. Le nom de la chaîne, au milieu de l'image, n'est jamais repris.
+function composerBanniere(img, rapport) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if (!(iw > 0 && ih > 0)) return null;
+  const H = ih, W = Math.max(2, Math.round(ih * rapport));
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const g = cv.getContext('2d');
+  const S = BANNIERE_SRC;
+  const sx0 = S.ciel[0] * iw, cw = (S.ciel[1] - S.ciel[0]) * iw;
+  const px0 = S.perso[0] * iw, pw = Math.min(W, (S.perso[1] - S.perso[0]) * iw);
+  const fondu = pw * S.fondu;
+  for (let i = 0, x = 0; x < W - pw + fondu; i++, x += cw) {
+    if (i % 2) {
+      g.save();
+      g.translate(x + cw, 0);
+      g.scale(-1, 1);
+      g.drawImage(img, sx0, 0, cw, ih, 0, 0, cw, H);
+      g.restore();
+    } else {
+      g.drawImage(img, sx0, 0, cw, ih, x, 0, cw, H);
+    }
+  }
+  const cp = document.createElement('canvas');
+  cp.width = Math.max(2, Math.round(pw));
+  cp.height = H;
+  const gp = cp.getContext('2d');
+  gp.drawImage(img, px0, 0, pw, ih, 0, 0, cp.width, H);
+  gp.globalCompositeOperation = 'destination-in';
+  const gr = gp.createLinearGradient(0, 0, fondu, 0);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(1, 'rgba(0,0,0,1)');
+  gp.fillStyle = gr;
+  gp.fillRect(0, 0, cp.width, H);
+  g.drawImage(cp, W - cp.width, 0);
+  return cv;
+}
+
+// Fond commun des deux cartes : dégradé sombre (un ton plus clair en haut), filet rouge vif
+function fondCarte(g, W, H) {
   g.clearRect(0, 0, W, H);
-  g.fillStyle = PANNEAU;                      // OMEGA (sombre) : carte sombre, filet rouge vif
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#3A070D');
+  gr.addColorStop(1, PANNEAU);
+  g.fillStyle = gr;
   g.fillRect(0, 0, W, H);
   g.strokeStyle = BORD_ROUGE;
   g.lineWidth = 2;
   g.strokeRect(1, 1, W - 2, H - 2);
+}
 
-  // repères de zone titre : quatre équerres à 0,10 du bord
-  const r = REPERES;
-  g.strokeStyle = ACCENT;
-  g.lineWidth = M(r.trait);
-  g.lineCap = 'butt';
-  g.lineJoin = 'miter';
-  const x0 = r.retrait, x1 = carte.largeur - r.retrait, y0 = r.retrait, y1 = carte.hauteur - r.retrait;
+// Icône ronde d'une tuile (centre cx, cy ; diamètre d) : glyphe blanc sur fond de couleur, « € » à l'encre sur l'or
+function dessinerIcone(g, type, cx, cy, d) {
+  const fond = FONDS_ICONES[type] || ACCENT;
+  g.fillStyle = fond;
   g.beginPath();
-  for (const [cx, cy, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x1, y1, -1, -1], [x0, y1, 1, -1]]) {
-    g.moveTo(M(cx + dx * r.bras), M(cy));
-    g.lineTo(M(cx), M(cy));
-    g.lineTo(M(cx), M(cy + dy * r.bras));
-  }
-  g.stroke();
-  // croix centrale
-  const [ccx, ccy] = carte.croix;
-  g.strokeStyle = ROSE_CROIX;
-  g.lineWidth = M(r.traitCroix);
-  g.beginPath();
-  g.moveTo(M(ccx - r.croix), M(ccy)); g.lineTo(M(ccx + r.croix), M(ccy));
-  g.moveTo(M(ccx), M(ccy - r.croix)); g.lineTo(M(ccx), M(ccy + r.croix));
-  g.stroke();
-
-  g.textAlign = 'left';
-  g.textBaseline = 'alphabetic';
-  if (!boites.length) {
-    // aucun chiffre : le nom de la plateforme, jamais un nombre de remplacement
-    g.fillStyle = TEXTE;
-    g.textAlign = 'center';
-    g.font = policeTitre(M(NOM_SECOURS.px));
-    g.fillText(carte.nom, W / 2, M(carte.hauteur * NOM_SECOURS.ligne));
-    g.textAlign = 'left';
-    return;
-  }
-  const T = TIERS;
-  for (const b of boites) {
-    const bx = M(b.gauche), by = M(carte.haut), bw = M(T.l), bh = M(T.h);
-    rectArrondi(g, bx, by, bw, bh, M(T.r));
-    g.fillStyle = PROFOND;                    // OMEGA (sombre) : boîte du bas de cadre un ton au-dessus du panneau
+  g.arc(cx, cy, d / 2, 0, DEUX_PI);
+  g.fill();
+  const s = d * 0.56;
+  g.fillStyle = TEXTE;
+  if (type === 'abonnes' || type === 'tiktok') {
+    // silhouette : tête et épaules
+    g.beginPath();
+    g.arc(cx, cy - s * 0.20, s * 0.22, 0, DEUX_PI);
     g.fill();
-    g.save();
-    rectArrondi(g, bx, by, bw, bh, M(T.r));
-    g.clip();
-    g.fillStyle = ACCENT;
-    g.fillRect(bx, by, M(T.bande), bh);
-    g.restore();
+    g.beginPath();
+    g.ellipse(cx, cy + s * 0.46, s * 0.40, s * 0.34, 0, Math.PI, DEUX_PI);
+    g.closePath();
+    g.fill();
+  } else if (type === 'vues') {
+    // œil
+    g.beginPath();
+    g.moveTo(cx - s * 0.52, cy);
+    g.quadraticCurveTo(cx, cy - s * 0.50, cx + s * 0.52, cy);
+    g.quadraticCurveTo(cx, cy + s * 0.50, cx - s * 0.52, cy);
+    g.closePath();
+    g.fill();
+    g.fillStyle = fond;
+    g.beginPath();
+    g.arc(cx, cy, s * 0.19, 0, DEUX_PI);
+    g.fill();
+    g.fillStyle = TEXTE;
+    g.beginPath();
+    g.arc(cx, cy, s * 0.09, 0, DEUX_PI);
+    g.fill();
+  } else if (type === 'gains') {
+    // pièce : filet intérieur et « € » à l'encre sombre
+    g.strokeStyle = OR_ENCRE;
+    g.globalAlpha = 0.35;
+    g.lineWidth = d * 0.035;
+    g.beginPath();
+    g.arc(cx, cy, d * 0.39, 0, DEUX_PI);
+    g.stroke();
+    g.globalAlpha = 1;
+    g.fillStyle = OR_ENCRE;
+    g.font = policeTitre(d * 0.52);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('€', cx, cy + d * 0.03);
+  }
+}
+
+// Calendrier (pastille « DEPUIS 2018 ») : en-tête plein, anneaux, corps sombre à six cases
+function dessinerCalendrier(g, cx, cy, s) {
+  const l = s, h = s * 0.9, x = cx - l / 2, y = cy - h / 2 + s * 0.05;
+  g.fillStyle = TEXTE;
+  rectArrondi(g, x, y, l, h, s * 0.14);
+  g.fill();
+  g.fillStyle = PANNEAU;
+  rectArrondi(g, x + s * 0.09, y + s * 0.30, l - s * 0.18, h - s * 0.39, s * 0.05);
+  g.fill();
+  g.fillStyle = TEXTE;
+  g.fillRect(cx - s * 0.27, y - s * 0.12, s * 0.11, s * 0.24);
+  g.fillRect(cx + s * 0.16, y - s * 0.12, s * 0.11, s * 0.24);
+  const c = s * 0.12;
+  for (let r = 0; r < 2; r++) {
+    for (let k = 0; k < 3; k++) g.fillRect(cx - s * 0.30 + k * s * 0.24, y + s * 0.40 + r * s * 0.21, c, c);
+  }
+}
+
+// Pastille « DEPUIS 2018 » alignée à droite sur la ligne du nom (mètres → px par M) ; renvoie son bord gauche (px)
+function dessinerPastille(g, M, texte) {
+  const P = PAGE.pastille;
+  const px = M(P.px);
+  g.font = policeTitre(px);
+  const cw = g.measureText('0').width || px * 0.6;
+  const lt = largeurEspacee(g, texte, cw, px * 0.1);
+  const bw = M(P.pad * 2 + P.cal + P.ecart) + lt;
+  const x = M(P.droite) - bw, y = M(P.cy - P.h / 2);
+  rectArrondi(g, x, y, bw, M(P.h), M(P.h / 2));
+  g.fillStyle = PROFOND;
+  g.fill();
+  g.lineWidth = Math.max(1, M(0.006));
+  g.strokeStyle = BORD_ROUGE;
+  g.stroke();
+  dessinerCalendrier(g, x + M(P.pad + P.cal / 2), M(P.cy), M(P.cal));
+  g.font = policeTitre(px);
+  g.fillStyle = TEXTE;
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  texteEspace(g, texte, x + M(P.pad + P.cal + P.ecart), M(P.cy + 0.004), cw, px * 0.1);
+  return x;
+}
+
+// Rangée de tuiles chiffrées dans la boîte z = { x, y, l, h, ecart } ; s : taille commune des chiffres (m)
+function dessinerTuiles(g, M, tuiles, z, s) {
+  const n = tuiles.length;
+  if (!n) return;
+  const T = TUILE;
+  const l = (z.l - z.ecart * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const t = tuiles[i];
+    const x = z.x + i * (l + z.ecart), y = z.y;
+    rectArrondi(g, M(x), M(y), M(l), M(z.h), M(T.r));
+    g.fillStyle = PROFOND;
+    g.fill();
+    g.lineWidth = Math.max(1, M(T.filet));
+    g.strokeStyle = BORD_ROUGE;
+    g.stroke();
+    const cy = y + T.pad + T.icone / 2;
+    dessinerIcone(g, t.icone, M(x + T.pad + T.icone / 2), M(cy), M(T.icone));
+    // libellé en capitales (Outfit 500 rose très clair, interlettrage 0,1em) à droite de l'icône
+    const pxL = M(T.pxLibelle);
+    g.font = police(pxL);
+    g.fillStyle = TEXTE_2;
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    const cw = g.measureText('0').width || pxL * 0.6;
+    texteEspace(g, t.libelle, M(x + T.pad + T.icone + T.ecartLibelle), M(cy + 0.004), cw, pxL * 0.1);
     // chiffre (Outfit 600 blanc, interlettrage −0,02em)
     const pxC = M(s);
-    g.fillStyle = TEXTE;
     g.font = policeTitre(pxC);
     interlettrage(g, (-0.02 * pxC).toFixed(3) + 'px');
-    g.fillText(b.figure, bx + M(T.retrait), by + M(T.ligneChiffre));
+    g.fillStyle = TEXTE;
+    g.textBaseline = 'alphabetic';
+    g.fillText(t.figure, M(x + T.pad), M(y + z.h - T.basChiffre));
     interlettrage(g, '0px');
-    // libellé en capitales (Outfit 500 rose clair, interlettrage 0,08em)
-    const pxL = M(T.pxLibelle);
-    g.fillStyle = ROUGE_TEXTE;
-    g.font = police(pxL);
-    const cw = g.measureText('0').width || pxL * 0.6;
-    texteEspace(g, b.libelle, bx + M(T.retrait), by + M(T.ligneLibelle), cw, pxL * 0.08);
   }
+}
+
+// Page de chaîne YouTube (logique : mètres × K) : bannière sans le nom, pastille, avatar, logo, « Chaîne YouTube »,
+// tuiles. Sans chiffre, la page reste sans tuile (jamais un nombre de remplacement).
+function dessinerPageYoutube(g, carte, K, tuiles, s, debut, imgs) {
+  const M = (m) => m * K;
+  fondCarte(g, M(carte.largeur), M(carte.hauteur));
+  const B = PAGE.banniere;
+  g.save();
+  rectArrondi(g, M(B.x), M(B.y), M(B.l), M(B.h), M(B.r));
+  g.clip();
+  g.fillStyle = '#3B3B40';
+  g.fillRect(M(B.x), M(B.y), M(B.l), M(B.h));
+  if (imgs.banniere) g.drawImage(imgs.banniere, M(B.x), M(B.y), M(B.l), M(B.h));
+  // voile rouge très léger (le gris de la bannière entre dans le monde) et pied assombri sous l'avatar
+  g.fillStyle = 'rgba(122,11,18,0.10)';
+  g.fillRect(M(B.x), M(B.y), M(B.l), M(B.h));
+  const gr = g.createLinearGradient(0, M(B.y + B.h * 0.55), 0, M(B.y + B.h));
+  gr.addColorStop(0, 'rgba(42,4,7,0)');
+  gr.addColorStop(1, 'rgba(42,4,7,0.55)');
+  g.fillStyle = gr;
+  g.fillRect(M(B.x), M(B.y), M(B.l), M(B.h));
+  g.restore();
+  // avatar rond : anneau rouge, liseré sombre
+  const A = PAGE.avatar;
+  g.fillStyle = ACCENT;
+  g.beginPath();
+  g.arc(M(A.cx), M(A.cy), M(A.r + A.anneau), 0, DEUX_PI);
+  g.fill();
+  g.fillStyle = PANNEAU;
+  g.beginPath();
+  g.arc(M(A.cx), M(A.cy), M(A.r + A.anneau * 0.45), 0, DEUX_PI);
+  g.fill();
+  g.save();
+  g.beginPath();
+  g.arc(M(A.cx), M(A.cy), M(A.r), 0, DEUX_PI);
+  g.clip();
+  if (imgs.avatar) {
+    g.drawImage(imgs.avatar, M(A.cx - A.r), M(A.cy - A.r), M(2 * A.r), M(2 * A.r));
+  } else {
+    g.fillStyle = PROFOND;
+    g.fillRect(M(A.cx - A.r), M(A.cy - A.r), M(2 * A.r), M(2 * A.r));
+  }
+  g.restore();
+  // logo YouTube, puis « Chaîne YouTube »
+  const Lg = PAGE.logo;
+  rectArrondi(g, M(Lg.x), M(Lg.cy - Lg.h / 2), M(Lg.l), M(Lg.h), M(Lg.h * 0.28));
+  g.fillStyle = ROUGE_YOUTUBE;
+  g.fill();
+  const tcx = Lg.x + Lg.l * 0.53;
+  g.fillStyle = TEXTE;
+  g.beginPath();
+  g.moveTo(M(tcx - Lg.h * 0.17), M(Lg.cy - Lg.h * 0.22));
+  g.lineTo(M(tcx + Lg.h * 0.23), M(Lg.cy));
+  g.lineTo(M(tcx - Lg.h * 0.17), M(Lg.cy + Lg.h * 0.22));
+  g.closePath();
+  g.fill();
+  // pastille d'abord (le nom se réduit s'il venait à la toucher)
+  const xPastille = debut ? dessinerPastille(g, M, 'DEPUIS ' + debut) : M(PAGE.pastille.droite);
+  const N = PAGE.nom, nom = 'Chaîne YouTube';
+  let pxN = M(N.px);
+  g.font = policeTitre(pxN);
+  const wN = g.measureText(nom).width, maxN = xPastille - M(0.10) - M(N.x);
+  if (wN > maxN && maxN > 0) { pxN *= maxN / wN; g.font = policeTitre(pxN); }
+  g.fillStyle = TEXTE;
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.fillText(nom, M(N.x), M(N.cy + 0.008));
+  dessinerTuiles(g, M, tuiles, PAGE.tuiles, s);
+}
+
+// Note TikTok d'un seul tracé (anneau, tige, fanion) ; centre (cx, cy), hauteur h, couleur du trait déjà posée
+function noteTiktok(g, cx, cy, h) {
+  g.lineWidth = h * 0.15;
+  g.lineCap = 'butt';
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.arc(cx - h * 0.11, cy + h * 0.20, h * 0.17, 0, DEUX_PI);
+  g.moveTo(cx + h * 0.06, cy + h * 0.20);
+  g.lineTo(cx + h * 0.06, cy - h * 0.42);
+  g.quadraticCurveTo(cx + h * 0.10, cy - h * 0.17, cx + h * 0.34, cy - h * 0.15);
+  g.stroke();
+}
+
+// Pictos de la colonne TikTok (blancs, sans nombre)
+function coeurPicto(g, cx, cy, s) {
+  g.beginPath();
+  g.moveTo(cx, cy + s * 0.42);
+  g.bezierCurveTo(cx - s * 0.62, cy + s * 0.02, cx - s * 0.46, cy - s * 0.52, cx, cy - s * 0.20);
+  g.bezierCurveTo(cx + s * 0.46, cy - s * 0.52, cx + s * 0.62, cy + s * 0.02, cx, cy + s * 0.42);
+  g.fill();
+}
+function bullePicto(g, cx, cy, s) {
+  g.beginPath();
+  g.ellipse(cx, cy - s * 0.04, s * 0.50, s * 0.40, 0, 0, DEUX_PI);
+  g.fill();
+  g.beginPath();
+  g.moveTo(cx - s * 0.30, cy + s * 0.22);
+  g.lineTo(cx - s * 0.42, cy + s * 0.50);
+  g.lineTo(cx - s * 0.05, cy + s * 0.32);
+  g.closePath();
+  g.fill();
+  const f = g.fillStyle;
+  g.fillStyle = PANNEAU;
+  for (let k = -1; k <= 1; k++) {
+    g.beginPath();
+    g.arc(cx + k * s * 0.20, cy - s * 0.04, s * 0.06, 0, DEUX_PI);
+    g.fill();
+  }
+  g.fillStyle = f;
+}
+function partagePicto(g, cx, cy, s) {
+  g.beginPath();
+  g.moveTo(cx + s * 0.50, cy - s * 0.06);
+  g.lineTo(cx + s * 0.04, cy - s * 0.46);
+  g.lineTo(cx + s * 0.04, cy - s * 0.24);
+  g.quadraticCurveTo(cx - s * 0.50, cy - s * 0.18, cx - s * 0.50, cy + s * 0.42);
+  g.quadraticCurveTo(cx - s * 0.26, cy + s * 0.08, cx + s * 0.04, cy + s * 0.10);
+  g.lineTo(cx + s * 0.04, cy + s * 0.34);
+  g.closePath();
+  g.fill();
+}
+
+// Écran TikTok vertical (logique : mètres × K) : logo, ▶ en pause, pictos, tuile « abonnés », barre de lecture.
+// Sans chiffre : le nom de la plateforme à la place de la tuile.
+function dessinerEcranTiktok(g, carte, K, tuiles, s) {
+  const M = (m) => m * K;
+  fondCarte(g, M(carte.largeur), M(carte.hauteur));
+  const Lo = PROFIL.logo, o = Lo.h * 0.035;
+  g.strokeStyle = TIKTOK_CYAN;
+  noteTiktok(g, M(Lo.cx - o), M(Lo.cy - o), M(Lo.h));
+  g.strokeStyle = TIKTOK_ROSE;
+  noteTiktok(g, M(Lo.cx + o), M(Lo.cy + o), M(Lo.h));
+  g.strokeStyle = TEXTE;
+  noteTiktok(g, M(Lo.cx), M(Lo.cy), M(Lo.h));
+  // ▶ en pause, discret
+  const Le = PROFIL.lecture;
+  g.globalAlpha = 0.22;
+  g.strokeStyle = TEXTE;
+  g.lineWidth = M(0.018);
+  g.beginPath();
+  g.arc(M(Le.cx), M(Le.cy), M(Le.r), 0, DEUX_PI);
+  g.stroke();
+  g.fillStyle = TEXTE;
+  g.beginPath();
+  g.moveTo(M(Le.cx - Le.r * 0.32), M(Le.cy - Le.r * 0.42));
+  g.lineTo(M(Le.cx + Le.r * 0.46), M(Le.cy));
+  g.lineTo(M(Le.cx - Le.r * 0.32), M(Le.cy + Le.r * 0.42));
+  g.closePath();
+  g.fill();
+  // colonne de pictos
+  const Pi = PROFIL.pictos;
+  g.globalAlpha = 0.92;
+  g.fillStyle = TEXTE;
+  coeurPicto(g, M(Pi.x), M(Pi.y0), M(Pi.taille));
+  bullePicto(g, M(Pi.x), M(Pi.y0 + Pi.pas), M(Pi.taille));
+  partagePicto(g, M(Pi.x), M(Pi.y0 + 2 * Pi.pas), M(Pi.taille));
+  g.globalAlpha = 1;
+  const Z = PROFIL.tuiles;
+  if (tuiles.length) {
+    dessinerTuiles(g, M, tuiles, Z, s);
+  } else {
+    g.font = policeTitre(M(NOM_SECOURS.px));
+    g.fillStyle = TEXTE;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(carte.nom, M(carte.largeur / 2), M(Z.y + Z.h / 2));
+    g.textAlign = 'left';
+  }
+  // barre de lecture
+  const Ba = PROFIL.barre;
+  rectArrondi(g, M(Ba.x), M(Ba.y), M(Ba.l), M(Ba.h), M(Ba.h / 2));
+  g.fillStyle = 'rgba(255,255,255,0.20)';
+  g.fill();
+  rectArrondi(g, M(Ba.x), M(Ba.y), M(Ba.l * Ba.part), M(Ba.h), M(Ba.h / 2));
+  g.fillStyle = TEXTE;
+  g.fill();
+  g.beginPath();
+  g.arc(M(Ba.x + Ba.l * Ba.part), M(Ba.y + Ba.h / 2), M(Ba.h * 1.6), 0, DEUX_PI);
+  g.fill();
 }
 
 // Face de la frise (logique : mètres × K ; origine haut-gauche = (−3,42 ; 1,40))
@@ -611,6 +995,55 @@ function dessinerTimecode(g, chaine) {
   g.textBaseline = 'middle';
   ajusterPolice(g, chaine, 64, 470);
   g.fillText(chaine, 256, 66);
+}
+
+// OMEGA (04/12) : face du bouton (logique : mètres × K, deux rangées de ABONNER.h) : en haut « cloche + S'ABONNER »
+// (blanc), en bas « ABONNÉ ✓ » (rose clair) ; le bouton montre l'une ou l'autre par le décalage de la texture.
+function dessinerAbonner(g, K) {
+  const M = (m) => m * K;
+  const W = M(ABONNER.l), Hr = M(ABONNER.h);
+  g.clearRect(0, 0, W, Hr * 2);
+  const ecrire = (texte, y0, couleur, icone) => {
+    let px = M(0.175);
+    g.font = policeTitre(px);
+    interlettrage(g, (0.06 * px).toFixed(3) + 'px');
+    let w = g.measureText(texte).width;
+    const ic = M(0.20), ecart = M(0.08);
+    const maxW = W - M(0.24) - ic - ecart;
+    if (w > maxW && w > 0) { px *= maxW / w; g.font = policeTitre(px); interlettrage(g, (0.06 * px).toFixed(3) + 'px'); w = g.measureText(texte).width; }
+    const x0 = (W - (ic + ecart + w)) / 2, cy = y0 + Hr / 2;
+    g.fillStyle = couleur;
+    g.strokeStyle = couleur;
+    icone(x0 + ic / 2, cy, ic);
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillText(texte, x0 + ic + ecart, cy + px * 0.04);
+    interlettrage(g, '0px');
+  };
+  const cloche = (cx, cy, s) => {
+    g.beginPath();
+    g.moveTo(cx - s * 0.44, cy + s * 0.26);
+    g.quadraticCurveTo(cx - s * 0.30, cy + s * 0.14, cx - s * 0.30, cy - s * 0.06);
+    g.bezierCurveTo(cx - s * 0.30, cy - s * 0.46, cx + s * 0.30, cy - s * 0.46, cx + s * 0.30, cy - s * 0.06);
+    g.quadraticCurveTo(cx + s * 0.30, cy + s * 0.14, cx + s * 0.44, cy + s * 0.26);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.arc(cx, cy + s * 0.36, s * 0.10, 0, DEUX_PI);
+    g.fill();
+  };
+  const coche = (cx, cy, s) => {
+    g.lineWidth = s * 0.16;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(cx - s * 0.36, cy + s * 0.02);
+    g.lineTo(cx - s * 0.10, cy + s * 0.28);
+    g.lineTo(cx + s * 0.40, cy - s * 0.26);
+    g.stroke();
+  };
+  ecrire("S'ABONNER", 0, TEXTE, cloche);
+  ecrire('ABONNÉ', Hr, TEXTE_2, coche);
 }
 
 // Chrome d'un moniteur (logique : mètres × PX_M ; repère centré sur le corps) : fond de l'emplacement, piste de
@@ -732,8 +1165,31 @@ export async function creer(ctx) {
   const matCorps = mats.accent(PROFOND);
   // forme d'onde posée sur les clips clairs de A1 : barres rouge très sombre (encre de la famille du monde)
   const matOnde = mats.accent(PANNEAU);
-  const ombres = creerOmbres(ctx, { max: 12, teinte: TEINTE_OMBRE, fond: FOND_VIDEO });
+  const ombres = creerOmbres(ctx, { max: 16, teinte: TEINTE_OMBRE, fond: FOND_VIDEO });
   groupe.add(ombres.mesh);
+
+  // OMEGA (04/12) : décor du monde (util/decor-video.js) : icônes de créateur qui flottent, bokeh de studio au loin,
+  // pellicules qui défilent derrière les stations avec les miniatures des vidéos. Aucun nouveau programme.
+  let decor = null;
+  try {
+    decor = creerDecorVideo(ctx, {
+      basse, reduit,
+      materiaux: {
+        lecture: matRouge, triangle: mats.blanc, coeur: mats.accent(ROSE_CROIX), cloche: mats.blanc,
+        bulle: mats.blanc, note: mats.accent(FILET_EMPLACEMENT),
+      },
+      zonesIcones: DECOR.icones, zonesBokeh: DECOR.bokeh, interdits: DECOR.interdits,
+      chemin: PLANS.map((k) => k.position),
+      vues: DECOR.vues, regards: DECOR.regards, pellicules: DECOR.pellicules,
+      miniatures: VID.map((v) => (v && typeof v === 'object' ? txt(v.miniature) : '')).filter(Boolean),
+      couleurs: { bokeh: [ROSE_CROIX, '#FFFFFF', ACCENT, '#FFB3AD'], film: '#14030A', imageA: PROFOND, imageB: FOND_EMPLACEMENT },
+    });
+    groupe.add(decor.groupe);
+  } catch (err) {
+    console.warn('[video] décor indisponible : le monde reste sans icônes ni pellicules.', err);
+    if (decor) { try { decor.dispose(); } catch (e) { /* rien */ } }
+    decor = null;
+  }
 
   await chargerPolice();
 
@@ -816,6 +1272,8 @@ export async function creer(ctx) {
   // abscisses relues sur le Trait (jamais celles imprimées dans la spec)
   const L_TRAIT = trait.longueur;
   const sDe = (i) => trait.uDe(i) * L_TRAIT;
+  // OMEGA (04/12) : au départ de k2 (p 0,75) la pointe est au point 10 ; le plan 0,75 recule la caméra pour la voir
+  // ~10 m devant, avec le banc encore dans l'image (au point 11, le banc sortait du cadre dès p 0,73)
   const S_U = [0, sDe(4), sDe(4), sDe(6), (sDe(6) + sDe(7)) / 2, sDe(7), sDe(9), (sDe(9) + sDe(10)) / 2,
     sDe(10), sDe(14), L_TRAIT];
   const S_REGLE = [sDe(I_REGLE[0]), sDe(I_REGLE[1])];
@@ -839,28 +1297,32 @@ export async function creer(ctx) {
   groupe.add(gCartes);
   const mG0 = matriceDe(G0.origine, G0.ry);
 
-  // bas de cadre : chiffres vrais (chaînes de contenu.chiffres, jamais calculées). Le premier (abonnés) décide :
-  // vide, la carte n'a aucun bas de cadre et montre le nom de la plateforme ; la seconde boîte (vues YouTube)
-  // n'apparaît que si elle est remplie.
-  const boitesCartes = CARTES.map((c) => {
-    const liste = c.tiers.map((b) => ({ gauche: b.gauche, figure: fig(CH[b.cle]), libelle: b.libelle }));
-    return liste[0].figure ? liste.filter((b) => b.figure) : [];
-  });
+  // tuiles : chiffres vrais (chaînes de contenu.chiffres, jamais calculées) ; un chiffre vide n'a pas de tuile
+  const tuilesCartes = CARTES.map((c) => c.tuiles
+    .map((t) => ({ libelle: t.libelle, icone: t.icone, figure: fig(CH[t.cle]) }))
+    .filter((t) => t.figure));
+  const zoneTuiles = (c) => (c.lien === 'tiktok' ? PROFIL.tuiles : PAGE.tuiles);
   const mesure = document.createElement('canvas').getContext('2d');
-  // taille commune des chiffres : s = min(0,32 ; 1,125 / w) sur tous les chiffres (w : largeur à 1 m)
+  // taille commune des chiffres : s = min(chiffreMax ; largeur utile de sa tuile / w) sur tous les chiffres
+  // (w : largeur du chiffre à 1 m)
   function tailleChiffres() {
-    let s = TIERS.chiffreMax;
+    let s = TUILE.chiffreMax;
     mesure.font = policeTitre(100);
     interlettrage(mesure, '-2px');
-    for (const liste of boitesCartes) {
-      for (const b of liste) {
-        const w = mesure.measureText(b.figure).width / 100;
-        if (w > 0) s = Math.min(s, TIERS.largeurChiffre / w);
+    CARTES.forEach((c, i) => {
+      const liste = tuilesCartes[i], n = liste.length, z = zoneTuiles(c);
+      if (!n) return;
+      const utile = (z.l - z.ecart * (n - 1)) / n - 2 * TUILE.pad;
+      for (const t of liste) {
+        const w = mesure.measureText(t.figure).width / 100;
+        if (w > 0) s = Math.min(s, utile / w);
       }
-    }
+    });
     interlettrage(mesure, '0px');
     return s;
   }
+  const imgsChaine = { avatar: null, banniere: null };
+  const debutChaine = txt(CH.youtubeDebut);
   const cartes = [];
   CARTES.forEach((c, i) => {
     const gC = new THREE.Group();
@@ -891,16 +1353,24 @@ export async function creer(ctx) {
       corps.raycast = rien;
       face.raycast = rien;
     }
-    cartes.push({ def: c, toile: tl, tex, K, boites: boitesCartes[i] });
+    cartes.push({ def: c, toile: tl, tex, K, tuiles: tuilesCartes[i] });
   });
   function dessinerCartes() {
+    if (detruit) return;
     const s = tailleChiffres();
     for (const ca of cartes) {
-      dessinerCarte(ca.toile.g, ca.def, ca.K, ca.boites, s);
+      if (ca.def.lien === 'youtube') dessinerPageYoutube(ca.toile.g, ca.def, ca.K, ca.tuiles, s, debutChaine, imgsChaine);
+      else dessinerEcranTiktok(ca.toile.g, ca.def, ca.K, ca.tuiles, s);
       ca.tex.needsUpdate = true;
     }
   }
   dessinerCartes();
+  // avatar et bannière de la chaîne : chargés sans bloquer la construction, la page est redessinée à leur arrivée
+  chargerImageChaine(IMAGES_CHAINE.avatar).then((im) => { imgsChaine.avatar = im; dessinerCartes(); }, () => {});
+  chargerImageChaine(IMAGES_CHAINE.banniere).then((im) => {
+    imgsChaine.banniere = composerBanniere(im, PAGE.banniere.l / PAGE.banniere.h);
+    dessinerCartes();
+  }, () => {});
   COTES_K0.forEach((c) => ajouterCote(mG0, c));
 
   // prisme ▶ (faces planes par la géométrie non indexée, sans variante de matériau)
@@ -919,6 +1389,61 @@ export async function creer(ctx) {
   ombres.ajouter(OMBRE_CARTES);
   const iOmbrePrisme = ombres.ajouter(OMBRE_PRISME);
   const posePrisme = Object.assign({}, OMBRE_PRISME);   // réutilisé à chaque image (aucune allocation)
+
+  // OMEGA (04/12) : caméscope blanc et rouge qui flotte à droite de la carte TikTok, objectif tourné vers le
+  // visiteur ; voyant REC qui clignote. Trois lots fusionnés (blanc, sombre, rouge) + le voyant.
+  const camescope = new THREE.Group();
+  camescope.name = 'video-camescope';
+  camescope.position.fromArray(CAMESCOPE.position);
+  gCartes.add(camescope);
+  const pivotCam = new THREE.Group();          // flottement et panoramique, sans toucher à la visée
+  camescope.add(pivotCam);
+  const lotsCam = { blanc: [], sombre: [], rouge: [] };
+  {
+    const corps = new THREE.ExtrudeGeometry(formeArrondie(0.62, 0.36, 0.09), { depth: 0.30, bevelEnabled: !basse, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: basse ? 3 : 6 });
+    corps.translate(0, 0, -0.15);
+    corps.rotateY(Math.PI / 2);                // longueur le long de z (objectif vers +z)
+    lotsCam.blanc.push(corps);
+    const poignee = new THREE.BoxGeometry(0.07, 0.05, 0.40); poignee.translate(0, 0.27, -0.02); lotsCam.blanc.push(poignee);
+    for (const z of [-0.18, 0.14]) { const pied = new THREE.BoxGeometry(0.06, 0.08, 0.05); pied.translate(0, 0.215, z); lotsCam.blanc.push(pied); }
+    const fut = new THREE.CylinderGeometry(0.125, 0.135, 0.24, basse ? 10 : 18); fut.rotateX(Math.PI / 2); fut.translate(0, 0.02, 0.43); lotsCam.sombre.push(fut);
+    const verre = new THREE.CylinderGeometry(0.098, 0.098, 0.012, basse ? 10 : 18); verre.rotateX(Math.PI / 2); verre.translate(0, 0.02, 0.578); lotsCam.sombre.push(verre);
+    const viseur = new THREE.CylinderGeometry(0.05, 0.05, 0.16, 12); viseur.rotateX(Math.PI / 2); viseur.translate(0, 0.15, -0.36); lotsCam.sombre.push(viseur);
+    const ecran = new THREE.BoxGeometry(0.02, 0.22, 0.30); ecran.rotateY(-0.55); ecran.translate(0.26, 0.02, 0.0); lotsCam.sombre.push(ecran);
+    const bague = new THREE.CylinderGeometry(0.142, 0.142, 0.05, basse ? 10 : 18); bague.rotateX(Math.PI / 2); bague.translate(0, 0.02, 0.555); lotsCam.rouge.push(bague);
+    const sangle = new THREE.BoxGeometry(0.02, 0.18, 0.46); sangle.translate(-0.175, -0.01, -0.02); lotsCam.rouge.push(sangle);
+  }
+  const fusionCam = (geos, mat, nom) => {
+    let g = null;
+    try { g = mergeGeometries(geos.map((x) => x.index ? x.toNonIndexed() : x), false); } catch (e) { g = null; }
+    for (const x of geos) x.dispose();
+    if (!g) return null;
+    const m = new THREE.Mesh(garder(g), mat);
+    m.name = nom;
+    m.raycast = rien;
+    pivotCam.add(m);
+    return m;
+  };
+  fusionCam(lotsCam.blanc, mats.blanc, 'video-camescope-blanc');
+  fusionCam(lotsCam.sombre, mats.encre, 'video-camescope-sombre');
+  fusionCam(lotsCam.rouge, matRouge, 'video-camescope-rouge');
+  const voyantRec = new THREE.Mesh(garder(new THREE.SphereGeometry(0.03, 12, 8)), matRouge);
+  voyantRec.name = 'video-camescope-rec';
+  voyantRec.position.set(0.1, 0.17, 0.26);
+  voyantRec.raycast = rien;
+  pivotCam.add(voyantRec);
+  camescope.scale.setScalar(CAMESCOPE.echelle);
+  {
+    // visée : vers la caméra de k0, un peu à droite d'elle (vue de 3/4)
+    gCartes.updateWorldMatrix(true, false);
+    const plan = PLANS.find((k) => Math.abs(k.p - STATIONS[0]) < 1e-6);
+    const cible = new THREE.Vector3().fromArray(plan ? plan.position : [2.3, 3.65, 21.9]).add(new THREE.Vector3().fromArray(CAMESCOPE.visee));
+    camescope.lookAt(cible.add(groupe.position));
+  }
+  _v.fromArray(CAMESCOPE.position).applyMatrix4(mG0);
+  const iOmbreCam = ombres.ajouter({ x: _v.x, z: _v.z, h: _v.y, rx: 1.1, rz: 0.9, k: 0.14 });
+  const poseOmbreCam = { x: _v.x, z: _v.z, h: _v.y, rx: 1.1, rz: 0.9, k: 0.14 };
+  const ombreCamH = poseOmbreCam.h;
   await ceder();
 
   // ============================================================ 3. k1 : la frise de montage (§3.4)
@@ -991,6 +1516,32 @@ export async function creer(ctx) {
   onde.instanceMatrix.needsUpdate = true;
   onde.computeBoundingSphere();
   pistes.find((x) => x.def.onde).groupe.add(onde);
+
+  // OMEGA (04/12) : images clés en losange sur les clips (blanches sur l'habillage rouge, rouges sur le montage
+  // blanc), comme dans un logiciel de montage. Un InstancedMesh par piste, enfant de sa piste (il s'assemble avec
+  // elle) ; MeshStandard instancié = programme de la forme d'onde.
+  const clesFrise = [];
+  {
+    const geoCle = garder(new THREE.OctahedronGeometry(CLES.rayon, 0));
+    _q.identity();
+    _s.set(1, 1.15, CLES.aplat);
+    for (const pi of pistes) {
+      const xs = CLES.pistes[pi.def.code];
+      if (!xs || !xs.length) continue;
+      const m = new THREE.InstancedMesh(geoCle, pi.def.rouge ? mats.blanc : matRouge, xs.length);
+      m.name = 'video-cles-' + pi.def.code;
+      m.raycast = rien;
+      xs.forEach((x, j) => {
+        _v.set(x - X_PISTE[0], 0, CLES.z);
+        _m.compose(_v, _q, _s);
+        m.setMatrixAt(j, _m);
+      });
+      m.instanceMatrix.needsUpdate = true;
+      m.computeBoundingSphere();
+      pi.groupe.add(m);
+      clesFrise.push(m);
+    }
+  }
 
   // tête de lecture : un polygone extrudé, origine sur la ligne d'or
   const formeTete = new THREE.Shape();
@@ -1103,6 +1654,64 @@ export async function creer(ctx) {
   ajouterCote(mG2, COTE_K2);
   for (const [x, z] of OMBRES_BANC) ombres.ajouter({ x, z, h: OMBRE_BANC.h, rx: OMBRE_BANC.rx, rz: OMBRE_BANC.rz, k: OMBRE_BANC.k });
 
+  // OMEGA (04/12) : bouton « S'ABONNER » sous le petit moniteur de droite. Un curseur vient le cliquer toutes les
+  // ABONNER.cycle secondes et il passe à « ABONNÉ » (rouge profond), puis revient. Mouvement réduit : bouton fixe,
+  // sans curseur. Clic : la chaîne YouTube (inscrit par update hors de la plage où la carte A le cache).
+  const gAbo = new THREE.Group();
+  gAbo.name = 'video-abonner';
+  gAbo.position.fromArray(ABONNER.position);
+  gBanc.add(gAbo);
+  const pivotAbo = new THREE.Group();          // écrasement du clic (échelle), sans toucher à la position
+  gAbo.add(pivotAbo);
+  const geoAbo = garder(new THREE.ExtrudeGeometry(formeArrondie(ABONNER.l, ABONNER.h, ABONNER.h * 0.45), {
+    depth: ABONNER.p, bevelEnabled: !basse, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2, curveSegments: basse ? 3 : 5,
+  }));
+  geoAbo.translate(0, 0, -ABONNER.p / 2);
+  const corpsAbo = new THREE.Mesh(geoAbo, matRouge);
+  corpsAbo.name = 'video-abonner-corps';
+  pivotAbo.add(corpsAbo);
+  const K_ABO = ABONNER.toile[0] / ABONNER.l;
+  const tlAbo = creerToile(basse ? ABONNER.toile[0] / 2 : ABONNER.toile[0], basse ? ABONNER.toile[1] / 2 : ABONNER.toile[1],
+    ABONNER.l * K_ABO, ABONNER.h * 2 * K_ABO);
+  const texAbo = garder(texCanvas(tlAbo.canvas, ctx));
+  texAbo.repeat.set(1, 0.5);
+  texAbo.offset.set(0, 0.5);                   // rangée du haut : « S'ABONNER »
+  dessinerAbonner(tlAbo.g, K_ABO);
+  const faceAbo = new THREE.Mesh(garder(new THREE.PlaneGeometry(ABONNER.l, ABONNER.h)), faceTexte(texAbo, true));
+  faceAbo.name = 'video-abonner-face';
+  faceAbo.position.z = ABONNER.p / 2 + (basse ? 0.004 : 0.019);
+  pivotAbo.add(faceAbo);
+  let abonne = false;
+  const poserAbonne = (oui) => {
+    if (abonne === oui) return;
+    abonne = oui;
+    corpsAbo.material = oui ? matCorps : matRouge;
+    texAbo.offset.y = oui ? 0 : 0.5;
+  };
+  // curseur : flèche blanche extrudée (pointe à l'origine)
+  const formeCurseur = new THREE.Shape();
+  [[0, 0], [0, -0.30], [0.072, -0.236], [0.122, -0.345], [0.170, -0.324], [0.120, -0.216], [0.212, -0.214]]
+    .forEach(([x, y], k) => (k ? formeCurseur.lineTo(x, y) : formeCurseur.moveTo(x, y)));
+  formeCurseur.closePath();
+  const geoCurseur = garder(new THREE.ExtrudeGeometry(formeCurseur, { depth: 0.035, bevelEnabled: !basse, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 1 }));
+  const curseur = new THREE.Mesh(geoCurseur, mats.blanc);
+  curseur.name = 'video-abonner-curseur';
+  curseur.raycast = rien;
+  curseur.position.fromArray(ABONNER.curseurDepart);
+  curseur.visible = !reduit;
+  gAbo.add(curseur);
+  const urlChaine = txt(L.youtube);
+  if (lienOk(urlChaine)) {
+    masquables.push({
+      objet: gAbo, retirer: null, cachee: (p) => p < FIN_CARTE_A,
+      o: { libelle: 'Ouvrir la chaîne YouTube', clic: () => ouvrir(urlChaine) },
+    });
+  } else {
+    corpsAbo.raycast = rien;
+    faceAbo.raycast = rien;
+  }
+  const _va = new THREE.Vector3(), _vb = new THREE.Vector3();
+
   // ombres de carte statiques (cartes A, B et banc) : un seul appel de dessin
   const ombresCartes = new THREE.Mesh(garder(quadsFusionnes(quadsOmbres)), matOmbreCarte);
   ombresCartes.name = 'video-ombres-cartes';
@@ -1172,6 +1781,8 @@ export async function creer(ctx) {
       mo.tex.needsUpdate = true;
     }
     dessinerCotes();
+    dessinerAbonner(tlAbo.g, K_ABO);
+    texAbo.needsUpdate = true;
   }
   for (const spec of SPECS_POLICES) apresPolice(spec, redessinerTextes);
 
@@ -1231,6 +1842,32 @@ export async function creer(ctx) {
   // étape d'assemblage de la frise : fondu lissé, ou palier franc en mouvement réduit (§3.4)
   function etape(a, b, p) {
     return reduit ? (p >= a ? 1 : 0) : smoothstep(a, b, p);
+  }
+
+  // OMEGA (04/12) : cycle du bouton « S'ABONNER » : le curseur arrive (0,2-1,6 s), clique (1,6-1,95 s : le bouton
+  // s'écrase, passe à « ABONNÉ » à 1,75 s), repart et disparaît (2,2-3 s) ; retour à « S'ABONNER » à 6,6 s
+  function animerAbonner(t) {
+    const A = ABONNER;
+    const c = ((t % A.cycle) + A.cycle) % A.cycle;
+    let sc = 0;
+    if (c < 1.6) {
+      _va.fromArray(A.curseurDepart); _vb.fromArray(A.curseurClic);
+      curseur.position.lerpVectors(_va, _vb, smoothstep(0.2, 1.6, c));
+      sc = smoothstep(0, 0.3, c);
+    } else if (c < 2.2) {
+      curseur.position.fromArray(A.curseurClic);
+      sc = 1;
+    } else if (c < 3.0) {
+      _va.fromArray(A.curseurClic); _vb.fromArray(A.curseurFin);
+      curseur.position.lerpVectors(_va, _vb, smoothstep(2.2, 3.0, c));
+      sc = 1 - smoothstep(2.6, 3.0, c);
+    }
+    const presse = c >= 1.6 && c < 1.95 ? Math.sin(((c - 1.6) / 0.35) * Math.PI) : 0;
+    const pop = c >= 6.6 && c < 6.9 ? Math.sin(((c - 6.6) / 0.3) * Math.PI) : 0;
+    pivotAbo.scale.set(1 - 0.04 * presse + 0.04 * pop, 1 - 0.06 * presse + 0.04 * pop, Math.max(0.3, 1 - 0.45 * presse));
+    curseur.scale.setScalar(Math.max(1e-4, sc * (1 - 0.12 * presse)));
+    curseur.visible = sc > 1e-3;
+    poserAbonne(c >= 1.75 && c < 6.6);
   }
 
   // ============================================================ update (§3.9, dans cet ordre)
@@ -1339,6 +1976,19 @@ export async function creer(ctx) {
       prisme.position.y = PRISME.position[1] + bob;
       posePrisme.h = OMBRE_PRISME.h + bob;
       ombres.poser(iOmbrePrisme, posePrisme);
+    }
+
+    // 8 bis. OMEGA (04/12) : décor du monde, caméscope (flottement, panoramique, REC), bouton « S'ABONNER » ;
+    // rien ne bouge en mouvement réduit
+    if (decor) decor.update(t, dt, etat.camera || ctx.camera);
+    if (!reduit) {
+      const bobC = CAMESCOPE.bob * Math.sin((t * DEUX_PI) / CAMESCOPE.periode);
+      pivotCam.position.y = bobC;
+      pivotCam.rotation.y = CAMESCOPE.pan * Math.sin((t * DEUX_PI) / (CAMESCOPE.periode * 1.7));
+      poseOmbreCam.h = ombreCamH + bobC * CAMESCOPE.echelle;
+      ombres.poser(iOmbreCam, poseOmbreCam);
+      voyantRec.visible = (t % (2 * CAMESCOPE.rec)) < CAMESCOPE.rec;
+      animerAbonner(t);
     }
 
     // 9. lumières : or[0] suit la pointe ; or[1] = reflet rouge sur la station, rose Design au survol de la sortie
@@ -1461,6 +2111,8 @@ export async function creer(ctx) {
     for (const mo of moniteurs) if (mo.emp && estFn(mo.emp.dispose)) { try { mo.emp.dispose(); } catch (e) { /* rien */ } }
     try { ombres.dispose(); } catch (e) { /* rien */ }
     try { onde.dispose(); } catch (e) { /* rien */ }
+    for (const m of clesFrise) { try { m.dispose(); } catch (e) { /* rien */ } }
+    if (decor) { try { decor.dispose(); } catch (e) { /* rien */ } decor = null; }
     for (const x of jetables) { try { x.dispose(); } catch (e) { /* rien */ } }
     jetables.length = 0;
     try { mats.dispose(); } catch (e) { /* rien */ }

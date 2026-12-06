@@ -20,7 +20,7 @@
 // =====================================================================================
 
 import * as THREE from 'three';
-import { clamp, lerp, damp, smoothstep, easeOutCubic, ressort } from '../util/anim.js';
+import { clamp, lerp, damp, smoothstep, easeOutCubic, ressort, pchip } from '../util/anim.js';
 import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
@@ -46,6 +46,15 @@ const COTES = ['gauche', 'droite', 'gauche', 'droite', 'gauche'];   // côté du
 const Z_SORTIE = -76;                     // plan du seuil de sortie (§3.2, §4.7)
 const DUREE_ALLUMAGE = 0.6;               // s (§4.3)
 const PART_ALLUMAGE = 0.18;               // part de la ligne allumée à l'arrivée (§4.3)
+// OMEGA (04/12) : « la ligne jaune guide ». La pointe suivait smoothstep(0,10 ; 0,90 ; p) et restait tenue à 0,18
+// pendant que la caméra la dépassait (pointe DERRIÈRE la caméra de p 0,24 à 0,45). Elle suit maintenant une table
+// (p → mètres le long de la piste, L = 120,44) calée sur les plans : ~10 m devant la caméra, à sa vitesse.
+const RYTHME_TRAIT = [[0.10, 21.7], [0.16, 21.7], [0.25, 33.9], [0.34, 41.0], [0.43, 57.2], [0.52, 63.2],
+  [0.61, 80.5], [0.70, 87.5], [0.80, 102.2], [0.907, 114.0], [0.944, null]];   // null : fin de la piste (L)
+// Portrait : l'image est étroite, la pointe s'arrête aux stations k1-k3 juste avant la fenêtre (2,5 à 6,5 m après
+// le coude), là où le plan portrait la voit sous la fenêtre (voir RETOUCHES_PORTRAIT).
+const RYTHME_TRAIT_PORTRAIT = [[0.10, 21.7], [0.16, 21.7], [0.25, 31.5], [0.34, 34.4], [0.43, 52.5], [0.52, 55.7],
+  [0.61, 77.5], [0.70, 81.0], [0.80, 102.2], [0.907, 114.0], [0.944, null]];
 const DUREE_ECLAT = 0.4;                  // s : décroissance de l'éclat après une frappe (§3.6)
 // Lumière bleue sur la fenêtre active (§4.1) : or[1], devant la fenêtre, le long de sa normale
 const SPILL = { intensite: 2.0, distance: 7, fenetre: 0.06, lambda: 6, devant: 2.0, dessus: 0.5 };
@@ -207,11 +216,13 @@ const PLANS = [
   { p: 1.000, position: [0, 3.45, -68.5], cible: [0, 3.45, -92.5], fov: 34 },
 ];
 // Portrait : texte dans une feuille basse de 40vh, fenêtres dans les 55 % du haut ; le reste comme en paysage
+// OMEGA (04/12) : k1-k3 plus bas et plus en retrait, en travers de la piste : la fenêtre (87 % de la largeur, dans
+// le haut) et la pointe de la ligne (sous la fenêtre, au bord de la feuille de texte) tiennent ensemble dans l'image.
 const RETOUCHES_PORTRAIT = [
   { p: 0.16, position: [0, 4.6, 27], cible: [0, 2.6, 6] },
-  { p: 0.34, position: [-3.54, 3.8, 3.42], cible: [-9.5, 1.8, -7] },
-  { p: 0.52, position: [3.54, 3.8, -14.58], cible: [9.5, 1.8, -25] },
-  { p: 0.70, position: [-3.54, 3.8, -36.58], cible: [-9.5, 1.8, -47] },
+  { p: 0.34, position: [-0.5, 2.5, 1.5], cible: [-9.5, 0.4, -7] },
+  { p: 0.52, position: [0.5, 2.5, -16.5], cible: [9.5, 0.4, -25] },
+  { p: 0.70, position: [-0.5, 2.5, -38.5], cible: [-9.5, 0.4, -47] },
   { p: 0.80, position: [-0.5, 3.4, -52], cible: [2.6, 1.0, -62] },
 ];
 const PLANS_PORTRAIT = PLANS.map((k) => {
@@ -1063,6 +1074,9 @@ export async function creer(ctx) {
     etat: 'etincelant', etincelles: true, graine: 7,       // OMEGA (sombre) : jaune étincelant (charte)
   });
   trait.mesh.name = 'code-trait';
+  const courbeRythme = (table) => pchip(table.map((k) => k[0]), table.map((k) => (k[1] == null ? trait.longueur : k[1])));
+  const sRythme = courbeRythme(RYTHME_TRAIT), sRythmePortrait = courbeRythme(RYTHME_TRAIT_PORTRAIT);
+  const uRythme = (p, portrait) => clamp((portrait ? sRythmePortrait : sRythme)(p) / trait.longueur, 0, 1);
   trait.setProgression(0);
   if (estFn(trait.setEclat)) trait.setEclat(0);   // éclat de pointe : seulement après une frappe (§3.6)
   groupe.add(trait.mesh);
@@ -1523,7 +1537,10 @@ export async function creer(ctx) {
       allumage = Math.min(1, allumage + dt / DUREE_ALLUMAGE);
       if (allumage >= 1) enAllumage = false;
     }
-    trait.setProgression(Math.max(PART_ALLUMAGE * easeOutCubic(allumage), smoothstep(0.10, 0.90, p)));
+    // l'allumage fait pousser la ligne jusqu'à sa valeur du moment (même arrivé au-delà de p 0,10 : jamais de saut)
+    const portrait = !!(etat.camera && etat.camera.aspect < 1);
+    const rythme = p > RYTHME_TRAIT[0][0] ? uRythme(p, portrait) : 0;
+    trait.setProgression(Math.max(PART_ALLUMAGE, rythme) * easeOutCubic(allumage));
     if (eclat > 0) {
       eclat = Math.max(0, eclat - dt / DUREE_ECLAT);
       if (estFn(trait.setEclat)) trait.setEclat(eclat);

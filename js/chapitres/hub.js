@@ -229,6 +229,9 @@ export async function creer(ctx) {
     couleurTrait: '#FFD60A',
   });
   ambiance.decalageCadre = DECALAGE;
+  // OMEGA (04/12) : pas de correction de cadrage de la pointe au hub (ligne tracée d'un coup, pointe derrière la
+  // feuille du portail Code, plongée calée à part) ; les mondes la reçoivent du moteur
+  ambiance.cadrageTrait = 0;
 
   // ---- matériaux partagés et ombres douces (un seul InstancedMesh pour tout le hub)
   const mats = creerMateriaux(ctx);

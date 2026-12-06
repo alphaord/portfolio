@@ -6,7 +6,9 @@
 //   BandeHolo_classic du jeu (assets/modeles/classic-bande.json), LED de la grille des yeux en turquoise tamisé,
 //   pulsation lente qui court le long de la bande, rares scintillements, le haut suit le regard ;
 // - lampe rouge du périscope : lentille émissive, halo, faisceau d'analyse qui balaie lentement (setPhare 0..1) ;
-// - hélice arrière animée (moyeu + 4 pales jaunes), absente de l'export du jeu : reconstruite à sa place exacte.
+// - hélice arrière : le vrai rotor du jeu (Helice_classic_rotor, assets/modeles/classic-rotor.json), même texture et
+//   même programme que la coque, qui tourne comme dans le menu du jeu (SubmarinePropeller : régime lent, élans,
+//   un sur trois en turbo) ; sans son fichier, une hélice reconstruite (moyeu + 4 pales jaunes) le remplace.
 // Repère local du groupe : nez vers +X, haut +Y, centré sur la boîte de la coque, longueur nez-queue = `longueur`.
 // Pas de phare avant : la seule lumière émise par le sous-marin vient du périscope.
 import * as THREE from 'three';
@@ -17,6 +19,10 @@ const URL_JSON = new URL('../../assets/modeles/classic.json', import.meta.url).h
 const URL_JPG = new URL('../../assets/modeles/classic.jpg', import.meta.url).href;
 const URL_PNG = new URL('../../assets/depth-blitz-sub.png', import.meta.url).href;
 const URL_BANDE = new URL('../../assets/modeles/classic-bande.json', import.meta.url).href;
+const URL_ROTOR = new URL('../../assets/modeles/classic-rotor.json', import.meta.url).href;
+// Turbo de l'hélice : 7 tours/s dans le jeu, avec des pales floues. Sans ce flou, à 30 images/s, les deux pales
+// sembleraient reculer : plafonné à 5 tours/s.
+const TOURS_TURBO = 5;
 
 // Repères mesurés sur le modèle complet du jeu (Sous-marin_Classic.glb recalé sur classic.json : écart médian
 // 0,3 mm), en coordonnées brutes de classic.json (nez +X, haut +Y, boîte ±0,638 en X).
@@ -506,6 +512,26 @@ async function lireModele(url) {
   return { tete, F, S };
 }
 
+// Lit classic-rotor.json (rotor de l'hélice du jeu, repère brut de classic.json, positions absolues)
+async function lireRotor(url) {
+  const rep = await fetch(url);
+  if (!rep.ok) throw new Error('HTTP ' + rep.status);
+  const r = await rep.json();
+  if (!r || r.format !== 'depthblitz-rotor-1') throw new Error('format inconnu');
+  const n = (Array.isArray(r.pos) && r.pos.length / 3) | 0;
+  if (!n || r.pos.length % 3 || !Array.isArray(r.nor) || r.nor.length !== r.pos.length || !Array.isArray(r.uv) || r.uv.length !== n * 2
+    || !Array.isArray(r.idx) || !r.idx.length || r.idx.length % 3) throw new Error('rotor incohérent');
+  for (let i = 0; i < r.idx.length; i++) if (!(r.idx[i] >= 0 && r.idx[i] < n)) throw new Error('index de rotor hors limites');
+  const vec3 = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+  if (!vec3(r.pivot) || !vec3(r.axe) || Math.hypot(r.axe[0], r.axe[1], r.axe[2]) < 0.5) throw new Error('pivot ou axe invalide');
+  return {
+    pos: new Float32Array(r.pos), nor: new Float32Array(r.nor), uv: new Float32Array(r.uv), idx: new Uint16Array(r.idx),
+    pivot: r.pivot, axe: r.axe,
+    toursLent: Number.isFinite(r.toursLent) && r.toursLent > 0 ? r.toursLent : 0.33,
+    toursMax: Number.isFinite(r.toursMax) && r.toursMax > 0 ? r.toursMax : 3,
+  };
+}
+
 // Texture via ctx.charger (cache partagé), sinon TextureLoader
 async function chargerTexture(ctx, url) {
   if (ctx && ctx.charger && typeof ctx.charger.texture === 'function') {
@@ -766,20 +792,23 @@ function creerHelice(e, mat) {
 /**
  * Charge le sous-marin Classic.
  * @param {object} ctx  contexte du moteur (U, charger, camera, aleatoire) ; tolère charger({ longueur }) sans ctx
- * @param {{ longueur?: number }} opts  longueur nez-queue de la coque en mètres
+ * @param {{ longueur?: number, yeuxDeBase?: boolean }} opts  longueur nez-queue de la coque en mètres ;
+ *   yeuxDeBase : les yeux ronds du jeu (clignements, regard) restent affichés : pas d'humeur spontanée ni de
+ *   sommeil, et une humeur demandée (setHumeur) revient aux yeux ronds
  * @returns {Promise<{ groupe, coque, visage, nez, sommet, lampe, helice, phare, scan, setHumeur(nom, duree?), humeur(),
  *   regarder(ndcX, ndcY), setPhare(v), setScan(v), setHelice(v), setCentreScan(a), setPorteeScan(k), pointFaisceau(d, out),
  *   directionFaisceau(out), update(t, dt), dispose(), repli: boolean }>}  ne rejette jamais (repli : plan avec depth-blitz-sub.png)
  * setPhare(0..1) : puissance du faisceau d'analyse du périscope (il n'y a plus de phare avant).
  * setCentreScan(a) : centre du balayage, lacet en radians autour de la verticale du sous-marin (0 = droit devant).
  * setPorteeScan(k) : portée du faisceau, fraction de sa longueur pleine (0,2 à 1 ; 1 par défaut, 8,5 m).
- * setHelice(0..1) : régime de l'hélice (0 = croisière, 1 = à fond).
+ * setHelice(0..1) : relève le régime lent de l'hélice (0 = celui du jeu, 1 = à fond) ; les élans s'y ajoutent.
  * pointFaisceau / directionFaisceau : en coordonnées locales du groupe (pour placer une lumière du rig).
  */
 export async function charger(ctx, opts) {
   if (opts === undefined && ctx && !ctx.U && !ctx.THREE && !ctx.scene && 'longueur' in ctx) { opts = ctx; ctx = {}; }
   ctx = ctx || {};
   const longueur = Math.max(0.1, +(opts && opts.longueur) || 3.2);
+  const yeuxDeBase = !!(opts && opts.yeuxDeBase);
   const U = ctx.U || U_GLOBAL;
   const groupe = new THREE.Group();
   groupe.name = 'sous-marin';
@@ -797,6 +826,7 @@ export async function charger(ctx, opts) {
   const texturesPropres = [];
 
   // ---------------------------------------------------------------- décodage du vrai modèle
+  const promesseRotor = lireRotor(URL_ROTOR).catch((e) => e);   // téléchargé pendant le décodage de la coque
   let modele = null;
   try { modele = await lireModele(URL_JSON); } catch (e) { console.warn('[sousmarin] classic.json illisible, repli image :', e); }
   if (!modele) return repli();
@@ -881,7 +911,6 @@ export async function charger(ctx, opts) {
   if (!bC.clone().expandByScalar(0.05 * L).containsPoint(lampe)) lampe = sommet.clone().add(new THREE.Vector3(0.03 * L, -0.03 * L, 0));
   const rayonLampe = RAYON_LAMPE_BRUT * ech;
   const dirLampe = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
-  const moyeu = versLocal(MOYEU_BRUT);
 
   // ---------------------------------------------------------------- coque
   let carte = null;
@@ -911,16 +940,49 @@ export async function charger(ctx, opts) {
   coque.receiveShadow = true;
   groupe.add(coque);
 
-  // ---------------------------------------------------------------- hélice arrière
-  const palette = texturePalette();
-  texturesPropres.push(palette);
-  const matHelice = greffeLook(new THREE.MeshStandardMaterial({ map: palette, roughness: 0.55, metalness: 0.0, envMapIntensity: 0.12 }), uniLook);
-  aDisposer.push(matHelice);
-  const helice = creerHelice(ech, matHelice);
-  aDisposer.push(...helice.geos);
-  helice.groupe.position.copy(moyeu);
-  helice.groupe.rotation.y = angle;
-  groupe.add(helice.groupe);
+  // ---------------------------------------------------------------- hélice arrière : le vrai rotor du jeu
+  // Helice_classic_rotor (découpé dans le modèle par le jeu) : la texture et le matériau de la coque (aucun
+  // programme de plus), centré sur son pivot exporté, il tourne autour de son axe exporté (rotor.quaternion).
+  // Sans son fichier : l'hélice reconstruite (bague fixe, ogive et 4 pales), qui tourne autour de son axe X.
+  let helice = null, axeHelice = null, moyeu = versLocal(MOYEU_BRUT), toursLent = 0.33, toursMax = 3;
+  const rotorLu = await promesseRotor;
+  if (rotorLu && !(rotorLu instanceof Error)) {
+    const geoR = new THREE.BufferGeometry();
+    geoR.setAttribute('position', new THREE.BufferAttribute(rotorLu.pos, 3));
+    geoR.setAttribute('normal', new THREE.BufferAttribute(rotorLu.nor, 3));
+    geoR.setAttribute('uv', new THREE.BufferAttribute(rotorLu.uv, 2));
+    geoR.setIndex(new THREE.BufferAttribute(rotorLu.idx, 1));
+    geoR.applyMatrix4(mPos);
+    moyeu = versLocal(rotorLu.pivot);
+    geoR.translate(-moyeu.x, -moyeu.y, -moyeu.z);
+    geoR.computeBoundingSphere();
+    aDisposer.push(geoR);
+    const rotor = new THREE.Mesh(geoR, matCoque);
+    rotor.name = 'sousmarin-helice-rotor';
+    rotor.castShadow = true;
+    rotor.receiveShadow = true;
+    const g = new THREE.Group();
+    g.name = 'sousmarin-helice';
+    g.position.copy(moyeu);
+    g.add(rotor);
+    groupe.add(g);
+    helice = { groupe: g, rotor };
+    axeHelice = new THREE.Vector3().fromArray(rotorLu.axe).applyAxisAngle(new THREE.Vector3(0, 1, 0), angle).normalize();
+    toursLent = rotorLu.toursLent;
+    toursMax = rotorLu.toursMax;
+  } else {
+    console.warn('[sousmarin] rotor du jeu indisponible, hélice reconstruite :', rotorLu);
+    const palette = texturePalette();
+    texturesPropres.push(palette);
+    const matHelice = greffeLook(new THREE.MeshStandardMaterial({ map: palette, roughness: 0.55, metalness: 0.0, envMapIntensity: 0.12 }), uniLook);
+    aDisposer.push(matHelice);
+    helice = creerHelice(ech, matHelice);
+    aDisposer.push(...helice.geos);
+    helice.groupe.position.copy(moyeu);
+    helice.groupe.rotation.y = angle;
+    groupe.add(helice.groupe);
+    axeHelice = new THREE.Vector3(1, 0, 0);       // repère du groupe de l'hélice (déjà tourné de `angle`)
+  }
   const centreHelice = moyeu.clone().add(new THREE.Vector3(-0.08 * ech, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), angle));
 
   // ---------------------------------------------------------------- visage LED
@@ -1043,7 +1105,7 @@ export async function charger(ctx, opts) {
   let pointeur = null, pointeurA = -9;
   const dort = () => humeur === 'sleepy' || humeur === 'sleeping';
   const changer = (m, d) => { humeur = m; debutHumeur = now; dureeHumeur = d ?? DUREES[m] ?? 0; };
-  changer('happy', 1.6);
+  if (yeuxDeBase) changer('idle', 0); else changer('happy', 1.6);
 
   const ouvertureClin = () => {
     if (now >= prochainClin) { debutClin = now; prochainClin = now + 2.2 + alea() * 3.3; }
@@ -1116,9 +1178,10 @@ export async function charger(ctx, opts) {
   function majHumeur() {
     if (humeur !== 'idle' && humeur !== 'sleeping' && dureeHumeur > 0 && now - debutHumeur >= dureeHumeur) {
       if (humeur === 'sleepy') changer('sleeping', 0);
-      else if (humeur === 'surprised' || humeur === 'love' || humeur === 'dizzy') changer('happy');
+      else if (!yeuxDeBase && (humeur === 'surprised' || humeur === 'love' || humeur === 'dizzy')) changer('happy');
       else changer('idle', 0);
     }
+    if (yeuxDeBase) return;                       // ni sommeil ni humeur spontanée : les yeux ronds du jeu
     if (humeur === 'idle' && now - derniereActivite > 25) changer('sleepy');
     if (humeur === 'idle' && now > prochaineEnvie) { prochaineEnvie = now + 10 + alea() * 8; changer(alea() < 0.55 ? 'happy' : 'wink'); }
   }
@@ -1198,6 +1261,41 @@ export async function charger(ctx, opts) {
     uniBande.uNiveau.value = niveauBande;
   }
 
+  // hélice : comme SubmarinePropeller dans le menu du jeu. Régime lent (0,33 tour/s, relevé par setHelice) ; après
+  // 1 à 3 s, un élan la lance d'un coup (75 à 100 % de 3 tours/s, 0,3 à 1 s) puis elle revient en roue libre ;
+  // un élan sur trois est un turbo (2 à 4 s, régime qui tremble). Mouvement réduit : le régime lent seul.
+  const sansElans = !!ctx.reduit;
+  // attente armée d'emblée, comme le Start du jeu : premier élan 0,5 à 2 s après l'arrivée
+  const hel = { vitesse: toursLent, cible: 0, elan: false, turbo: false, minuterie: 0.5 + alea() * 1.5, attente: true, tremble: 0 };
+  const _qHelice = new THREE.Quaternion();
+  function lancerHelice(turbo, plancher) {
+    hel.turbo = turbo; hel.elan = true; hel.attente = false;
+    if (turbo) { hel.cible = TOURS_TURBO * (0.95 + alea() * 0.08); hel.minuterie = 0.7 + 2 + alea() * 2; hel.tremble = 0.5 + alea() * 0.5; }
+    // régime relevé (nage rapide) : l'élan vise toujours au-dessus du plancher, sinon il ralentirait l'hélice
+    else { hel.cible = Math.max(toursMax * (0.75 + alea() * 0.25), plancher + 0.4 + alea() * 0.6); hel.minuterie = 0.3 + 0.3 + alea() * 0.7; }
+  }
+  function majHelice(dt) {
+    heliceRegime += (heliceCible - heliceRegime) * (1 - Math.exp(-dt * 2.5));
+    const plancher = toursLent + heliceRegime * (toursMax - toursLent);
+    hel.minuterie -= dt;
+    if (!hel.elan) {
+      // roue libre vers le régime lent (freinage proportionnel à l'écart + petit frottement), ou reprise douce
+      if (hel.vitesse > plancher) hel.vitesse = Math.max(plancher, hel.vitesse - ((hel.vitesse - plancher) / 1.6 + 0.08) * dt);
+      else hel.vitesse += (plancher - hel.vitesse) * (1 - Math.exp(-dt / 0.8));
+      if (hel.vitesse <= plancher + 0.3) {
+        if (!hel.attente) { hel.attente = true; hel.minuterie = 1 + alea() * 2; }
+        else if (!sansElans && hel.minuterie <= 0) lancerHelice(alea() < 0.33, plancher);
+      }
+    } else {
+      hel.vitesse += (hel.cible - hel.vitesse) * (1 - Math.exp(-dt / (hel.turbo ? 0.35 : 0.15)));
+      if (hel.turbo && (hel.tremble -= dt) <= 0) { hel.cible = TOURS_TURBO * (0.9 + alea() * 0.14); hel.tremble = 0.5 + alea() * 0.5; }
+      if (hel.minuterie <= 0) { hel.elan = false; hel.attente = false; }
+    }
+    // repère main droite (z inversé à l'export) : le sens du jeu devient un angle négatif autour de l'axe exporté
+    angleHelice = (angleHelice + hel.vitesse * Math.PI * 2 * dt) % (Math.PI * 2);
+    helice.rotor.quaternion.copy(_qHelice.setFromAxisAngle(axeHelice, -angleHelice));
+  }
+
   const vEcran = new THREE.Vector3();
   function update(t, dt) {
     dt = clamp(Number.isFinite(dt) ? dt : 0.016, 0, 0.1);
@@ -1225,10 +1323,7 @@ export async function charger(ctx, opts) {
     // éclair : le dessus de la coque s'illumine
     uniLook.uSmFlash.value = clamp((U.uFlash && U.uFlash.value) || 0, 0, 1);
     majScan(dt);
-    // hélice : croisière 1,3 tour/s, à fond 4,2 tours/s (au-delà, l'œil voit les pales reculer)
-    heliceRegime += (heliceCible - heliceRegime) * (1 - Math.exp(-dt * 2.5));
-    angleHelice = (angleHelice + dt * Math.PI * 2 * (1.3 + 2.9 * heliceRegime)) % (Math.PI * 2);
-    helice.rotor.rotation.x = -angleHelice;
+    majHelice(dt);
   }
 
   function dispose() {

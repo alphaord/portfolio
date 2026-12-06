@@ -33,6 +33,8 @@ window.PORTFOLIO = {
   chiffres: {
     youtubeAbonnes: "25,8 k",
     youtubeVues: "3,6 M",
+    youtubeGains: "3 000 €",      // gagnés sur YouTube (chiffre donné par Paul le 4 décembre 2026)
+    youtubeDebut: "2018",         // année de début sur YouTube
     tiktokAbonnes: "15,1 k",
     telechargements: ""          // Depth Blitz, après la sortie
   },

@@ -315,7 +315,11 @@
     const L = objet(P.liens);
     if (P.chiffres && typeof P.chiffres === 'object') {
       const CH = objet(P.chiffres);
-      const lignes = [['youtubeAbonnes', 'abonnés YouTube', 'youtube'], ['youtubeVues', 'vues YouTube', 'youtube'], ['tiktokAbonnes', 'abonnés TikTok', 'tiktok']]
+      // intro : « Vidéos YouTube depuis 2018… » quand l’année de début est remplie
+      const debut = texte(CH.youtubeDebut);
+      const intro = $('#video .intro');
+      if (intro) intro.textContent = debut ? `Vidéos YouTube depuis ${debut} et formats courts TikTok, du tournage au montage.` : 'Vidéos YouTube et formats courts TikTok, du tournage au montage.';
+      const lignes = [['youtubeAbonnes', 'abonnés YouTube', 'youtube'], ['youtubeVues', 'vues YouTube', 'youtube'], ['youtubeGains', 'gagnés sur YouTube', 'youtube'], ['youtubeDebut', 'début sur YouTube', 'youtube'], ['tiktokAbonnes', 'abonnés TikTok', 'tiktok']]
         .filter(([k]) => texte(CH[k]))
         .map(([k, libelle, l]) => h('li', null, logo(l), h('span', { class: 'chiffre' }, texte(CH[k]).replace(/\s+/g, '\u00a0')), h('span', { class: 'chiffre-libelle' }, libelle)));   // « 12 480 » ne se coupe jamais
       remplacer($('#video-chiffres'), lignes);

@@ -36,7 +36,7 @@ const CLES = {
 const CHAPITRES_DEFAUT = [
   { id: 'hub',        numero: '00', nom: 'Accueil',        libelle: 'ACCUEIL',        lettre: '', hauteurVh: 200, stations: [0.12],                         contenu: [0, 0.45],    raccord: null, decalageCadre: 0.10, accent: '#FFFFFF', fond: '#08090D' },
   { id: 'code',       numero: '01', nom: 'Code',           libelle: 'CODE',           lettre: '', hauteurVh: 360, stations: [0.16, 0.34, 0.52, 0.70, 0.80], contenu: [0.10, 0.88], raccord: null, decalageCadre: 0.12, accent: '#5865F2', fond: '#5865F2' },
-  { id: 'depthblitz', numero: '02', nom: 'Depth Blitz',    libelle: 'DEPTH BLITZ',    lettre: '', hauteurVh: 240, stations: [0.22, 0.47, 0.72],             contenu: [0.145, 0.79], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
+  { id: 'depthblitz', numero: '02', nom: 'Depth Blitz',    libelle: 'DEPTH BLITZ',    lettre: '', hauteurVh: 320, stations: [0.165, 0.3525, 0.54],          contenu: [0.10875, 0.5925], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
   { id: 'video',      numero: '03', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', lettre: '', hauteurVh: 270, stations: [0.22, 0.46, 0.69],             contenu: [0.145, 0.745], raccord: null, decalageCadre: 0.10, accent: '#7A0B12', fond: '#7A0B12' },
   { id: 'design',     numero: '04', nom: 'Design & 3D',    libelle: 'DESIGN & 3D',    lettre: '', hauteurVh: 280, stations: [0.20, 0.45, 0.70],             contenu: [0.13, 0.86], raccord: null, decalageCadre: 0.12, accent: '#8A1552', fond: '#8A1552' },
   { id: 'contact',    numero: '05', nom: 'Contact',        libelle: 'CONTACT',        lettre: '', hauteurVh: 150, stations: [0.62],                         contenu: [0.25, 1.0],  raccord: null, decalageCadre: 0,    accent: '#FFFFFF', fond: '#08090D' },
@@ -59,6 +59,7 @@ const TEXTES = {
   video: {
     surtitre: '03 — Vidéo',
     texte: 'Vidéos YouTube et formats courts TikTok, du tournage au montage.',
+    texteDebut: 'Vidéos YouTube depuis {an} et formats courts TikTok, du tournage au montage.',   // contenu.chiffres.youtubeDebut
     savoirFaire: 'Montage, rythme et habillage de vidéos YouTube et de Shorts.',
     aVenir: 'Miniatures et liens à venir.',
   },
@@ -1101,9 +1102,12 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     // k0 : « 25,8 k abonnés YouTube · 15,1 k abonnés TikTok », tels qu'écrits dans contenu.chiffres
     // (jamais calculés ni arrondis) ; masqué si aucun chiffre n'est rempli
     const txt0 = assurer(k0, 'texte', 'p', T.texte, k0.querySelector(':scope > .titre'));
+    const debut = texte(CH.youtubeDebut);
+    txt0.textContent = debut ? T.texteDebut.replace('{an}', debut) : T.texte;
     const parts = [];
     if (texte(CH.youtubeAbonnes)) parts.push(`${insecable(CH.youtubeAbonnes)} abonnés YouTube`);
     if (texte(CH.youtubeVues)) parts.push(`${insecable(CH.youtubeVues)} vues YouTube`);
+    if (texte(CH.youtubeGains)) parts.push(`${insecable(CH.youtubeGains)} gagnés sur YouTube`);
     if (texte(CH.tiktokAbonnes)) parts.push(`${insecable(CH.tiktokAbonnes)} abonnés TikTok`);
     let chiffres = k0.querySelector(':scope > .donnees--chiffres');
     if (!chiffres) { chiffres = h('p', { class: 'donnees donnees--chiffres' }); txt0.after(chiffres); }

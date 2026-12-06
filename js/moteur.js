@@ -58,7 +58,7 @@ const DUREE_INTRO = 2.4;            // SPEC_V3 §2.8
 const META_DEFAUT = [
   { id: 'hub', numero: '00', lettre: '', nom: 'Accueil', libelle: 'ACCUEIL', hauteurVh: 200, stations: [0.12], contenu: [0, 0.45], raccord: null, decalageCadre: 0.10, accent: '#FFFFFF', fond: '#08090D' },
   { id: 'code', numero: '01', lettre: '', nom: 'Code', libelle: 'CODE', hauteurVh: 360, stations: [0.16, 0.34, 0.52, 0.70, 0.80], contenu: [0.10, 0.88], raccord: null, decalageCadre: 0.12, accent: '#5865F2', fond: '#5865F2' },
-  { id: 'depthblitz', numero: '02', lettre: '', nom: 'Depth Blitz', libelle: 'DEPTH BLITZ', hauteurVh: 240, stations: [0.22, 0.47, 0.72], contenu: [0.145, 0.79], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
+  { id: 'depthblitz', numero: '02', lettre: '', nom: 'Depth Blitz', libelle: 'DEPTH BLITZ', hauteurVh: 320, stations: [0.165, 0.3525, 0.54], contenu: [0.10875, 0.5925], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
   { id: 'video', numero: '03', lettre: '', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', hauteurVh: 270, stations: [0.22, 0.46, 0.69], contenu: [0.145, 0.745], raccord: null, decalageCadre: 0.10, accent: '#7A0B12', fond: '#7A0B12' },
   { id: 'design', numero: '04', lettre: '', nom: 'Design & 3D', libelle: 'DESIGN & 3D', hauteurVh: 280, stations: [0.20, 0.45, 0.70], contenu: [0.13, 0.86], raccord: null, decalageCadre: 0.12, accent: '#8A1552', fond: '#8A1552' },
   { id: 'contact', numero: '05', lettre: '', nom: 'Contact', libelle: 'CONTACT', hauteurVh: 150, stations: [0.62], contenu: [0.25, 1.0], raccord: null, decalageCadre: 0, accent: '#FFFFFF', fond: '#08090D' },
@@ -623,6 +623,25 @@ export function creerMoteur(opts = {}) {
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
   const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _w = new THREE.Vector3(), _x = new THREE.Vector3();
   const _ndc = new THREE.Vector2();
+  // OMEGA (04/12) : « la ligne jaune guide ». Correction de cadrage (lacet, tangage) qui garde la pointe du Trait du
+  // monde actif dans la zone libre de l'image (hors du bloc de texte). Nulle quand la pointe y est déjà ; coupée
+  // pendant l'intro, les traversées, les plis, le masque de changement de monde, et si le chapitre pose
+  // ambiance.cadrageTrait = 0. Aucune allocation par image.
+  // Deux zones : les BORDS de l'image (impératif : la pointe n'en sort jamais, correction jusqu'à lacetMax /
+  // tangageMax) et la zone LIBRE hors du bloc de texte (préférence : au plus douxMax de plus, nulle aux stations pour
+  // ne pas défaire leur cadrage ; le texte laisse voir la ligne sous son voile).
+  const CADRAGE = {
+    x: 0.90, y: 0.85,                      // bords NDC de l'image
+    texteG: -0.30, texteD: 0.20,           // paysage : bord côté texte (texte à gauche → x ≥ −0,30 ; à droite → x ≤ 0,20)
+    basPortrait: -0.15,                    // portrait : feuille de texte sur les 40 % du bas
+    marge: 0.04,                           // NDC : absorbe la parallaxe (±0,04) sans aller-retour
+    lacetMax: 30 * DEG, tangageMax: 25 * DEG, douxMax: 6 * DEG,
+    lambda: 5, lambdaReduit: 12,
+    zMin: 0.6, zPlein: 2.0,                // m devant la caméra : en deçà la correction s'efface (pointe derrière)
+  };
+  let corrLacet = 0, corrTangage = 0;
+  const _tipW = new THREE.Vector3(), _fw = new THREE.Vector3(), _rt = new THREE.Vector3(), _upc = new THREE.Vector3();
+  const _upY = new THREE.Vector3(0, 1, 0);
 
   // pointeur et interactions (§6.8.3)
   const raycaster = new THREE.Raycaster();
@@ -1369,12 +1388,88 @@ export function creerMoteur(opts = {}) {
     if (vol && vol.trait) essayer('vol.update', () => vol.trait.update(temps, dt));
   }
 
+  // OMEGA (04/12) : correction de cadrage de la pointe (voir CADRAGE). Repère de lookAt sans la parallaxe ; la cible
+  // de correction est recalculée à chaque image depuis ce repère (aucune boucle), puis amortie (λ 5, 12 en réduit).
+  function ecartBorne(v, lo, hi) {
+    return v - clamp(v, Math.min(lo, hi), Math.max(lo, hi));
+  }
+  function cadrerPointe(e, a, aspect, fov, dt, kCoupe, snap) {
+    let k = etat.intro != null ? 0 : 1;
+    k *= clamp(num(+a.cadrageTrait, 1), 0, 1);
+    k *= 1 - clamp(kCoupe, 0, 1);
+    k *= 1 - smoothstep(0.3, 0.6, num(+etat.masque, 0));
+    let tx = 0, ty = 0;
+    const inst = e.instance;
+    if (k > 0 && inst && estFn(inst.pointeTrait)) {
+      let r = null;
+      try { r = inst.pointeTrait(_tipW); } catch (err) { r = null; }
+      if (r && versV3(r, _tipW) && finiV3(_tipW)) {
+        _tipW.add(e.origine).sub(camPos);
+        _fw.subVectors(camCible, camPos);
+        _rt.crossVectors(_fw, _upY);
+        const lf = _fw.length(), lr = _rt.length();
+        if (lf > 1e-6 && lr > 1e-4 * lf) {
+          _fw.divideScalar(lf);
+          _rt.divideScalar(lr);
+          _upc.crossVectors(_rt, _fw);
+          const xc = _tipW.dot(_rt), yc = _tipW.dot(_upc), zc = _tipW.dot(_fw);
+          k *= smoothstep(CADRAGE.zMin, CADRAGE.zPlein, zc);
+          if (k > 0) {
+            const tanV = Math.tan((fov * DEG) / 2), tanH = tanV * aspect;
+            const ax = Math.atan2(xc, zc), hz = Math.hypot(xc, zc);
+            // zone libre : le côté du texte suit le signe brut de decalageCadre (écrit par le chapitre à chaque
+            // image, même sous 1,2 de rapport) ; sa présence, |decalageCadre| / 0,10 (fondu entre les stations)
+            const dc = num(+a.decalageCadre, 0);
+            const wT = clamp(Math.abs(dc) / 0.10, 0, 1);
+            const X = CADRAGE.x, Y = CADRAGE.y;
+            let x0 = -X, x1 = X, y0 = -Y;
+            if (aspect < 1) y0 += (CADRAGE.basPortrait + Y) * wT;
+            else if (dc > 0) x0 += (CADRAGE.texteG + X) * wT;
+            else if (dc < 0) x1 += (CADRAGE.texteD - X) * wT;
+            // aux stations, la préférence s'efface (le cadrage composé du chapitre prime : fenêtre, objet) ; seuls
+            // les bords restent impératifs. Elle revient entre les stations, où la ligne mène le regard.
+            let wDoux = 1;
+            const st = defilement && defilement.stationsLocales ? defilement.stationsLocales[actif] : null;
+            if (st) for (let i = 0; i < st.length; i++) wDoux = Math.min(wDoux, smoothstep(0.015, 0.06, Math.abs(etat.p - st[i])));
+            const dMax = CADRAGE.douxMax * wDoux;
+            // le décalage de cadre (setViewOffset) déplace l'image de +2·decalage en NDC. Ordre réel : lacet autour de
+            // l'axe haut de la caméra, puis tangage autour de son axe droit déjà tourné. Après le lacet tx, la pointe
+            // est à la profondeur z′ = hz·cos(ax − tx) dans le plan du tangage (élévation el = atan2(yc, z′)) ; après
+            // le tangage ty, sa profondeur devient z′·cos(el − ty)/cos(el), ce qui resserre la borne horizontale
+            // (facteur c). Deux passes suffisent (couplage faible) ; justes aussi dans les coins.
+            const m = CADRAGE.marge, dd = 2 * decalage;
+            let c = 1;
+            for (let passe = 0; passe < 2; passe++) {
+              const thc = tanH * c;
+              const txDur = ecartBorne(ax, Math.atan((-X + m - dd) * thc), Math.atan((X - m - dd) * thc));
+              const txDoux = ecartBorne(ax, Math.atan((x0 + m - dd) * thc), Math.atan((x1 - m - dd) * thc));
+              tx = txDur + clamp(txDoux - txDur, -dMax, dMax);
+              const el = Math.atan2(yc, hz * Math.cos(ax - tx));
+              const tyDur = ecartBorne(el, Math.atan((-Y + m) * tanV), Math.atan((Y - m) * tanV));
+              const tyDoux = ecartBorne(el, Math.atan((y0 + m) * tanV), Math.atan((Y - m) * tanV));
+              ty = tyDur + clamp(tyDoux - tyDur, -dMax, dMax);
+              c = Math.cos(el - ty) / Math.max(0.05, Math.cos(el));
+            }
+          }
+        }
+      }
+    }
+    tx = clamp(k * tx, -CADRAGE.lacetMax, CADRAGE.lacetMax);
+    ty = clamp(k * ty, -CADRAGE.tangageMax, CADRAGE.tangageMax);
+    if (snap) { corrLacet = tx; corrTangage = ty; return; }
+    const l = reduit ? CADRAGE.lambdaReduit : CADRAGE.lambda;
+    corrLacet = damp(corrLacet, tx, l, dt);
+    corrTangage = damp(corrTangage, ty, l, dt);
+  }
+
   function appliquerCamera(e, dt) {
     const a = ambianceDe(e);
     // 1. monde ; 2. lissage léger (λ = 12)
     _w.copy(pose.position).add(e.origine);
     _x.copy(pose.cible).add(e.origine);
-    if (camSnap || _w.distanceToSquared(camPos) > 2500) {
+    const snapCam = camSnap || _w.distanceToSquared(camPos) > 2500;
+    let kDirect = 0;
+    if (snapCam) {
       camPos.copy(_w); camCible.copy(_x); camFov = pose.fov; camRoulis = pose.roulis;
       camPrec.copy(_w);
       camSnap = false;
@@ -1386,7 +1481,7 @@ export function creerMoteur(opts = {}) {
       // pli : au voisinage de l'ouverture, la caméra suit la pose sans retard (la pose dépend déjà de G,
       // lui-même lissé) : elle est bien DANS le plan de la feuille à l'image de la bascule (SPEC_V3 §9.1, 5).
       // Rattrapage progressif (s 0,22 → 0,38, puis 0,62 → 0,78) : aucun à-coup visible.
-      const kDirect = volActif && vol && vol.pli ? smoothstep(0.22, 0.38, vol.s) * (1 - smoothstep(0.62, 0.78, vol.s)) : 0;
+      kDirect = volActif && vol && vol.pli ? smoothstep(0.22, 0.38, vol.s) * (1 - smoothstep(0.62, 0.78, vol.s)) : 0;
       if (kDirect > 0) {
         camPos.lerp(_w, kDirect);
         camCible.lerp(_x, kDirect);
@@ -1419,26 +1514,31 @@ export function creerMoteur(opts = {}) {
       const s = eclairs.secousse;
       if (s && s.isVector3) { camera.position.add(s); gigue = s.x * 0.05; }
     }
-    camera.up.set(0, 1, 0);
-    camera.lookAt(camCible);
-    if (lacet) camera.rotateY(lacet);
-    if (tangage) camera.rotateX(tangage);
-    // 6. roulis
-    if (camRoulis + gigue) camera.rotateZ(camRoulis + gigue);
 
-    // 7. compensation du portrait
+    // 7. compensation du portrait ; 8. décalage de cadre (pousse le sujet vers la droite, libère le bloc de titre ;
+    //    annulé pendant une traversée : l'ouverture reste centrée, SPEC_V3 §3.4). Calculés avant l'orientation :
+    //    la correction de cadrage lit le champ et le décalage réels.
     const aspect = largeur / hauteur;
     camera.aspect = aspect;
     let fov = camFov;
     if (aspect < 1) fov = Math.min(60, 2 * Math.atan(Math.tan((fov * DEG) / 2) * Math.sqrt(1.6 / aspect)) / DEG);
     camera.fov = fov;
-
-    // 8. décalage de cadre : pousse le sujet vers la droite, libère le bloc de titre ;
-    //    annulé pendant une traversée (l'ouverture reste centrée, SPEC_V3 §3.4)
+    const wVol = volActif && vol ? num(vol.w, 0) : 0;
     let dCible = aspect >= 1.2 ? num(+a.decalageCadre, num(e.meta.decalageCadre, 0.10)) : 0;
-    dCible *= 1 - (volActif && vol ? vol.w : 0);
+    dCible *= 1 - wVol;
     decalage = snapDecalage ? dCible : damp(decalage, dCible, 6, dt);
     snapDecalage = false;
+
+    // 9. OMEGA (04/12) : la pointe de la ligne jaune reste dans la zone libre (lacet et tangage ajoutés à la parallaxe)
+    cadrerPointe(e, a, aspect, fov, dt, Math.max(wVol, kDirect), snapCam);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(camCible);
+    const lacetT = lacet - corrLacet, tangageT = tangage + corrTangage;
+    if (lacetT) camera.rotateY(lacetT);
+    if (tangageT) camera.rotateX(tangageT);
+    // 6. roulis
+    if (camRoulis + gigue) camera.rotateZ(camRoulis + gigue);
+
     if (Math.abs(decalage) > 1e-4) camera.setViewOffset(largeur, hauteur, -decalage * largeur, 0, largeur, hauteur);
     else if (camera.view && camera.view.enabled) camera.clearViewOffset();
     camera.updateProjectionMatrix();
@@ -2689,6 +2789,24 @@ export function creerMoteur(opts = {}) {
     qa = creerQualiteAdaptative({ palier: qualite, dprCible: dpr, dprMin: 0.7, appliquer: appliquerDegradation });
     if (debug && !panneau) panneau = creerPanneau();
     if (debug) { try { window.alphaMoteur = api; window.__ambiance = () => ambianceDe(etats[actif]); window.__ciel = ciel; } catch (e) { /* rien */ } }
+    // OMEGA (04/12) : mesure de la pointe à l'écran (debug seulement) : NDC après décalage de cadre, distance devant
+    // la caméra, correction en degrés
+    if (debug) {
+      try {
+        window.__pointe = () => {
+          const e = actif >= 0 ? etats[actif] : null;
+          if (!e || !e.instance || !estFn(e.instance.pointeTrait)) return null;
+          const v = new THREE.Vector3();
+          if (!e.instance.pointeTrait(v)) return null;
+          v.add(e.origine);
+          const z = -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
+          const n = v.clone().project(camera);
+          return { x: n.x, y: n.y, z, lacet: corrLacet / DEG, tangage: corrTangage / DEG, dc: num(+ambianceDe(e).decalageCadre, 0), aspect: largeur / hauteur };
+        };
+        window.__snapCam = () => { camSnap = true; snapDecalage = true; };
+        window.__cadrage = CADRAGE;
+      } catch (e) { /* rien */ }
+    }
     construit = true;
     modeCeder = 'fond';
     suivi.fin();

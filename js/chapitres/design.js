@@ -15,7 +15,7 @@
 // =====================================================================================
 
 import * as THREE from 'three';
-import { clamp, damp, smoothstep, easeOutCubic, ressort } from '../util/anim.js';
+import { clamp, damp, smoothstep, easeOutCubic, ressort, pchip } from '../util/anim.js';
 import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement, creerSelection } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
@@ -196,11 +196,17 @@ const PLANS = [
   { p: 1, position: [0, 3.45, -50.5], cible: [0, 3.45, -74.5], fov: 34 },
 ];
 // Portrait : texte dans une feuille basse de 40vh, sujets dans les 55 % du haut ; le reste comme en paysage
+// OMEGA (04/12) : k1 et k2 recomposés pour que la ligne jaune entre dans l'image étroite sans sacrifier le sujet :
+// k1 recule face à la planche (la pointe, au loin à droite, file derrière elle) ; k2 se place devant la tournette,
+// dans l'axe de la sortie (la pointe au loin en haut à gauche). Pointe tenue par RYTHME_PORTRAIT.
 const RETOUCHES_PORTRAIT = [
   { p: 0.20, position: [1.6, 4.9, 20.5], cible: [1.7, 0.6, 5.0] },
-  { p: 0.45, position: [-1.7, 5.5, 4.6], cible: [-9.2, 0.2, -8.5] },
-  { p: 0.70, position: [-1.2, 5.2, -25.2], cible: [6.4, -0.6, -33.0] },
+  { p: 0.325, position: [-3.0, 4.5, 14.0], cible: [-5.8, 2.2, -8.0] },   // en route : la planche à gauche, la pointe à droite
+  { p: 0.45, position: [-8.0, 4.5, 7.0], cible: [-8.33, 1.25, -9.0] },
+  { p: 0.70, position: [6.0, 2.5, -25.0], cible: [6.06, 0.7, -33.36] },
 ];
+// Portrait, après k0 : p → mètres le long du tracé (L = 104,04 ; A4 à 42,8 ; null : fin du tracé)
+const RYTHME_PORTRAIT = [[0.20, 42.8], [0.325, 56.0], [0.45, 64.0], [0.575, 80.0], [0.70, 97.5], [0.80, 100.6], [0.90, null]];
 const PLANS_PORTRAIT = PLANS.map((k) => {
   const r = RETOUCHES_PORTRAIT.find((x) => Math.abs(x.p - k.p) < 1e-6);
   return r ? { p: k.p, position: r.position, cible: r.cible, fov: k.fov } : k;
@@ -606,6 +612,9 @@ export async function creer(ctx) {
   if (estFn(trait.setEclat)) trait.setEclat(ECLAT_REPOS);
   groupe.add(trait.mesh);
   const uA2 = trait.uDe(I_A2), uA4 = trait.uDe(I_A4), uF1 = trait.uDe(I_F1);
+  // portrait : départ exactement sur A4 (raccord avec la montée de k0), fin du tracé pour null
+  const sPortrait = pchip(RYTHME_PORTRAIT.map((k) => k[0]),
+    RYTHME_PORTRAIT.map((k, i) => (i === 0 ? uA4 * trait.longueur : k[1] == null ? trait.longueur : k[1])));
   const uAncres = ANCRES.map((a) => trait.uDe(a.i));
 
   // ancres : cubes blancs (A2, A4, A5, A6) et cubes rose vif « sélectionnés » (F1, F2), sans instanceColor
@@ -1167,9 +1176,11 @@ export async function creer(ctx) {
       allumage = Math.min(1, allumage + dt / DUREE_ALLUMAGE);
       if (allumage >= 1) enAllumage = false;
     }
+    const portrait = !!(etat.camera && etat.camera.aspect < 1);
     const s = p < P_ARRIVEE_VOL ? 0
       : p <= STATIONS[0] ? uA2 + (uA4 - uA2) * smoothstep(P_ARRIVEE_VOL, STATIONS[0], p)
-        : uA4 + (1 - uA4) * smoothstep(STATIONS[0], 0.90, p);
+        : portrait ? uA4 + (clamp(sPortrait(p) / trait.longueur, uA4, 1) - uA4) * smoothstep(STATIONS[0], STATIONS[0] + 0.04, p)
+          : uA4 + (1 - uA4) * smoothstep(STATIONS[0], 0.90, p);
     const prog = Math.max(uA2 * easeOutCubic(allumage), s);
     trait.setProgression(prog);
     if (eclat > 0) {
