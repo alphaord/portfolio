@@ -77,6 +77,9 @@ export const meta = {
   hauteurVh: H_VH / 1.35,                 // 320 (combat compris)
   stations: STATIONS.map(pMoteur),        // [0.165, 0.3525, 0.54]
   contenu: CONTENU.map(pMoteur),          // [0.10875, 0.5925]
+  // OMEGA (06/12) : sujets de chaque station (noms de maillages) ; le moteur les garde hors du texte et dans l'écran.
+  // k0 : aucun (le sous-marin nage le long de la ligne : sa place change avec la progression)
+  sujetsStations: [null, ['db-telephones-corps'], ['db-video-corps']],
   raccord: null,
   decalageCadre: DECALAGE,
   accent: ACCENT,
@@ -1387,6 +1390,11 @@ export async function creer(ctx) {
   function pointeTrait(out) {
     return trait.pointe(out && out.isVector3 ? out : new THREE.Vector3());
   }
+  // pointe de la ligne une fois allumée, sous-marin posé, à la progression p (paysage) : le moteur cadre chaque
+  // station avant même le premier passage (zone libre) ; même formule que update() (uQueue = uSous(p) à l'arrêt)
+  function pointeTraitA(p, out) {
+    return trait.pointA(Math.min(1, Math.max(uT0, uSous(p, false))), out && out.isVector3 ? out : new THREE.Vector3());
+  }
   function impactEclair(out) {
     return (out && out.isVector3 ? out : new THREE.Vector3()).fromArray(IMPACT);
   }
@@ -1431,6 +1439,7 @@ export async function creer(ctx) {
     debutTrait,
     finTrait,
     pointeTrait,
+    pointeTraitA,
     impactEclair,
     portailEntree: { centre: [0, 3.45, 30], normale: [0, 0, -1], accent: ACCENT },
     portailSortie: { centre: [0, 3.45, Z_SORTIE], normale: [0, 0, -1], accent: accentSortie },

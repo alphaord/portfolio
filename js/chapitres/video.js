@@ -83,6 +83,12 @@ export const meta = {
   id: 'video', index: 3, numero: '03', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', lettre: '',
   hauteurVh: 270, stations: [0.22, 0.46, 0.69], contenu: [0.145, 0.745], raccord: null, decalageCadre: 0.10,
   accent: '#7A0B12', fond: '#7A0B12',     // OMEGA (sombre) : signature du monde = MONDES.video (masques, portail)
+  // OMEGA (06/12) : sujets de chaque station (noms de maillages) ; le moteur les garde hors du texte et dans l'écran
+  sujetsStations: [
+    ['video-carte-corps-0', 'video-carte-corps-1'],
+    ['video-frise-zone'],                  // la frise dépliée, fixe (le cadre visible part de l'échelle 1e-4)
+    ['video-moniteur-corps-1', 'video-moniteur-corps-2', 'video-moniteur-corps-3', 'video-abonner-corps'],
+  ],
 };
 
 // ================================================================ scène (coordonnées locales)
@@ -1452,6 +1458,14 @@ export async function creer(ctx) {
   gFrise.position.fromArray(G1.origine);
   gFrise.rotation.y = G1.ry;
   groupe.add(gFrise);
+  // zone du moteur (sujet de k1) : la frise dépliée, fixe et jamais dessinée (le cadre, lui, part de l'échelle 1e-4)
+  const zoneFrise = new THREE.Mesh(garder(new THREE.BoxGeometry(FRISE.l, FRISE.h, 0.06)), matCorps);
+  zoneFrise.name = 'video-frise-zone';
+  zoneFrise.position.set(0, FRISE.y, -0.03);
+  zoneFrise.visible = false;
+  zoneFrise.raycast = rien;
+  zoneFrise.userData.sansInstance = true;
+  gFrise.add(zoneFrise);
   const gCadre = new THREE.Group();          // F : pivot au milieu du bord gauche, échelle uniforme
   gCadre.name = 'video-frise-cadre';
   gCadre.position.fromArray(FRISE.pivot);
@@ -2091,6 +2105,11 @@ export async function creer(ctx) {
   function pointeTrait(out) {
     return trait.pointe(out && out.isVector3 ? out : new THREE.Vector3());
   }
+  // pointe de la ligne une fois allumée, à la progression p : le moteur cadre chaque station avant même le premier
+  // passage (zone libre) ; même formule que update(), allumage terminé
+  function pointeTraitA(p, out) {
+    return trait.pointA(Math.max(uAllumage, progressionDe(p) / L_TRAIT), out && out.isVector3 ? out : new THREE.Vector3());
+  }
   function impactEclair(out) {
     return (out && out.isVector3 ? out : new THREE.Vector3()).fromArray(IMPACT);
   }
@@ -2135,6 +2154,7 @@ export async function creer(ctx) {
     debutTrait,
     finTrait,
     pointeTrait,
+    pointeTraitA,
     impactEclair,
     portailEntree: { centre: [0, 3.45, 30], normale: [0, 0, -1], accent: accentVideo },
     portailSortie: { centre: [0, 3.45, Z_SORTIE], normale: [0, 0, -1], accent: accentSortie },

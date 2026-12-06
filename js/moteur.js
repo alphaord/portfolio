@@ -643,6 +643,30 @@ export function creerMoteur(opts = {}) {
   const _tipW = new THREE.Vector3(), _fw = new THREE.Vector3(), _rt = new THREE.Vector3(), _upc = new THREE.Vector3();
   const _upY = new THREE.Vector3(0, 1, 0);
 
+  // OMEGA (06/12) : « les projets doivent bien se voir », sur tous les écrans. La colonne de texte a une largeur fixe
+  // (38ch + gouttière, ≈ 500 px) alors que la scène, à champ vertical fixe, garde sa taille par rapport à la hauteur :
+  // sur un écran moins large (4:3, 16:10, et déjà un peu en 1280 × 720) le sujet d'une station passait sous le texte
+  // ou sortait de l'écran. Chaque chapitre nomme les maillages de ses sujets (meta.sujetsStations : une liste de noms
+  // par station, null = aucun). Pour la taille d'écran courante, le moteur calcule à chaque station l'élargissement du
+  // champ (s ≤ 1 : le sujet rapetisse autour du centre de l'image) et le décalage de cadre ajouté (dd) qui le font tenir
+  // entre le bord du texte et le bord opposé ; rien si c'est déjà le cas (grand écran inchangé). Valeurs interpolées le
+  // long du chapitre, neutres hors de meta.contenu (traversées et portails intacts), coupées pendant les vols et sous
+  // 1,2 de rapport (le portrait a ses propres plans). Calcul au changement de taille, puis toutes les 2,5 s.
+  const ZONE = {
+    margeTexte: 0.02, margeTextePx: 24,    // écart minimal au bloc de texte (fraction de largeur, px : le plus grand)
+    bord: 0.015, bordPx: 14,               // écart au bord de l'écran ; côté droit, au rail des chapitres
+    sMin: 0.62,                            // le sujet ne rapetisse jamais sous 62 %
+    ddMax: 0.25,
+    pointe: 1.64,                          // largeur NDC permise à la pointe de la ligne (±0,82 ; bord impératif ±0,86)
+    releve: 0.004,                         // la pointe d'une station est relevée à moins de 0,004 de progression
+    aspectMin: 1.2,
+    periode: 2.5,
+  };
+  let zoneS = 1, zoneCible = 1, zoneDd = 0;
+  const _zp = { position: new THREE.Vector3(), cible: new THREE.Vector3(), fov: 35, roulis: 0 };
+  const _zo = new THREE.Vector3(), _zf = new THREE.Vector3(), _zr = new THREE.Vector3(), _zv = new THREE.Vector3();
+  const _zm = new THREE.Matrix4(), _zi = new THREE.Matrix4(), _zt = new THREE.Vector3();
+
   // pointeur et interactions (§6.8.3)
   const raycaster = new THREE.Raycaster();
   const souris = { x: 0, y: 0, vx: 0, vy: 0, presse: false, rayon: raycaster.ray, survol: null, hit: null };
@@ -1462,6 +1486,223 @@ export function creerMoteur(opts = {}) {
     corrTangage = damp(corrTangage, ty, l, dt);
   }
 
+  // ---------------------------------------------------------------- zone libre des stations (OMEGA, 06/12 ; voir ZONE)
+  // Bords (px) du bloc de texte de la station k, descendants compris, et son côté ; null si absent ou masqué
+  function blocStation(e, k) {
+    const sec = document.querySelector('.chapitre[data-chapitre="' + e.id + '"]');
+    if (!sec) return null;
+    let b = sec.querySelector('.bloc[data-k="' + k + '"]');
+    if (!b) { const tous = sec.querySelectorAll('.bloc'); if (tous.length === 1) b = tous[0]; }
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    // bloc vide (display:none) : son côté compte toujours (sens du décalage), pas ses bords
+    if (!(r.width > 0)) return { g: NaN, d: NaN, droite: b.dataset.cote === 'droite', vide: true };
+    let g = r.left, d = r.right;
+    for (const c of b.querySelectorAll('*')) {
+      const q = c.getBoundingClientRect();
+      if (q.width > 0 && q.height > 0) { g = Math.min(g, q.left); d = Math.max(d, q.right); }
+    }
+    return { g, d, droite: b.dataset.cote === 'droite' };
+  }
+
+  // Nœuds [p, s, dd] du chapitre e pour l'écran courant : neutres aux bornes de meta.contenu et aux stations sans sujet
+  function calculerZone(e, cle) {
+    const W = largeur, H = hauteur, aspect = W / H;
+    const meta = e.meta || {};
+    const c = Array.isArray(meta.contenu) ? meta.contenu : [0, 1];
+    const pts = [[num(+c[0], 0), 1, 0]];
+    const parK = [];                       // [s, dd] par station calculée (null : sujet écrasé, sans valeur gardée)
+    let dbg = null;
+    const suj = meta.sujetsStations;
+    const st = defilement && defilement.stationsLocales ? defilement.stationsLocales[e.i] : null;
+    if (Array.isArray(suj) && Array.isArray(st) && e.plans && e.groupe && aspect >= ZONE.aspectMin) {
+      e.groupe.updateMatrixWorld(true);
+      const rail = document.getElementById('rail');
+      const rr = rail ? rail.getBoundingClientRect() : null;
+      const bord = Math.max(ZONE.bordPx, ZONE.bord * W), marge = Math.max(ZONE.margeTextePx, ZONE.margeTexte * W);
+      // côté droit : le rail des chapitres et, à sa gauche, le nom du monde actif (≈ 100 px, « Vidéo & chaîne »)
+      let droiteEcran = W - bord;
+      if (rr && rr.width > 0 && rr.left > W * 0.6) {
+        droiteEcran = Math.min(droiteEcran, rr.left - ZONE.bordPx);
+        const nom = rail.querySelector('li[data-i="' + e.i + '"] .rail-nom');
+        const rn = nom ? nom.getBoundingClientRect() : null;
+        if (rn && rn.width > 0 && rn.left > W * 0.6) droiteEcran = Math.min(droiteEcran, rn.left - ZONE.bordPx);
+      }
+      const dBase = Math.abs(num(+meta.decalageCadre, 0.10));
+      const ancien = e.zone && e.zone.cle === cle && Array.isArray(e.zone.parK) ? e.zone.parK : null;
+      const inst = e.instance;
+      for (let k = 0; k < st.length; k++) {
+        const noms = suj[k];
+        let s = 1, dd = 0;
+        if (Array.isArray(noms) && noms.length) {
+          const bloc = blocStation(e, k);
+          const droite = !!(bloc && bloc.droite);
+          const d0 = droite ? -dBase : dBase;
+          echantillonner(e.plans, st[k], _zp);
+          _zo.copy(_zp.position).add(e.origine);
+          _zf.copy(_zp.cible).add(e.origine).sub(_zo);
+          _zr.crossVectors(_zf, _upY);
+          const lf = _zf.length(), lr = _zr.length();
+          if (lf > 1e-6 && lr > 1e-4 * lf) {
+            _zf.divideScalar(lf);
+            _zr.divideScalar(lr);
+            const tanH = Math.tan((_zp.fov * DEG) / 2) * aspect;
+            let xa = Infinity, xb = -Infinity, ecrase = false;
+            for (const nom of noms) {
+              const o = e.groupe.getObjectByName(nom);
+              if (!o) continue;
+              o.traverse((m) => {
+                if (!m.isMesh || !m.geometry) return;
+                if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+                const bb = m.geometry.boundingBox;
+                if (!bb || !Number.isFinite(bb.min.x)) return;
+                // instances : la matrice est lue dans instanceMatrix (les lots d'instancierUniques n'ont pas getMatrixAt)
+                const im = m.instanceMatrix && m.instanceMatrix.array;
+                const n = im ? Math.min(num(+m.count, im.length / 16), im.length / 16, 256) : 1;
+                let vues = 0;
+                for (let i = 0; i < n; i++) {
+                  if (im) { _zi.fromArray(im, i * 16); _zm.multiplyMatrices(m.matrixWorld, _zi); }
+                  else _zm.copy(m.matrixWorld);
+                  // sujet encore écrasé (apparition à l'échelle 1e-4, instance cachée) : ses bords ne valent rien
+                  if (!(_zm.getMaxScaleOnAxis() > 0.01)) continue;
+                  vues++;
+                  for (let q = 0; q < 8; q++) {
+                    _zv.set(q & 1 ? bb.max.x : bb.min.x, q & 2 ? bb.max.y : bb.min.y, q & 4 ? bb.max.z : bb.min.z)
+                      .applyMatrix4(_zm).sub(_zo);
+                    const zc = _zv.dot(_zf);
+                    if (zc < 0.3) continue;
+                    const f = 0.5 + d0 + _zv.dot(_zr) / (zc * tanH) / 2;
+                    if (f < xa) xa = f;
+                    if (f > xb) xb = f;
+                  }
+                }
+                if (n > 0 && vues === 0) ecrase = true;
+              });
+            }
+            const gOk = !!bloc && bloc.g === bloc.g, dOk = !!bloc && bloc.d === bloc.d;
+            const z0 = (!droite && dOk ? bloc.d + marge : bord) / W;
+            const z1 = (droite && gOk ? Math.min(bloc.g - marge, droiteEcran) : droiteEcran) / W;
+            // pointe de la ligne à cette station : donnée par le chapitre (pointeTraitA, ligne allumée, connue avant
+            // tout passage), sinon relevée au passage (voir zoneA). Elle doit rester dans l'image : au-delà du bord
+            // impératif de cadrerPointe, la caméra tournerait et pousserait le sujet hors de la zone
+            let ft = NaN, pt = null;
+            if (inst && estFn(inst.pointeTraitA)) {
+              try { if (inst.pointeTraitA(st[k], _zt) && finiV3(_zt)) pt = _zt.add(e.origine); } catch (err) { pt = null; }
+            }
+            if (!pt && e.zonePointes && e.zonePointes[k]) pt = e.zonePointes[k];
+            if (pt) {
+              _zv.copy(pt).sub(_zo);
+              const zc = _zv.dot(_zf);
+              if (zc > CADRAGE.zPlein) ft = 0.5 + d0 + _zv.dot(_zr) / (zc * tanH) / 2;
+            }
+            if (ecrase) {
+              // sujet pas encore en place (frise repliée…) : la valeur précédente de la station, sinon neutre
+              const v = ancien && ancien[k];
+              if (v) { s = v[0]; dd = v[1]; }
+            } else if (xb > xa && z1 > z0) {
+              // fractions de largeur : NDC ±ZONE.pointe/2 → 0,5 ± ZONE.pointe/4 ; bord impératif de cadrerPointe
+              const cx = 0.5 + d0, t0 = 0.5 - ZONE.pointe / 4, t1 = 0.5 + ZONE.pointe / 4;
+              const h0 = 0.5 - (CADRAGE.x - CADRAGE.marge) / 2, h1 = 0.5 + (CADRAGE.x - CADRAGE.marge) / 2;
+              // le plus grand s (≤ 1) pour lequel un décalage place le sujet dans la zone, avec le plus petit décalage.
+              // Pointe hors du bord impératif : cadrerPointe tournera la caméra, l'image glissera d'environ sh ; on
+              // le laisse faire si le sujet reste dans la zone (cadrage d'origine gardé là où il tenait déjà),
+              // sinon la pointe est ramenée dans l'image par le décalage lui-même
+              let trouve = false;
+              for (let si = 1; si >= ZONE.sMin - 1e-9; si -= 0.01) {
+                const a1 = cx + (xa - cx) * si, b1 = cx + (xb - cx) * si;
+                const lo = z0 - a1, hi = z1 - b1;
+                if (lo > hi) continue;
+                let d = clamp(0, lo, hi);
+                if (ft === ft) {
+                  const f1 = cx + (ft - cx) * si;
+                  const sh = clamp(f1 + d, h0, h1) - (f1 + d);
+                  if (sh !== 0 && !(a1 + d + sh >= z0 - 1e-6 && b1 + d + sh <= z1 + 1e-6)) {
+                    const lo2 = Math.max(lo, t0 - f1), hi2 = Math.min(hi, t1 - f1);
+                    if (lo2 > hi2) continue;
+                    d = clamp(0, lo2, hi2);
+                  }
+                }
+                s = si; dd = d; trouve = true; break;
+              }
+              if (!trouve) {
+                // trop large même à sMin : la pointe d'abord, puis le côté du texte ; le sujet déborde côté écran
+                s = ZONE.sMin;
+                const a1 = cx + (xa - cx) * s, b1 = cx + (xb - cx) * s;
+                let lo = droite ? -Infinity : z0 - a1, hi = droite ? z1 - b1 : Infinity;
+                if (ft === ft) {
+                  const f1 = cx + (ft - cx) * s, loT = t0 - f1, hiT = t1 - f1;
+                  if (Math.max(lo, loT) <= Math.min(hi, hiT)) { lo = Math.max(lo, loT); hi = Math.min(hi, hiT); }
+                  else { lo = loT; hi = hiT; }
+                }
+                dd = clamp(0, lo, hi);
+              }
+              dd = clamp(dd, -ZONE.ddMax, ZONE.ddMax);
+            }
+            parK[k] = ecrase ? (ancien && ancien[k]) || null : [s, dd];
+            if (debug) (dbg || (dbg = []))[k] = [xa, xb, ft, z0, z1, _zp.fov, d0, ecrase ? 1 : 0].map((v) => +(+v).toFixed(3));
+          }
+        }
+        if (st[k] > pts[pts.length - 1][0]) pts.push([st[k], s, dd]);
+      }
+    }
+    const fin = num(+c[1], 1);
+    if (fin > pts[pts.length - 1][0]) pts.push([fin, 1, 0]);
+    const n = e.zone && e.zone.cle === cle ? e.zone.n + 1 : 0;
+    e.zone = { cle, pts, t: 0, n, dbg, parK };
+  }
+
+  // Écrit zoneCible (s) et zoneDd pour le chapitre e à la progression p
+  function zoneA(e, p, dt) {
+    const cle = e.i + ':' + largeur + 'x' + hauteur;
+    // chapitre sans pointeTraitA : pointe de la ligne relevée au passage d'une station à sujet (sa place ne dépend
+    // que de la progression), hors masque et immobile (pas pendant l'allumage) ; une fois, puis seulement si elle
+    // a bougé de plus de 5 cm ; le calcul est alors refait (au plus 4 fois par s)
+    let pointeNeuve = false;
+    const st = defilement && defilement.stationsLocales ? defilement.stationsLocales[e.i] : null;
+    const suj = e.meta && e.meta.sujetsStations;
+    const inst = e.instance;
+    if (Array.isArray(st) && Array.isArray(suj) && inst && !estFn(inst.pointeTraitA) && estFn(inst.pointeTrait) &&
+      num(+etat.masque, 0) <= 0.05) {
+      for (let k = 0; k < st.length; k++) {
+        if (!suj[k] || Math.abs(p - st[k]) > ZONE.releve) continue;
+        let ok = false;
+        try { ok = !!inst.pointeTrait(_zt) && finiV3(_zt); } catch (err) { ok = false; }
+        if (!ok) break;
+        _zt.add(e.origine);
+        const prec = e.zonePointePrec || (e.zonePointePrec = new THREE.Vector3(Infinity, 0, 0));
+        const immobile = prec.distanceToSquared(_zt) < 1e-4;          // < 1 cm depuis l'image précédente
+        prec.copy(_zt);
+        if (!immobile) break;
+        if (!e.zonePointes) e.zonePointes = [];
+        const pr = e.zonePointes[k];
+        if (!pr) { e.zonePointes[k] = _zt.clone(); pointeNeuve = true; }
+        else if (pr.distanceToSquared(_zt) > 0.0025) { pr.copy(_zt); pointeNeuve = true; }
+        break;
+      }
+    }
+    if (pointeNeuve && e.zone) e.zone.pointe = true;
+    const refaire = !e.zone || e.zone.cle !== cle || (e.zone.pointe && e.zone.t > 0.25) ||
+      (e.zone.t += dt) > (e.zone.n < 2 ? 0.6 : ZONE.periode);
+    if (refaire) {
+      // jamais d'exception dans l'image : en cas d'échec, nœuds neutres (cadrage d'origine), signalé une fois
+      try { calculerZone(e, cle); } catch (err) {
+        if (!e.zoneErreur) { e.zoneErreur = true; console.warn('[moteur] zone libre : calcul impossible, cadrage d’origine.', err); }
+        e.zone = { cle, pts: [], t: 0, n: e.zone && e.zone.cle === cle ? e.zone.n + 1 : 0 };
+      }
+    }
+    const P = e.zone.pts;
+    zoneCible = 1; zoneDd = 0;
+    if (P.length < 2 || p <= P[0][0] || p >= P[P.length - 1][0]) return;
+    for (let i = 0; i < P.length - 1; i++) {
+      if (p <= P[i + 1][0]) {
+        const t = smoothstep(P[i][0], P[i + 1][0], p);
+        zoneCible = P[i][1] + (P[i + 1][1] - P[i][1]) * t;
+        zoneDd = P[i][2] + (P[i + 1][2] - P[i][2]) * t;
+        return;
+      }
+    }
+  }
+
   function appliquerCamera(e, dt) {
     const a = ambianceDe(e);
     // 1. monde ; 2. lissage léger (λ = 12)
@@ -1522,9 +1763,17 @@ export function creerMoteur(opts = {}) {
     camera.aspect = aspect;
     let fov = camFov;
     if (aspect < 1) fov = Math.min(60, 2 * Math.atan(Math.tan((fov * DEG) / 2) * Math.sqrt(1.6 / aspect)) / DEG);
-    camera.fov = fov;
     const wVol = volActif && vol ? num(vol.w, 0) : 0;
-    let dCible = aspect >= 1.2 ? num(+a.decalageCadre, num(e.meta.decalageCadre, 0.10)) : 0;
+    // 8 bis. OMEGA (06/12) : zone libre des stations (voir ZONE) : champ élargi et décalage ajouté, au même lissage
+    zoneCible = 1; zoneDd = 0;
+    if (aspect >= ZONE.aspectMin && etat.intro == null) {
+      zoneA(e, etat.p, dt);
+      zoneCible = 1 - (1 - zoneCible) * (1 - wVol);      // zoneDd : coupé avec dCible ci-dessous
+    }
+    zoneS = snapDecalage ? zoneCible : damp(zoneS, zoneCible, 6, dt);
+    if (zoneS < 0.999) fov = 2 * Math.atan(Math.tan((fov * DEG) / 2) / zoneS) / DEG;
+    camera.fov = fov;
+    let dCible = aspect >= 1.2 ? num(+a.decalageCadre, num(e.meta.decalageCadre, 0.10)) + zoneDd : 0;
     dCible *= 1 - wVol;
     decalage = snapDecalage ? dCible : damp(decalage, dCible, 6, dt);
     snapDecalage = false;
@@ -2805,6 +3054,7 @@ export function creerMoteur(opts = {}) {
         };
         window.__snapCam = () => { camSnap = true; snapDecalage = true; };
         window.__cadrage = CADRAGE;
+        window.__zone = () => { const e = etats[actif]; return { cle: e && e.zone ? e.zone.cle : null, pts: e && e.zone ? e.zone.pts.map((x) => x.map((v) => +v.toFixed(4))) : null, s: +zoneS.toFixed(4), cible: +zoneCible.toFixed(4), dd: +zoneDd.toFixed(4), decalage: +decalage.toFixed(4), fov: +camera.fov.toFixed(2), dbg: e && e.zone ? e.zone.dbg : null, pointes: e && e.zonePointes ? e.zonePointes.map((v) => (v ? v.toArray().map((x) => +x.toFixed(2)) : null)) : null }; };
       } catch (e) { /* rien */ }
     }
     construit = true;

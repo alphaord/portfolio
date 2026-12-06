@@ -25,6 +25,10 @@ export const meta = {
   id: 'design', index: 4, numero: '04', nom: 'Design & 3D', libelle: 'DESIGN & 3D', lettre: '',
   hauteurVh: 280, stations: [0.20, 0.45, 0.70], contenu: [0.13, 0.86], raccord: null, decalageCadre: 0.12,
   accent: '#8A1552', fond: '#8A1552',
+  // OMEGA (06/12) : sujets de chaque station (noms de maillages) ; le moteur les garde hors du texte et dans l'écran.
+  // k0 : aucun (titre du monde ; la planche y est la station suivante, vue de loin)
+  // k2 : une boîte fixe de la tournette (design-tournette-zone), pas le vase ni le plateau qui tournent
+  sujetsStations: [null, ['design-planche-carton'], ['design-tournette-zone']],
 };
 
 // ================================================================ constantes générales
@@ -615,6 +619,13 @@ export async function creer(ctx) {
   // portrait : départ exactement sur A4 (raccord avec la montée de k0), fin du tracé pour null
   const sPortrait = pchip(RYTHME_PORTRAIT.map((k) => k[0]),
     RYTHME_PORTRAIT.map((k, i) => (i === 0 ? uA4 * trait.longueur : k[1] == null ? trait.longueur : k[1])));
+  // progression de la ligne pilotée par p (hors allumage) : jusqu'à A2, puis l'arche jusqu'à k0, puis le défilement
+  function uLigne(p, portrait) {
+    return p < P_ARRIVEE_VOL ? 0
+      : p <= STATIONS[0] ? uA2 + (uA4 - uA2) * smoothstep(P_ARRIVEE_VOL, STATIONS[0], p)
+        : portrait ? uA4 + (clamp(sPortrait(p) / trait.longueur, uA4, 1) - uA4) * smoothstep(STATIONS[0], STATIONS[0] + 0.04, p)
+          : uA4 + (1 - uA4) * smoothstep(STATIONS[0], 0.90, p);
+  }
   const uAncres = ANCRES.map((a) => trait.uDe(a.i));
 
   // ancres : cubes blancs (A2, A4, A5, A6) et cubes rose vif « sélectionnés » (F1, F2), sans instanceColor
@@ -965,6 +976,16 @@ export async function creer(ctx) {
   proxyTour.name = 'design-tournette-mandataire';
   proxyTour.position.y = TOUR.proxy.y;
   gT.add(proxyTour);
+  // zone du moteur (sujet de k2) : boîte fixe de la tournette, tournée face à la caméra de k2 comme son libellé (vue
+  // par la diagonale, la boîte d'un cylindre paraît 40 % plus large) ; jamais dessinée ni visée
+  const zoneTour = new THREE.Mesh(garder(new THREE.BoxGeometry(2 * TOUR.proxy.rayon, TOUR.proxy.hauteur, 2 * TOUR.proxy.rayon)), matInvisible);
+  zoneTour.name = 'design-tournette-zone';
+  zoneTour.position.y = TOUR.proxy.y;
+  zoneTour.rotation.y = LIBELLE_TOUR.ry;
+  zoneTour.visible = false;
+  zoneTour.raycast = rien;
+  zoneTour.userData.sansInstance = true;
+  gT.add(zoneTour);
   ombres.ajouter(OMBRE_TOUR);
 
   // annotation fixe : cote du diamètre du plateau, tics à 45°, libellé « FIL DE FER · SOLIDE »
@@ -1177,11 +1198,7 @@ export async function creer(ctx) {
       if (allumage >= 1) enAllumage = false;
     }
     const portrait = !!(etat.camera && etat.camera.aspect < 1);
-    const s = p < P_ARRIVEE_VOL ? 0
-      : p <= STATIONS[0] ? uA2 + (uA4 - uA2) * smoothstep(P_ARRIVEE_VOL, STATIONS[0], p)
-        : portrait ? uA4 + (clamp(sPortrait(p) / trait.longueur, uA4, 1) - uA4) * smoothstep(STATIONS[0], STATIONS[0] + 0.04, p)
-          : uA4 + (1 - uA4) * smoothstep(STATIONS[0], 0.90, p);
-    const prog = Math.max(uA2 * easeOutCubic(allumage), s);
+    const prog = Math.max(uA2 * easeOutCubic(allumage), uLigne(p, portrait));
     trait.setProgression(prog);
     if (eclat > 0) {
       eclat = Math.max(0, eclat - dt / DUREE_ECLAT);
@@ -1332,6 +1349,11 @@ export async function creer(ctx) {
   function pointeTrait(out) {
     return trait.pointe(out && out.isVector3 ? out : new THREE.Vector3());
   }
+  // pointe de la ligne une fois allumée, à la progression p (paysage) : le moteur cadre chaque station avant même le
+  // premier passage (zone libre) ; même formule que update(), allumage terminé
+  function pointeTraitA(p, out) {
+    return trait.pointA(Math.max(uA2, uLigne(p, false)), out && out.isVector3 ? out : new THREE.Vector3());
+  }
   function impactEclair(out) {
     return (out && out.isVector3 ? out : new THREE.Vector3()).fromArray(IMPACT);
   }
@@ -1378,6 +1400,7 @@ export async function creer(ctx) {
     debutTrait,
     finTrait,
     pointeTrait,
+    pointeTraitA,
     impactEclair,
     portailEntree: { centre: [0, 3.45, 30], normale: [0, 0, -1], accent: ACCENT },
     portailSortie: { centre: [0, 3.45, Z_SORTIE], normale: [0, 0, -1], accent: accentSortie },
