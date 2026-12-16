@@ -200,7 +200,7 @@ function init() {
   R.entree = document.getElementById('entree');
 
   // Pas d'écran d'entrée (banc d'essai, page déjà basculée vers la version simple) : rien à animer
-  if (!R.entree || R.entree.hidden || racine.hasAttribute('data-bascule')) {
+  if (!R.entree || R.entree.hidden || racine.hasAttribute('data-bascule') || racine.hasAttribute('data-robot')) {
     S.etat = 'absent';
     if (!racine.hasAttribute('data-bascule') && racine.getAttribute('data-phase') === 'entree') racine.setAttribute('data-phase', 'site');
     notifierChoix({ son: false, mode: 'silence', auto: true });

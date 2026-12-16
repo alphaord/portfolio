@@ -14,8 +14,8 @@ window.PORTFOLIO = {
   // Bio courte (2 à 3 phrases courtes, 200 caractères environ). Utilisée par la version simple.
   bio: "Des vidéos YouTube, puis des formats courts sur TikTok. Aujourd’hui, je développe seul Depth Blitz, mon jeu mobile, sous le nom de studio Ordness. J’aime aller au bout des projets.", // BROUILLON (raccourci : le site doit rester concis)
 
-  email: "",                     // À REMPLIR avant la mise en ligne, ex. "contact@ton-domaine.fr"
-  cv: "",                        // À REMPLIR, ex. "assets/cv-paul-pouyadoux.pdf" (mets le PDF dans assets/)
+  email: "paulpvp482@gmail.com",  // adresse affichée sur le site
+  cv: "assets/cv-paul-pouyadoux.pdf",  // version web du CV : sans le numéro de téléphone (source : ../cv/cv-paul-pouyadoux-web.html)
 
   liens: {
     youtube: "https://www.youtube.com/channel/UCSR7ATpl-HCDD1gXQioGF3Q",   // ta chaîne (adresse par identifiant : ne change jamais)

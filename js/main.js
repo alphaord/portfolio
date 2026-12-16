@@ -314,6 +314,7 @@ function indexDepart(c, IDS) {
 
 async function principal() {
   if (html.hasAttribute('data-bascule')) return;              // l'amorce d'index.html redirige déjà
+  if (html.hasAttribute('data-robot')) return;                // moteur de recherche : la page reste en texte, sans 3D
   const gpu = sonderGPU();
   const raison = apercu ? (gpu.webgl2 ? null : 'pas de WebGL2') : raisonSimple(params, gpu);
   if (raison) { versSimple(raison); return; }

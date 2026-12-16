@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# Projet scolaire : ne pas le faire passer pour le vrai site des Halles
+Disallow: /projets/halles-beziers/
+
+Sitemap: https://portfolio.depthblitz.fr/sitemap.xml

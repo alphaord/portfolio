@@ -3,18 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Paul Pouyadoux — Portfolio</title>
-  <meta name="description" content="Portfolio de Paul Pouyadoux, étudiant en BUT MMI : développement web et jeu vidéo, vidéo, design et 3D.">
+  <title>Paul Pouyadoux – Portfolio BUT MMI, développeur web et Unity</title>
+  <meta name="description" content="Portfolio de Paul Pouyadoux, étudiant en BUT MMI à la recherche d’un stage en développement : sites web, jeux vidéo sous Unity, vidéo, design et 3D.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Paul Pouyadoux — Portfolio">
-  <meta property="og:description" content="Portfolio de Paul Pouyadoux, étudiant en BUT MMI : développement web et jeu vidéo, vidéo, design et 3D.">
-  <!-- Aperçu de partage : l’ancienne bannière (assets/alpha-banniere.jpg) portait l’alias ; une image claire reste à
-       produire. À la mise en ligne : og:image en URL absolue, og:url, et twitter:card « summary_large_image ». -->
+  <meta property="og:title" content="Paul Pouyadoux – Portfolio BUT MMI, développeur web et Unity">
+  <meta property="og:description" content="Portfolio de Paul Pouyadoux, étudiant en BUT MMI à la recherche d’un stage en développement : sites web, jeux vidéo sous Unity, vidéo, design et 3D.">
+  <link rel="canonical" href="https://portfolio.depthblitz.fr/">
+  <meta property="og:url" content="https://portfolio.depthblitz.fr/">
+  <meta property="og:site_name" content="Paul Pouyadoux">
+  <!-- Aperçu de partage (LinkedIn, Discord…) : 1200 × 630, sans l’alias -->
+  <meta property="og:image" content="https://portfolio.depthblitz.fr/assets/partage.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Paul Pouyadoux, portfolio d’un étudiant en BUT MMI">
   <meta property="og:locale" content="fr_FR">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#08090D">
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23121418'/%3E%3Cpath fill='%23FFFFFF' fill-rule='evenodd' d='M34 24H55C67 24 74 31 74 43C74 55 67 62 55 62H46V78H34ZM46 34V52H54C60 52 63 48.5 63 43C63 37.5 60 34 54 34Z'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+   "@context": "https://schema.org",
+   "@graph": [
+    {
+     "@type": "WebSite",
+     "@id": "https://portfolio.depthblitz.fr/#site",
+     "url": "https://portfolio.depthblitz.fr/",
+     "name": "Paul Pouyadoux",
+     "alternateName": "Portfolio de Paul Pouyadoux",
+     "inLanguage": "fr",
+     "publisher": {
+      "@id": "https://portfolio.depthblitz.fr/#paul"
+     }
+    },
+    {
+     "@type": "ProfilePage",
+     "@id": "https://portfolio.depthblitz.fr/#page",
+     "url": "https://portfolio.depthblitz.fr/",
+     "name": "Paul Pouyadoux – Portfolio BUT MMI, développeur web et Unity",
+     "description": "Portfolio de Paul Pouyadoux, étudiant en BUT MMI à la recherche d’un stage en développement : sites web, jeux vidéo sous Unity, vidéo, design et 3D.",
+     "inLanguage": "fr",
+     "isPartOf": {
+      "@id": "https://portfolio.depthblitz.fr/#site"
+     },
+     "mainEntity": {
+      "@id": "https://portfolio.depthblitz.fr/#paul"
+     }
+    },
+    {
+     "@type": "Person",
+     "@id": "https://portfolio.depthblitz.fr/#paul",
+     "name": "Paul Pouyadoux",
+     "url": "https://portfolio.depthblitz.fr/",
+     "jobTitle": "Étudiant en BUT MMI, développeur web et jeu vidéo",
+     "description": "Je développe des sites et des jeux web en JavaScript, et je conçois seul Depth Blitz, un jeu mobile sous Unity.",
+     "knowsAbout": [
+      "Développement web",
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "Unity",
+      "C#",
+      "Jeu vidéo",
+      "Blender",
+      "Design graphique",
+      "Montage vidéo"
+     ],
+     "sameAs": [
+      "https://www.youtube.com/channel/UCSR7ATpl-HCDD1gXQioGF3Q",
+      "https://www.tiktok.com/@alpha_ytb"
+     ]
+    },
+    {
+     "@type": "VideoGame",
+     "name": "Depth Blitz",
+     "url": "https://depthblitz.fr/",
+     "gamePlatform": [
+      "Android",
+      "iOS"
+     ],
+     "author": {
+      "@id": "https://portfolio.depthblitz.fr/#paul"
+     }
+    }
+   ]
+  }
+  </script>
   <style>html,body{background:#08090D;color:#FFFFFF}</style>
 
   <script>
@@ -27,6 +101,13 @@
       function lire(k) { try { return s ? s.getItem(k) : null; } catch (e) { return null; } }
       function ecrire(k, v) { try { if (s) { if (v === null) s.removeItem(k); else s.setItem(k, v); } } catch (e) {} }
       function param(n) { return new RegExp('[?&]' + n + '(=|&|$)').test(q); }
+      /* Moteurs de recherche : ils n'ont pas de carte graphique et finissaient tous sur simple.html. Ils restent ici, sans la 3D
+         (main.js et entree.js s'arrêtent) : tous les textes sont déjà dans cette page. [^u] : les téléphones CUBOT ne sont pas des robots. */
+      if (/[^u]bot|crawl|spider|slurp|inspectiontool|lighthouse|facebookexternalhit|preview/i.test(navigator.userAgent || '') || param('robot')) {
+        d.setAttribute('data-robot', '');
+        d.setAttribute('data-phase', 'site');
+        return;
+      }
       var immersif = param('immersif'), raison = '';
       if (immersif) ecrire('pp3.simple', null);
       if (param('simple')) raison = 'parametre';
@@ -76,7 +157,8 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/entree.css">
   <link rel="stylesheet" href="css/interface.css">
-  <script src="contenu.js?v=20261204"></script>
+  <style>html[data-robot] #entree{display:none}</style>
+  <script src="contenu.js?v=20261216"></script>
   <script type="importmap">{ "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -169,7 +251,7 @@
   <p id="compteur-mobile" aria-hidden="true"><span class="compteur-num">00</span><span class="compteur-total"> / 05</span></p>
 
   <div id="actions-haut">
-    <a id="lien-cv" class="action-haut" download>CV <span aria-hidden="true">↓</span></a>
+    <a id="lien-cv" class="action-haut" href="assets/cv-paul-pouyadoux.pdf" download>CV <span aria-hidden="true">↓</span></a>
     <a id="lien-ecrire" class="action-haut" href="#contact" data-aller="contact">Écrire <span aria-hidden="true">↗</span></a>
     <button id="bouton-son" type="button" aria-pressed="false" aria-label="Son coupé : activer le son">
       <span class="son-texte" aria-hidden="true">Son</span>
@@ -246,6 +328,7 @@
       <h3 class="titre-projet">Site officiel de Depth Blitz</h3>
       <p class="texte">Site du jeu, en français et en anglais&nbsp;: présentation du jeu, des 3 biomes et des 7 sous-marins, liens vers les stores et pages légales. Fond animé en WebGL qui s’assombrit au fil du défilement. Responsive, sans framework.</p>
       <ul class="tags" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>WebGL</li></ul>
+      <p class="actions"><a class="bouton bouton--secondaire lien-projet" href="https://depthblitz.fr" target="_blank" rel="noopener" aria-label="Voir le projet Site officiel de Depth Blitz (nouvel onglet)">Voir le projet <span aria-hidden="true">↗</span></a></p>
     </div>
     <div class="bloc sous-etape" data-k="4" data-cote="gauche">
       <h3 class="titre-projet">Outils</h3>
@@ -345,8 +428,8 @@
       <h2 class="titre" id="titre-contact"><span class="mot"><span>Contact</span></span></h2>
       <p class="texte">Je recherche un stage de 2ᵉ année de BUT MMI, en développement en priorité, ouvert à la vidéo, au design et à la 3D.</p>
       <p class="actions">
-        <span class="bouton bouton--bientot cta-ecrire" aria-disabled="true">M’écrire <span class="bouton-etat">Bientôt</span></span>
-        <span class="bouton bouton--secondaire bouton--bientot cta-cv" aria-disabled="true">Télécharger le CV <span class="bouton-etat">Bientôt</span></span>
+        <a class="bouton cta-ecrire" href="mailto:paulpvp482@gmail.com">M’écrire</a>
+        <a class="bouton bouton--secondaire cta-cv" href="assets/cv-paul-pouyadoux.pdf" download>Télécharger le CV <span aria-hidden="true">↓</span></a>
         <button type="button" class="bouton bouton--secondaire" data-aller="hub">Revenir à l’accueil <span aria-hidden="true">↑</span></button>
       </p>
       <ul class="liens-sociaux" aria-label="Réseaux et liens">
