@@ -24,6 +24,8 @@ import { clamp, lerp, damp, smoothstep, easeOutCubic, ressort, pchip } from '../
 import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
+import { creerMatFrappe, creerFrappe, creerGlyphes } from '../util/code-anime.js';
+import { avatarDuMonde } from '../util/avatar.js?v=1812d';
 
 // ================================================================ constantes générales
 
@@ -128,10 +130,12 @@ const ENTETES = {
   cs: { fond: '#6A3DF0', texte: '#FFFFFF', nom: 'C#' },
   js: { fond: '#F7DF1E', texte: ENCRE, nom: 'JS' },
   html: { fond: '#FF5A1F', texte: '#FFFFFF', nom: 'HTML' },
+  sh: { fond: '#3F4147', texte: '#FFFFFF', nom: 'GIT' },
 };
 // Coloration syntaxique (§4.4) — OMEGA (sombre) : palette lisible sur dalle #1E1F22
 const SYNTAXE = {
   motCle: BLEU_VIF, type: '#C792EA', chaine: '#FFB86C', nombre: '#F78C6C', commentaire: '#8D94A3', texte: DISCORD.texte,
+  invite: JAUNE, reussite: '#3DDC84',
 };
 const COULEUR_NUMEROS = '#6D7380';
 
@@ -162,6 +166,76 @@ document.querySelectorAll('[data-filtre]').forEach((bouton) => {
 <style>.carte:hover { transform: translateY(-4px); }</style>`,
 ];
 
+// OMEGA (17/12, demande de Paul : plus d'animation de code) -------------------------------------------------
+// Terminal : les vraies commandes de mise en ligne d'un site (git). Il est posé au-dessus de la piste à l'arrivée,
+// puis déplacé derrière la pyramide des outils (un seul objet pour deux endroits).
+const TERMINAL = {
+  fichier: 'terminal', langage: 'sh', largeur: 4.0, hauteur: 2.35, entete: 0.3,
+  lieux: [
+    { centre: [1.3, 6.35, 3.5], rotation: [0.06, -0.06] },
+    { centre: [3.15, 2.72, -68.6], rotation: [0.03, -0.3] },
+  ],
+  lignes: ['$ git add .', '$ git commit -m "Accueil en 3D"', '[main] Accueil en 3D', '$ git push origin main', 'main -> main', '✓ Site en ligne'],
+  sorties: [2, 4, 5],
+};
+// VRAIS extraits des projets, dans l'ordre des fenêtres : le code s'écrit, puis un balayage révèle le résultat.
+const CODES_PROJETS = [
+  // projets/halles-beziers/assets/js/commercants.js
+  `const filterBtns = document.querySelectorAll(".filter-btn");
+const merchants = document.querySelectorAll(".merchant");
+
+filterBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    filterBtns.forEach(b => b.classList.remove("is-active"));
+    btn.classList.add("is-active");
+
+    const filter = btn.dataset.filter;
+
+    merchants.forEach((m) => {
+      const cat = m.dataset.category;
+      const show = (filter === "all" || cat === filter);
+      m.style.display = show ? "" : "none";
+    });
+  });
+});`,
+  // projets/bersgrok/src/js/map_recto.js
+  `var portal = this.physics.add.sprite(point.x, point.y, portal_texture);
+portal.id = portal_properties.id;
+portal.target = portal_properties.target;
+
+if (typeof (portal_properties.key) != 'undefined') {
+  portal.locked = true;
+  portal.requiredKey = portal_properties.key;
+}
+else portal.locked = false;
+
+this.grp_portal.add(portal);
+portal.body.allowGravity = false;
+portal.setDepth(47);
+
+// activation du portail
+this.physics.add.overlap(this.player, portal, this.portalActivation);`,
+  // depthblitz.fr : assets/js/accueil.js
+  `// le fond s'assombrit en descendant
+const fondHaut = [0, 140, 230], fondBas = [4, 18, 46];
+
+function profondeur() {
+  prochain = 0;
+  const page = document.documentElement.scrollHeight - innerHeight;
+  const p = Math.min(1, Math.max(0, scrollY / Math.max(1, page)));
+  document.body.style.setProperty('--fond', hex(mix(fondHaut, fondBas, p)));
+}
+
+addEventListener('scroll', () => {
+  if (!prochain) prochain = requestAnimationFrame(profondeur);
+}, { passive: true });
+profondeur();`,
+];
+const BALAYAGE = { frappe: 0.17, depart: 0.085, oubli: 0.24, duree: 1.15, vitesse: 330 };   // distances en p ; s ; signes/s
+const GLYPHES = { haute: 130, basse: 46, hauteur: [0.2, 12.5] };
+// Pyramide des outils : invisible de loin, les cubes arrivent dispersés et s'assemblent pendant l'approche
+const ASSEMBLAGE = { debut: 0.70, fin: 0.775, decalage: 0.0035 };
+
 // Fenêtres de projet (§4.5) : chrome, barre, cote et objet « en plus »
 const FENETRES = [
   { k: 1, centre: [-9.5, 3.2, -7], largeur: 5.6, hauteur: 3.5, ry: 0.52, chrome: 'navigateur',
@@ -185,16 +259,20 @@ const MINI_PORTAIL = { largeur: 0.3, hauteur: 0.42, barre: 0.035, position: [9.0
 const ICOSAEDRE = { rayon: 0.5, vitesse: 0.25 };
 
 // Pyramide des outils (§4.6) : x absolus, z −62
+// OMEGA (18/12) : 4-3-2-1 (10 blocs) : C++ et Python ajoutés (nom seul, sans logo tiers)
 const BLOCS = [
   { nom: 'HTML', logo: 'html', x: 1.65, y: 0.4 },
   { nom: 'CSS', logo: 'css', x: 2.55, y: 0.4 },
   { nom: 'JavaScript', logo: 'js', x: 3.45, y: 0.4 },
   { nom: 'C#', logo: 'csharp', x: 4.35, y: 0.4 },
-  { nom: 'Unity', logo: 'unity', x: 2.1, y: 1.25 },
-  { nom: 'A-Frame', logo: null, x: 3.0, y: 1.25 },
-  { nom: 'Phaser 3', logo: null, x: 3.9, y: 1.25 },
-  { nom: 'Tiled', logo: null, x: 3.0, y: 2.1 },
+  { nom: 'C++', logo: null, x: 2.1, y: 1.25 },
+  { nom: 'Python', logo: null, x: 3.0, y: 1.25 },
+  { nom: 'Unity', logo: 'unity', x: 3.9, y: 1.25 },
+  { nom: 'A-Frame', logo: null, x: 2.55, y: 2.1 },
+  { nom: 'Phaser 3', logo: null, x: 3.45, y: 2.1 },
+  { nom: 'Tiled', logo: null, x: 3.0, y: 2.95 },
 ];
+const RANGS_ATLAS = Math.ceil(BLOCS.length / 4);   // cases de 256 × 256, 4 par rangée
 const PYRAMIDE = { z: -62, arete: 0.8, decal: 0.72, zDecal: 0.401, levee: 0.25, rotation: 15 * DEG, saut: 0.22 };
 
 // Ancre « Suivant · 02 Depth Blitz » (§4.7)
@@ -410,6 +488,7 @@ uniform float uMajeur;
 uniform float uAlpha;
 uniform float uCarte;
 uniform vec3 uVoile;
+uniform float uTemps;
 varying vec2 vUv;
 varying vec2 vPos;
 #include <fog_pars_fragment>
@@ -425,6 +504,15 @@ float reseau(vec2 p, float pas, float lpx) {
   return max(l.x, l.y) * fondu;
 }
 
+// OMEGA (17/12) : des « paquets de données » courent le long des lignes majeures (tête vive, traîne qui s'éteint)
+float hasard1(float n) { return fract(sin(n * 91.17 + 3.7) * 43758.5453); }
+float impulsion(float s, float ligne, float pas) {
+  float h = hasard1(ligne);
+  float sens = h < 0.5 ? 1.0 : -1.0;
+  float x = fract(sens * s / (pas * 3.4) - uTemps * (0.055 + 0.06 * hasard1(ligne + 7.0)) + h * 13.0);
+  return smoothstep(0.84, 1.0, x) * (1.0 - smoothstep(0.992, 1.0, x)) * step(0.3, hasard1(ligne + 21.0));
+}
+
 void main() {
   vec2 p = vPos;
   float mineur = reseau(p, uCellule, 1.0);
@@ -436,10 +524,16 @@ void main() {
   float bv = (1.0 - smoothstep(0.7, 1.7, abs(c.x) / mpp.x)) * (1.0 - smoothstep(0.2 - mpp.y, 0.2 + mpp.y, abs(c.y)));
   float plus = max(bh, bv) * (1.0 - smoothstep(0.08, 0.16, max(mpp.x, mpp.y)));
   float a = max(max(mineur * 0.20, majeur * 0.45), plus * 0.60) * uAlpha;
+  vec2 num = floor(p / uMajeur + 0.5);
+  vec2 dl = abs(c) / mpp;
+  vec2 tr = 1.0 - smoothstep(vec2(0.9), vec2(2.1), dl);
+  float loin = 1.0 - smoothstep(0.1, 0.3, max(mpp.x, mpp.y) / uMajeur * 8.0);
+  float vif = max(tr.y * impulsion(p.x, num.y, uMajeur), tr.x * impulsion(p.y, num.x + 50.0, uMajeur)) * loin;
+  a = max(a, vif * 0.95);
   // bords : fondu sur 8 % de l'uv
   vec2 b = smoothstep(vec2(0.0), vec2(0.08), vUv) * smoothstep(vec2(0.0), vec2(0.08), 1.0 - vUv);
   a *= b.x * b.y;
-  vec3 col = uCouleur;
+  vec3 col = uCouleur * (1.0 + vif * 0.9);
   float alpha = a;
   if (uCarte > 0.5) {
     // carte de vélin : voile net (uVoile) et filet de bord (1,5 px)
@@ -449,7 +543,7 @@ void main() {
     float aL = max(a, filet);
     float aF = 0.55;
     alpha = aL + aF * (1.0 - aL);
-    col = (uCouleur * aL + uVoile * (aF * (1.0 - aL))) / max(alpha, 1e-4);
+    col = (col * aL + uVoile * (aF * (1.0 - aL))) / max(alpha, 1e-4);
   }
   gl_FragColor = vec4(col, alpha);
   #include <fog_fragment>
@@ -465,6 +559,7 @@ function materiauGrille({ cellule, majeur, alpha, carte = 0 }) {
       uAlpha: { value: alpha },
       uCarte: { value: carte },
       uVoile: { value: new THREE.Color(VOILE_VELIN) },
+      uTemps: { value: 0 },
     }]),
     vertexShader: GRILLE_VS,
     fragmentShader: GRILLE_FS,
@@ -472,7 +567,7 @@ function materiauGrille({ cellule, majeur, alpha, carte = 0 }) {
     depthWrite: false,
     fog: true,
   });
-  mat.customProgramCacheKey = () => 'code-grille-v1';
+  mat.customProgramCacheKey = () => 'code-grille-v2';
   return mat;
 }
 
@@ -598,8 +693,10 @@ function extraitsDe(contenu) {
 // Contenu d'un panneau (logique : H = 640, W = 640 · largeur / hauteur) : dalle sombre façon Discord
 // (#1E1F22), filet bleu vif, numéros de ligne gris, Outfit 500 26 px / 38 px (réduit seulement si la ligne la
 // plus longue déborde)
-function dessinerPanneau(g, W, H, hauteurM, extrait) {
-  const hEntete = (H_ENTETE / hauteurM) * H;
+// OMEGA (17/12) : renvoie la MESURE des lignes (uv) pour la frappe animée (util/code-anime.js)
+function dessinerPanneau(g, W, H, hauteurM, extrait, hEnteteM = H_ENTETE) {
+  const hEntete = (hEnteteM / hauteurM) * H;
+  const mesure = { deb: [], fin: [], n: [] };
   g.fillStyle = DISCORD.fonce;
   g.fillRect(0, 0, W, H);
   g.fillStyle = DISCORD.cadre;                 // bande visible sous l'en-tête quand il se soulève
@@ -643,8 +740,11 @@ function dessinerPanneau(g, W, H, hauteurM, extrait) {
     g.textAlign = 'right';
     g.fillText(String(k + 1), xNum, y);
     g.textAlign = 'left';
-    const jetons = extrait.langage === 'html' ? jetonsHtml(ligne, etatHtml) : jetonsCode(ligne, extrait.langage);
+    const jetons = extrait.langage === 'sh' ? jetonsTerminal(ligne)
+      : extrait.langage === 'html' ? jetonsHtml(ligne, etatHtml) : jetonsCode(ligne, extrait.langage);
     let x = xCode, tete = true;
+    mesure.deb.push((xCode + (ligne.length - ligne.trimStart().length) * retrait) / W);
+    mesure.n.push(ligne.trim().length);
     for (const j of jetons) {
       let t = j.t;
       if (tete) {
@@ -661,7 +761,22 @@ function dessinerPanneau(g, W, H, hauteurM, extrait) {
       }
       x += g.measureText(t).width;
     }
+    mesure.fin.push(Math.max(mesure.deb[k], x / W));
   });
+  mesure.haut = margeHaut / H;
+  mesure.lh = lh / H;
+  mesure.marge = (marge * 0.4) / W;
+  mesure.curseur = Math.max(2, cw * 0.16) / W;
+  return mesure;
+}
+
+// Terminal : l'invite en jaune, la commande en clair, les sorties en gris, la réussite en vert
+function jetonsTerminal(ligne) {
+  if (ligne.startsWith('$ ')) {
+    const m = /^(\$ )(git \S+)(.*)$/.exec(ligne) || [null, '$ ', ligne.slice(2), ''];
+    return [{ t: m[1], c: 'invite' }, { t: m[2], c: 'texte' }, { t: m[3], c: 'chaine' }];
+  }
+  return [{ t: ligne, c: ligne.startsWith('✓') ? 'reussite' : 'commentaire' }];
 }
 
 // En-tête d'un panneau (logique : H = 64) : couleur du langage, nom du fichier, langage à droite
@@ -831,7 +946,8 @@ function dessinerAtlasCotes(g, textes) {
       g.font = police(px, 600);
       larg = largeurEspacee(g, txt, px * 0.08);
     }
-    texteEspace(g, txt, (W - larg) / 2, hR * (i + 0.5), px * 0.08);
+    // OMEGA (18/12) : calées du côté extérieur de la fenêtre (gauche, droite, gauche) : la flèche au sol est au centre
+    texteEspace(g, txt, ((W - larg) / 2) * (1 + (i % 2 ? 0.85 : -0.85)), hR * (i + 0.5), px * 0.08);
   });
 }
 
@@ -954,10 +1070,10 @@ function canvasLogo(cle, taille, couleur) {
   return cv;
 }
 
-// Atlas des décalcomanies (logique 1024 × 512 : 4 × 2 cases de 256) : logo en bleu et nom en encre ;
+// Atlas des décalcomanies (logique 1024 × 256·RANGS_ATLAS : 4 cases de 256 par rangée) : logo en bleu et nom en encre ;
 // outils sans logo tiers : nom seul dans un cadre fin. Fond transparent : la face éclairée du bloc reste visible.
 function dessinerAtlasOutils(g, echelle) {
-  g.clearRect(0, 0, 1024, 512);
+  g.clearRect(0, 0, 1024, 256 * RANGS_ATLAS);
   BLOCS.forEach((b, i) => {
     const cx = (i % 4) * 256 + 128, y0 = Math.floor(i / 4) * 256;
     g.textAlign = 'center';
@@ -1055,6 +1171,7 @@ export async function creer(ctx) {
   }
 
   // ============================================================ 1. feuilles de plan (§4.2) : aucun sol
+  const matsGrille = [];                     // temps partagé des impulsions (OMEGA 17/12)
   for (const f of FEUILLES) {
     const m = new THREE.Mesh(
       garder(new THREE.PlaneGeometry(f.largeur, f.hauteur)),
@@ -1063,11 +1180,13 @@ export async function creer(ctx) {
     m.name = 'code-feuille-' + f.nom;
     m.position.fromArray(f.centre);
     m.rotation.y = f.ry;
+    matsGrille.push(m.material);
     m.renderOrder = -2;                      // dessinées avant les autres objets transparents
     m.raycast = rien;
     groupe.add(m);
   }
   const matVelin = garder(materiauGrille({ cellule: VELIN.cellule, majeur: VELIN.majeur, alpha: VELIN.alpha, carte: 1 }));
+  matsGrille.push(matVelin);
   const geoVelin = garder(new THREE.PlaneGeometry(VELIN.largeur, VELIN.hauteur));
 
   // ============================================================ 2. ligne d'or : la piste de circuit (§4.3)
@@ -1118,12 +1237,10 @@ export async function creer(ctx) {
     dalles.push(dalle);
     // plan de contenu (code coloré)
     const tl = creerToile(basse ? 512 : 1024, basse ? 320 : 640, (640 * def.largeur) / def.hauteur, 640);
-    dessinerPanneau(tl.g, tl.W, tl.H, def.hauteur, ex);
+    const mesure = dessinerPanneau(tl.g, tl.W, tl.H, def.hauteur, ex);
     const contenu = new THREE.Mesh(
       garder(new THREE.PlaneGeometry(def.largeur, def.hauteur)),
-      // transparent (toile entièrement opaque, rendu inchangé) : même programme que les faces « texte » du kit
-      // studio ; r160 fait d'OPAQUE une variante de programme (§9.0, budget de programmes)
-      garder(new THREE.MeshBasicMaterial({ map: garder(texCanvas(tl.canvas, ctx)), transparent: true, fog: true })),
+      garder(creerMatFrappe(garder(texCanvas(tl.canvas, ctx)), mesure, { fond: DISCORD.fonce })),
     );
     contenu.name = 'code-contenu-' + i;
     contenu.position.z = Z_CONTENU[0];
@@ -1143,9 +1260,77 @@ export async function creer(ctx) {
     panneaux.push({
       groupe: gP, contenu, entete, y0: def.centre[1], periode: def.periode,
       phase: rng() * DEUX_PI, eclate: { x: 0, v: 0 },
+      frappe: creerFrappe(contenu.material, mesure, { vitesse: 40, repos: 6 + i * 2.5, depart: i * 1.4 }),
     });
+    if (reduit) panneaux[i].frappe.finir();
     await ceder();
   }
+
+  // ============================================================ 3 bis. terminal et signes flottants (OMEGA 17/12)
+  const gT = new THREE.Group();
+  gT.name = 'code-terminal';
+  gT.rotation.order = 'YXZ';
+  let frappeTerminal = null, lieuTerminal = -1;
+  {
+    const T = TERMINAL;
+    const exT = { fichier: T.fichier, langage: T.langage, texte: T.lignes.join('\n') };
+    const dalleT = new THREE.Mesh(garder(new THREE.BoxGeometry(T.largeur, T.hauteur, EPAISSEUR_DALLE)), matDalle);
+    dalleT.name = 'code-terminal-dalle';
+    gT.add(dalleT);
+    const tl = creerToile(basse ? 512 : 1024, basse ? 300 : 600, (330 * T.largeur) / T.hauteur, 330);
+    const mesure = dessinerPanneau(tl.g, tl.W, tl.H, T.hauteur, exT, T.entete);
+    const ecran = new THREE.Mesh(garder(new THREE.PlaneGeometry(T.largeur, T.hauteur)),
+      garder(creerMatFrappe(garder(texCanvas(tl.canvas, ctx)), mesure, { fond: DISCORD.fonce })));
+    ecran.name = 'code-terminal-ecran';
+    ecran.position.z = Z_CONTENU[0];
+    gT.add(ecran);
+    const te = creerToile(basse ? 256 : 512, basse ? 32 : 64, (64 * T.largeur) / T.entete, 64);
+    dessinerEntete(te.g, te.W, te.H, exT);
+    const entete = new THREE.Mesh(garder(new THREE.PlaneGeometry(T.largeur, T.entete)),
+      garder(new THREE.MeshBasicMaterial({ map: garder(texCanvas(te.canvas, ctx)), transparent: true, fog: true })));
+    entete.name = 'code-terminal-entete';
+    entete.position.set(0, T.hauteur / 2 - T.entete / 2, Z_ENTETE[0]);
+    gT.add(entete);
+    ombreCarte(gT, T.largeur, T.hauteur);
+    for (const o of gT.children) o.raycast = rien;
+    groupe.add(gT);
+    frappeTerminal = creerFrappe(ecran.material, mesure, { vitesse: 22, pause: 0.22, repos: 5, blocs: new Set(T.sorties), depart: 1.2 });
+    if (reduit) frappeTerminal.finir();
+  }
+  function placerTerminal(i) {
+    if (i === lieuTerminal) return;
+    lieuTerminal = i;
+    const l = TERMINAL.lieux[i];
+    gT.position.fromArray(l.centre);
+    gT.rotation.set(l.rotation[0], l.rotation[1], 0);
+    if (!reduit) frappeTerminal.debut();
+  }
+  placerTerminal(0);
+
+  // signes : partout le long du chemin, jamais sur la ligne de visée d'une fenêtre ni contre l'objectif
+  const viseesFenetres = FENETRES.map((f, i) => {
+    const o = new THREE.Vector3().fromArray(PLANS.find((k) => Math.abs(k.p - STATIONS[i + 1]) < 1e-6).position);
+    const d = new THREE.Vector3().fromArray(f.centre).sub(o);
+    const longueur = d.length();
+    return { o, d: d.divideScalar(longueur), longueur };
+  });
+  const glyphes = creerGlyphes({
+    nombre: basse ? GLYPHES.basse : GLYPHES.haute,
+    hasard: estFn(ctx.aleatoire) ? ctx.aleatoire(97) : Math.random,
+    hauteur: GLYPHES.hauteur, teintes: ['#FFFFFF', BLEU_CLAIR, JAUNE], basse,
+    places(h) {
+      const x = (h() - 0.5) * 34, y = h() * GLYPHES.hauteur[1], z = 17 - h() * 88;
+      if (Math.abs(x) < 3.2) return null;
+      for (const v of viseesFenetres) {
+        _p.set(x, 3.2, z).sub(v.o);
+        const s = _p.dot(v.d);
+        if (s > -1 && s < v.longueur + 0.8 && _p.addScaledVector(v.d, -s).length() < 1.2 + 3.4 * (s / v.longueur)) return null;
+      }
+      return [x, y, z];
+    },
+  });
+  groupe.add(glyphes.mesh);
+  await ceder();
 
   // ============================================================ 4. fenêtres de projet (§4.5)
   // Les projets « monde: 'code' » de contenu.projets, dans l'ordre, 3 au plus : seule leur image est lue
@@ -1208,6 +1393,21 @@ export async function creer(ctx) {
     face.name = 'code-fenetre-face-' + f.k;
     face.position.z = EPAISSEUR_FENETRE / 2 + 0.001;
     gF.add(face);
+    // OMEGA (17/12) : écran de code par-dessus la capture ; il s'écrit à l'approche puis se balaie (voir update)
+    let revele = null;
+    if (image && CODES_PROJETS[i] && !reduit) {
+      const lR = slot.l + 0.06, hR = slot.h + 0.06;
+      const tr = creerToile(basse ? 512 : 1024, basse ? 288 : 576, (576 * lR) / hR, 576);
+      const mesure = dessinerPanneau(tr.g, tr.W, tr.H, hR, { langage: 'js', texte: CODES_PROJETS[i] }, 0);
+      const voile = new THREE.Mesh(garder(new THREE.PlaneGeometry(lR, hR)),
+        garder(creerMatFrappe(garder(texCanvas(tr.canvas, ctx)), mesure, { fond: DISCORD.fonce })));
+      voile.name = 'code-voile-' + f.k;
+      voile.position.set(slot.x, slot.y, EPAISSEUR_FENETRE / 2 + 0.09);
+      voile.raycast = rien;
+      gF.add(voile);
+      revele = { voile, frappe: creerFrappe(voile.material, mesure, { vitesse: BALAYAGE.vitesse, pause: 0.02, repos: 0 }), balai: 0, ecrit: false };
+      revele.frappe.debut();
+    }
     // repli sans emplacement : la capture (si elle existe) est posée dans la face, en remplissage
     if (!emp && image && ctx.charger && estFn(ctx.charger.image)) {
       ctx.charger.image(image).then((img) => {
@@ -1334,7 +1534,7 @@ export async function creer(ctx) {
     });
     if (estFn(retirer)) retraits.push(retirer);
 
-    fenetres.push({ def: f, groupe: gF, emp, normale });
+    fenetres.push({ def: f, groupe: gF, emp, normale, revele });
     await ceder();
   }
 
@@ -1368,7 +1568,7 @@ export async function creer(ctx) {
   cubes.frustumCulled = false;
   cubes.raycast = rien;
   groupe.add(cubes);
-  const tlO = creerToile(basse ? 512 : 1024, basse ? 256 : 512, 1024, 512);
+  const tlO = creerToile(basse ? 512 : 1024, (basse ? 128 : 256) * RANGS_ATLAS, 1024, 256 * RANGS_ATLAS);
   dessinerAtlasOutils(tlO.g, basse ? 0.5 : 1);
   const matDecal = garder(new THREE.MeshBasicMaterial({
     map: garder(texCanvas(tlO.canvas, ctx)), transparent: true, depthWrite: false, fog: true,
@@ -1380,9 +1580,9 @@ export async function creer(ctx) {
   const idxDecal = [];
   BLOCS.forEach((b, i) => {
     const col = i % 4, lig = Math.floor(i / 4);
-    const eu = 2 / 1024, ev = 2 / 512;       // retrait anti-bavure entre cases (mipmaps)
+    const eu = 2 / 1024, ev = 2 / (256 * RANGS_ATLAS);   // retrait anti-bavure entre cases (mipmaps)
     const u0 = col / 4 + eu, u1 = (col + 1) / 4 - eu;
-    const v1 = 1 - lig / 2 - ev, v0 = 1 - (lig + 1) / 2 + ev;
+    const v1 = 1 - lig / RANGS_ATLAS - ev, v0 = 1 - (lig + 1) / RANGS_ATLAS + ev;
     uvDecal.set([u0, v0, u1, v0, u0, v1, u1, v1], i * 8);
     const o = i * 4;
     idxDecal.push(o, o + 1, o + 3, o, o + 3, o + 2);
@@ -1396,15 +1596,21 @@ export async function creer(ctx) {
   decals.raycast = rien;
   groupe.add(decals);
   const blocs = BLOCS.map((b) => ({
-    x: b.x, y: b.y, z: PYRAMIDE.z, levee: { x: 0, v: 0 }, tour: { x: 0, v: 0 }, saut: 0, repos: true,
+    x: b.x, y: b.y, z: PYRAMIDE.z, levee: { x: 0, v: 0 }, tour: { x: 0, v: 0 }, saut: 0, repos: true, epars: 0,
   }));
+  const _qe = new THREE.Quaternion(), _axe = new THREE.Vector3(), _ech = new THREE.Vector3();
   const D2 = PYRAMIDE.decal / 2;
   const COINS_DECAL = [[-D2, -D2], [D2, -D2], [-D2, D2], [D2, D2]];
   function poserBloc(i) {
     const b = blocs[i];
     _p.set(b.x, b.y + b.levee.x, b.z);
     _q.setFromAxisAngle(AXE_Y, b.tour.x);
-    _m.compose(_p, _q, UN);
+    if (b.epars > 0) {                       // OMEGA (17/12) : dispersé avant l'assemblage
+      const k = b.epars, a = i * 2.4;
+      _p.x += Math.cos(a) * 2.6 * k; _p.y += (1.4 + (i % 3) * 1.3) * k; _p.z += Math.sin(a) * 2.2 * k;
+      _q.multiply(_qe.setFromAxisAngle(_axe.set(Math.sin(a), 0.7, Math.cos(a)).normalize(), k * (1.2 + (i % 3) * 0.7)));
+    }
+    _m.compose(_p, _q, b.epars > 0 ? _ech.setScalar(Math.max(1e-4, Math.min(1, (1 - b.epars) * 2.2))) : UN);
     cubes.setMatrixAt(i, _m);
     for (let c = 0; c < 4; c++) {
       _c.set(COINS_DECAL[c][0], COINS_DECAL[c][1], PYRAMIDE.zDecal).applyMatrix4(_m);
@@ -1442,6 +1648,7 @@ export async function creer(ctx) {
 
   // ============================================================ 7. état et comportements
   let actif = false;
+  let pAssemblage = -1;
   let allumage = 0, attenteAllumage = false, enAllumage = false;
   let eclat = 0;
   let spill = 0, fenetreSpill = -1;
@@ -1515,6 +1722,12 @@ export async function creer(ctx) {
   }
 
   // ============================================================ update
+  // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
+  const avatarMonde = avatarDuMonde(ctx, groupe, {
+    suite: ['assis_code'], fige: 4, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: STATIONS[0], decalage: DECALAGE, visible: [0.02, 0.205],
+    bureau: { cx: 0.485, pieds: 0.86, haut: 0.62, dist: 13, lacet: -0.35 }, etroit: { cx: 0.53, pieds: 0.86, haut: 0.54, dist: 13, lacet: -0.4 }, telephone: { cx: 0.25, pieds: 0.755, haut: 0.35, dist: 13, lacet: 0.35 },
+  });
+
   function update(etat) {
     if (!etat) return;
     const dt = clamp(Number(etat.dt) || 0, 0, 0.05);
@@ -1549,6 +1762,7 @@ export async function creer(ctx) {
       if (estFn(trait.setEclat)) trait.setEclat(eclat);
     }
     trait.update(t, dt);
+    avatarMonde.update(p, dt);
 
     // 3. lumières : or[0] suit la pointe ; or[1] = lumière bleue sur la fenêtre de la station active
     const rig = ctx.rig;
@@ -1591,6 +1805,43 @@ export async function creer(ctx) {
         ressort(pn.eclate, cible, 60, ZETA_PANNEAU, dt);
         pn.contenu.position.z = lerp(Z_CONTENU[0], Z_CONTENU[1], pn.eclate.x);
         pn.entete.position.z = lerp(Z_ENTETE[0], Z_ENTETE[1], pn.eclate.x);
+      }
+    }
+
+    // 4 bis. code vivant (OMEGA 17/12) : rien n'est calculé pour ce qui est hors de vue
+    if (!reduit) {
+      for (const m of matsGrille) m.uniforms.uTemps.value = t % 4096;
+      glyphes.update(t % 4096);
+      if (p < 0.3) for (const pn of panneaux) pn.frappe.avancer(dt, t);
+      if (p < 0.3) placerTerminal(0); else if (p > 0.6) placerTerminal(1);
+      if (p < 0.3 || p > 0.6) frappeTerminal.avancer(dt, t);
+      gT.visible = p < 0.3 || (p > 0.6 && p < 0.9);
+      if (p > 0.6) gT.position.y = TERMINAL.lieux[1].centre[1] - Math.max(0, p - 0.82) * 80;   // il descend avant le seuil
+      for (let i = 0; i < fenetres.length; i++) {
+        const r = fenetres[i].revele;
+        if (!r) continue;
+        const d = Math.abs(p - STATIONS[i + 1]);
+        if (d > BALAYAGE.oubli) {
+          if (r.balai > 0 || r.ecrit) { r.balai = 0; r.ecrit = false; r.voile.visible = true; r.frappe.debut(); r.voile.material.uniforms.uBalai.value = -1; }
+          continue;
+        }
+        if (d < BALAYAGE.frappe && !r.ecrit) { r.frappe.avancer(dt, t); r.ecrit = r.frappe.fini; }
+        if (r.balai < 1 && d < BALAYAGE.depart && r.frappe.part > 0.75) {
+          r.balai = Math.min(1, r.balai + dt / BALAYAGE.duree);
+          r.voile.material.uniforms.uBalai.value = easeOutCubic(r.balai) * 1.02;
+          if (r.balai >= 1) r.voile.visible = false;
+        }
+      }
+      // pyramide : les cubes s'assemblent au fil du défilement
+      if (p !== pAssemblage) {
+        pAssemblage = p;
+        let change = false;
+        for (let i = 0; i < blocs.length; i++) {
+          const x = clamp((p - ASSEMBLAGE.debut - i * ASSEMBLAGE.decalage) / (ASSEMBLAGE.fin - ASSEMBLAGE.debut - blocs.length * ASSEMBLAGE.decalage), 0, 1);
+          const e = 1 - easeOutCubic(x);
+          if (e !== blocs[i].epars) { blocs[i].epars = e; poserBloc(i); change = true; }
+        }
+        if (change) { cubes.instanceMatrix.needsUpdate = true; posDecal.needsUpdate = true; }
       }
     }
 
@@ -1675,6 +1926,8 @@ export async function creer(ctx) {
       L.distance = SPILL.distance;
       L.intensity = 0;
     }
+    pAssemblage = -1;
+    for (const f of fenetres) if (f.revele) { f.revele.balai = 0; f.revele.ecrit = false; f.revele.voile.visible = true; f.revele.voile.material.uniforms.uBalai.value = -1; f.revele.frappe.debut(); }
     pressePrec = true;                       // l'appui en cours (clic d'un saut) ne compte pas comme un tap
     ecouter();
     // la légende de sortie est posée par update() (p ≥ 0,86)
@@ -1716,6 +1969,7 @@ export async function creer(ctx) {
 
   // ============================================================ dispose
   function dispose() {
+    avatarMonde.dispose();
     if (detruit) return;
     detruit = true;
     actif = false;
@@ -1724,6 +1978,7 @@ export async function creer(ctx) {
     for (const r of retraits) { try { r(); } catch (e) { /* rien */ } }
     retraits.length = 0;
     try { trait.dispose(); } catch (e) { /* rien */ }
+    try { glyphes.dispose(); } catch (e) { /* rien */ }
     if (portail) { try { portail.dispose(); } catch (e) { /* rien */ } portail = null; }
     for (const f of fenetres) if (f.emp && estFn(f.emp.dispose)) { try { f.emp.dispose(); } catch (e) { /* rien */ } }
     try { ombres.dispose(); } catch (e) { /* rien */ }
@@ -1750,6 +2005,7 @@ export async function creer(ctx) {
     dispose,
     debutTrait,
     finTrait,
+    get ligne() { return trait; },      // OMEGA (18/12) : la flèche du moteur se pose dessus
     pointeTrait,
     pointeTraitA,
     portailEntree: { centre: [0, 3.45, 30], normale: [0, 0, -1], accent: accentCode },

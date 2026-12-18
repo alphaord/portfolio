@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { clamp, smoothstep, easeOutCubic } from '../util/anim.js';
 import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerPrimitives } from '../util/studio.js';
+import { avatarDuMonde } from '../util/avatar.js?v=1812d';
 
 export const meta = {
   id: 'contact', index: 5, numero: '05', nom: 'Contact', libelle: 'CONTACT', lettre: '',
@@ -191,6 +192,12 @@ export async function creer(ctx) {
   }
 
   // ============================================================ update
+  // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
+  const avatarMonde = avatarDuMonde(ctx, groupe, {
+    suite: [{ id: 'salut', d: 4.2 }, { id: 'repos', d: 6 }], fige: 1.6, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: meta.stations[0], decalage: DECALAGE.valeur, visible: [0.53, 2], force: 1.55,
+    bureau: { cx: 0.57, pieds: 0.93, haut: 0.78, dist: 6, lacet: 0 }, telephone: { cx: 0.265, pieds: 0.515, haut: 0.40, dist: 6, lacet: 0.15 },
+  });
+
   function update(etat) {
     etat = etat || {};
     const dt = clamp(Number.isFinite(etat.dt) ? etat.dt : 1 / 60, 0, 0.05);
@@ -235,6 +242,7 @@ export async function creer(ctx) {
     const s = 1 - smoothstep(DISSOLUTION[0], DISSOLUTION[1], p);
     for (let i = 0; i < PRIMITIVES.length; i++) prims.setEchelle(i, s);
     prims.update(etat);
+    avatarMonde.update(p, dt);
     if (estFn(ombres.update)) ombres.update();
   }
 
@@ -273,6 +281,7 @@ export async function creer(ctx) {
 
   // ============================================================ dispose
   function dispose() {
+    avatarMonde.dispose();
     actif = false;
     taire();
     if (trait) { try { trait.dispose(); } catch (e) { /* rien */ } trait = null; }
@@ -296,6 +305,7 @@ export async function creer(ctx) {
     dispose,
     debutTrait,
     finTrait,
+    get ligne() { return trait; },      // OMEGA (18/12) : la flèche du moteur se pose dessus
     pointeTrait,
     impactEclair,
     portailEntree: { centre: ENTREE.centre.slice(), normale: ENTREE.normale.slice(), accent: M.accent },

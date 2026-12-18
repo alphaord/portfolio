@@ -60,6 +60,19 @@ html[data-cote="droite"] #lisibilite {
   background: linear-gradient(270deg, var(--voile-texte) 0, var(--voile-texte) var(--voile-fin), transparent calc(var(--voile-fin) + 24vw));
 }
 html.ui-sans-texte #lisibilite { opacity: 0; }
+/* OMEGA (17/12) : à l'accueil, dans Code et dans Vidéo, le voile s'arrête au bord du texte. Plus large, il couvrait la
+   première porte, les fenêtres de code et la carte YouTube : tout paraissait terne et plat.
+   OMEGA (18/12) : Design aussi (il délavait la planche des logos en 4:3). */
+@media (orientation: landscape) {       /* en portrait, le texte est en bas : le voile du bas reste seul */
+  html:is([data-monde="hub"], [data-monde="code"], [data-monde="video"], [data-monde="design"]) #lisibilite {
+    --voile-fin: calc(var(--gouttiere) + min(34ch, 34vw));
+    background: linear-gradient(90deg, var(--voile-texte) 0, var(--voile-texte) var(--voile-fin), transparent calc(var(--voile-fin) + 11vw));
+  }
+  html[data-cote="droite"]:is([data-monde="code"], [data-monde="video"], [data-monde="design"]) #lisibilite {
+    --voile-fin: calc(var(--g) + 128px + min(34ch, 34vw));
+    background: linear-gradient(270deg, var(--voile-texte) 0, var(--voile-texte) var(--voile-fin), transparent calc(var(--voile-fin) + 11vw));
+  }
+}
 
 /* OMEGA (sombre) : voiles du chrome et du rail, à la couleur sombre du monde. Ils restent visibles quand
    #lisibilite s'efface (ui-sans-texte), car le chrome et le rail, eux, restent affichés. Indispensables sur
@@ -90,24 +103,16 @@ body::after {
   height: 440px;
   background: radial-gradient(ellipse 100% 50% at 100% 50%, var(--voile-texte) 0, var(--voile-texte) 45%, transparent 100%);
 }
+html:is([data-monde="hub"], [data-monde="code"], [data-monde="video"]) body::after { width: calc(var(--g) + 190px); }
 /* Entrée et début de l'intro : rien tant que le chrome n'est pas arrivé (pseudo-éléments : pas de :is()) */
 html[data-phase="entree"] body::before,
 html[data-phase="entree"] body::after,
 html[data-phase="intro"]:not([data-intro~="chrome"]) body::before,
 html[data-phase="intro"]:not([data-intro~="chrome"]) body::after { opacity: 0; }
 
-/* Seul élément en flux : il fait défiler la page (hauteur réelle posée par defilement.js) */
-#defilement {
-  position: relative;
-  z-index: 0;
-  width: 100%;
-  height: 1450vh;
-  visibility: hidden;
-  pointer-events: none;
-}
-@supports (height: 1svh) {
-  #defilement { height: 1450svh; }
-}
+/* OMEGA (18/12) : la page ne défile plus (on avance avec la flèche) ; ni rebond ni « tirer pour actualiser » */
+#defilement { position: relative; height: 0; visibility: hidden; pointer-events: none; }
+html:has(#defilement) { overflow: hidden; overscroll-behavior: none; }
 
 /* Lien d'évitement : premier élément focusable, visible au focus seulement */
 #evitement {
@@ -404,45 +409,138 @@ html[data-monde="hub"] #statut { opacity: 0; visibility: hidden; transition: opa
 #bouton-menu { display: none; }
 #compteur-mobile { display: none; }
 
-/* ---------- Bas centre : flèche « défiler », un filet de 1 px (accueil ; visibilité par interface.js) ---------- */
-#defiler {
+/* ---------- La flèche « avancer » (OMEGA, 18/12), posée SUR la ligne jaune ----------
+   interface.js place le bouton (translate) et couche .fleche-plan dans la scène (matrix3d, perspective de la caméra,
+   util/fleche-ligne.js) ; .fleche-corps porte les animations, dans le plan de la flèche ; 9 couches font le volume.
+   --l : côté de la flèche, posé par interface.js. */
+#fleches {
+  --l: 240px;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-chrome);
+  width: 0;
+  height: 0;
+  transition: opacity .8s var(--ease);
+}
+.fleche {
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: 22px;
-  margin: 0 auto;
-  width: 12px;
-  height: 44px;
-  pointer-events: none;
-  transition: opacity .6s var(--ease);
-}
-#defiler.cache { opacity: 0; }
-.defiler-ligne {
-  position: absolute;
-  left: 50%;
   top: 0;
-  width: 1px;
-  height: 100%;
-  margin-left: -.5px;
-  background: var(--ivoire);
-  animation: defiler-flotte 2.4s var(--ease) infinite;
+  display: block;
+  width: var(--l);
+  height: var(--l);
+  padding: 0;
+  color: #FFFFFF;
+  pointer-events: none;
+  transition: opacity .25s var(--ease), visibility 0s;
+  -webkit-tap-highlight-color: transparent;
 }
-.defiler-ligne::before,
-.defiler-ligne::after {                  /* pointe de flèche : deux filets de 1 px à 45° */
+.fleche[hidden] { display: none; }
+.fleche-sol { position: absolute; inset: 0; display: block; }
+.fleche-plan {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: var(--l);
+  height: var(--l);
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.fleche-corps { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+.fleche-plan svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateZ(calc(var(--c) * var(--l) * .014)); }
+.fleche-plan path { stroke-width: 7; stroke-linejoin: round; }
+.fleche-plan .ombre { transform: translateZ(calc(var(--l) * -.07)); filter: blur(9px); opacity: .7; }
+.fleche-plan .ombre path { fill: #04060A; stroke: #04060A; stroke-width: 15; }
+.fleche-plan .tranche path { fill: #E9AE00; stroke: #E9AE00; }
+.fleche-plan .dessus path { fill: #FFFFFF; stroke: #FFFFFF; transition: fill .25s var(--ease), stroke .25s var(--ease); }
+.fleche-nom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: min(64vw, 340px);
+  padding: 8px 18px 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(8, 9, 13, .86);
+  cursor: pointer;
+  font-family: var(--f-texte);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.15;
+  pointer-events: auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity .25s var(--ease);
+}
+/* Petit chevron « revenir », à gauche du nom */
+#fleche-arriere { z-index: 3; }
+#fleche-arriere {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(8, 9, 13, .86);
+  cursor: pointer;
+  pointer-events: auto;
+}
+#fleche-arriere .fleche-nom { display: none; }
+#fleche-arriere .fleche-plan { left: 11px; top: 9px; width: 26px; height: 26px; transform: rotate(180deg); transform-origin: 50% 50%; transform-style: flat; }
+#fleche-arriere .fleche-corps { animation: none; }
+#fleche-arriere :is(.ombre, .tranche) { display: none; }
+#fleche-arriere .dessus { transform: none; }
+#fleches.au-bout #fleche-arriere { left: 40vw; top: calc(100vh - 72px - env(safe-area-inset-bottom, 0px)); }
+/* Écran debout (téléphone), dans les mondes : flèche en bas au centre, sur son bout de ligne jaune */
+#fleches.bas { left: 50%; top: auto; bottom: env(safe-area-inset-bottom, 0px); }
+#fleches.bas::before {
   content: "";
   position: absolute;
-  bottom: 0;
-  width: 1px;
-  height: 8px;
-  background: var(--ivoire);
+  left: -9px;
+  bottom: -2px;
+  width: 18px;
+  height: 92px;
+  background: #FFD60A;
+  box-shadow: 0 0 16px 3px rgba(255, 214, 10, .6);
+  clip-path: none;
+  transform: perspective(160px) rotateX(38deg);
   transform-origin: 50% 100%;
 }
-.defiler-ligne::before { left: 0; transform: rotate(40deg); }
-.defiler-ligne::after { left: 0; transform: rotate(-40deg); }
-@keyframes defiler-flotte {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(5px); }
+#fleches.bas.au-bout::before { display: none; }
+#fleches.bas #fleche-avant { left: calc(var(--l) / -2); top: auto; bottom: 0; height: 124px; }
+#fleches.bas #fleche-avant .fleche-plan { top: auto; bottom: 14px; transform: perspective(520px) rotateX(48deg); transform-origin: 50% 60%; }
+#fleches.bas #fleche-avant .fleche-nom { left: 50%; top: auto; bottom: 10px; transform: translateX(-50%); }
+#fleches.bas #fleche-arriere { left: calc(-50vw + 14px); top: auto; bottom: 22px; }
+#fleches.bas.au-bout #fleche-arriere { left: calc(50vw - 62px); top: auto; bottom: 16px; }
+/* Secours : un monde sans ligne garde la flèche en bas au centre */
+#fleches.sans-ligne #fleche-avant { left: calc(50vw - var(--l) / 2); top: calc(100vh - var(--l) * .8 - 60px); }
+#fleches.sans-ligne #fleche-avant .fleche-plan { transform: perspective(900px) rotateX(52deg); transform-origin: 50% 50%; }
+#fleches.sans-ligne #fleche-avant .fleche-nom { left: 50%; top: 84%; transform: translateX(-50%); }
+/* animations dans le plan de la flèche : « en avant » = vers le haut du dessin. Jamais de mouvement vers l'arrière :
+   au repos elle respire sur place, au clic elle part devant et s'efface, à l'arrivée elle se pose. */
+@keyframes fleche-respire { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes fleche-part { from { transform: none; opacity: 1; } to { transform: translateY(-46%) scale(.8); opacity: 0; } }
+@keyframes fleche-arrive { from { transform: translateY(16%) scale(.82); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fleche-presse { 0%, 100% { transform: scale(1); } 40% { transform: scale(.88); } }
+@keyframes fleche-appel { 0%, 50%, 100% { transform: scale(1); } 25%, 75% { transform: scale(1.16); } }
+#fleche-avant .fleche-corps { animation: fleche-respire 2.4s ease-in-out infinite; }
+#fleche-avant.appel .fleche-corps { animation: fleche-appel 1.1s ease-in-out; }
+#fleches.arrive #fleche-avant .fleche-corps { animation: fleche-arrive .3s cubic-bezier(.2, .8, .3, 1); }
+#fleches.partie #fleche-avant .fleche-corps { opacity: 0; animation: fleche-part .26s cubic-bezier(.45, 0, .9, .6); }
+#fleches.partie :is(.fleche-nom, #fleche-arriere) { opacity: 0; pointer-events: none; }
+#fleches.bas #fleche-avant.presse .fleche-corps { animation: fleche-presse .3s var(--ease); }
+.fleche.appel .dessus path { fill: #FFD60A; stroke: #FFD60A; }
+@media (hover: hover) {
+  .fleche:hover .dessus path { fill: #FFD60A; stroke: #FFD60A; }
 }
+.fleche:focus-visible { outline: none; }
+.fleche:focus-visible .fleche-nom { outline: 3px solid #FFD60A; outline-offset: 2px; }
+#fleche-arriere:focus-visible { outline: 3px solid #FFD60A; outline-offset: 2px; }
+/* En route : son nom et le retour s'effacent ; ils reviennent à l'arrivée */
+#fleches.en-route :is(.fleche-nom, #fleche-arriere) { opacity: 0; pointer-events: none; }
+html:is(.ui-fiche-ouverte, .ui-menu-ouvert, .ui-visionneuse-ouverte) #fleches { visibility: hidden; }
 
 /* =====================================================================================
    3. Rail des mondes : 6 lignes de 34 px (6 × 34 = 204 px, placé à calc(50% − 102px)),
@@ -690,6 +788,42 @@ html[data-monde="hub"] #statut { opacity: 0; visibility: hidden; transition: opa
   color: var(--ivoire);
   text-wrap: balance;
 }
+
+/* ---------- Accueil (OMEGA, 18/12) : l'avatar en énorme à gauche, le nom en capitales grasses sur deux lignes à
+   côté de lui, les portes au milieu, et le petit paragraphe en bas à droite ---------- */
+.chapitre[data-chapitre="hub"] .titre { font-weight: 800; line-height: .86; letter-spacing: -.025em; text-transform: uppercase; white-space: nowrap; }
+.chapitre[data-chapitre="hub"] .titre .mot { display: block; width: max-content; padding-bottom: .06em; margin-bottom: -.06em; }
+.chapitre[data-chapitre="hub"] .titre .mot > span { padding-bottom: .06em; margin-bottom: -.06em; }
+@media (orientation: landscape) {
+  .chapitre[data-chapitre="hub"] .bloc {
+    --larg: calc(71vw - var(--g) - 92px);
+    left: 29vw;
+    top: 4.6vh;
+    bottom: calc(3.4vh + 12px);
+    width: var(--larg);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    transform: none;
+  }
+  .chapitre[data-chapitre="hub"] .titre { font-size: min(10.2vw, 21vh); margin-bottom: 0; }
+  .chapitre[data-chapitre="hub"] .bloc > :is(.role, .texte, .pastille) { margin-left: max(0px, calc(100% - min(27rem, 28vw))); max-width: 27rem; }
+  .chapitre[data-chapitre="hub"] .role { margin-top: auto; margin-bottom: 6px; font-size: clamp(1.125rem, 1.45vw, 1.6rem); }
+  .chapitre[data-chapitre="hub"] .texte { font-size: clamp(1rem, 1.1vw, 1.25rem); }
+  .chapitre[data-chapitre="hub"] .bloc > .pastille { margin-top: 14px; }
+  html[data-monde="hub"] #lisibilite { background: none; }
+}
+/* Tablette couchée : la petite phrase laisse la place aux portes */
+@media (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  .chapitre[data-chapitre="hub"] .bloc > .texte { display: none !important; }
+  .chapitre[data-chapitre="hub"] .bloc > .pastille { margin-top: 6px; white-space: nowrap; font-size: .625rem; }
+}
+/* Sous les portes, seulement leur nom : la place va au grand nom */
+html[data-monde="hub"] .ancre--legende .ancre-desc { display: none; }
+@media (orientation: portrait), (max-width: 1500px), (max-height: 820px) { html[data-monde="hub"] .ancre--legende .ancre-num { display: none; } }
+/* Le nom est déjà en grand sur la page : la signature du haut ne revient que dans les mondes */
+#identite { transition: opacity .4s var(--ease), visibility 0s linear; }
+html[data-monde="hub"] #identite { opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s linear .3s; }
 
 /* ---------- Rôle (accueil), texte courant ---------- */
 .chapitre .role {
@@ -967,8 +1101,8 @@ html[data-intro-rapide] .chapitre :is(.bloc > *, .titre .mot > span) {
 /* Intro : le chrome et le rail arrivent après le titre */
 #chrome,
 #rail { transition: opacity .8s var(--ease); }
-html[data-phase="intro"]:not([data-intro~="chrome"]) :is(#chrome, #rail, #ancres) { opacity: 0; }
-html[data-intro-rapide] :is(#chrome, #rail) { transition-duration: .4s; }
+html[data-phase="intro"]:not([data-intro~="chrome"]) :is(#chrome, #rail, #ancres, #fleches) { opacity: 0; }
+html[data-intro-rapide] :is(#chrome, #rail, #fleches) { transition-duration: .4s; }
 
 /* =====================================================================================
    6. Ancres. interface.js pose .ancre { transform: translate3d(x, y, 0) }.
@@ -1077,6 +1211,15 @@ html[data-intro-rapide] :is(#chrome, #rail) { transition-duration: .4s; }
   align-items: flex-start;
   text-align: left;
   translate: none;
+}
+/* OMEGA (17/12) : fond nuit doux sous les légendes des portes (la ligne jaune passe sur celle de Code) */
+html[data-monde="hub"] #ancres .ancre.ancre--legende { padding: 6px 10px 7px; margin-left: -10px; border-radius: 10px; background: rgba(8, 9, 13, .74); }
+/* écran étroit : « Accueil » du rail toucherait le grand nom */
+@media (orientation: landscape) and (max-width: 1400px) { html[data-monde="hub"] #rail li:not(:hover) .rail-nom { visibility: hidden; } }
+/* écran bas (portable) : étiquettes plus petites et texte plus bas, rien ne se chevauche */
+@media (orientation: landscape) and (max-height: 820px) {
+  html[data-monde="hub"] #ancres .ancre.ancre--legende { padding: 3px 8px 4px; margin-left: -8px; border-radius: 8px; }
+  html[data-monde="hub"] #ancres .ancre--legende .ancre-titre { font-size: 10px; }
 }
 #ancres .ancre.ancre--legende::before,
 #ancres .ancre.ancre--legende::after { content: none; display: none; }
@@ -1563,8 +1706,8 @@ html body .moteur-ui-toast { border-color: var(--ligne); background: var(--panne
 /* Écran d'entrée : pas de défilement ; tout le reste est masqué et non focusable
    (!important : l'emporte sur les styles en ligne qu'interface.js poserait déjà) */
 html[data-phase="entree"] { overflow: hidden; }
-html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fiche, #menu-mobile, #toast, #lisibilite, .menu-plus-panneau),
-html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fiche, #menu-mobile, #toast, .menu-plus-panneau) * {
+html[data-phase="entree"] :is(#chrome, #rail, #fleches, #contenu, #ancres, #curseur, #fiche, #menu-mobile, #toast, #lisibilite, .menu-plus-panneau),
+html[data-phase="entree"] :is(#chrome, #rail, #fleches, #contenu, #ancres, #curseur, #fiche, #menu-mobile, #toast, .menu-plus-panneau) * {
   visibility: hidden !important;
 }
 
@@ -1587,7 +1730,6 @@ html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fich
 /* Tablette : la pastille passe en bas au centre */
 @media (min-width: 768px) and (max-width: 1039px) {
   #statut { top: auto; bottom: 18px; }
-  #defiler { bottom: 62px; }
   html.ui-fiche-ouverte #statut { visibility: hidden; }
   .bloc { width: min(36ch, 46vw); }
 }
@@ -1621,10 +1763,15 @@ html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fich
     max-width: 620px;
     transform: none;
   }
+  .chapitre:not([data-chapitre="contact"]) .bloc,
+  .chapitre:not([data-chapitre="contact"]) .bloc[data-cote="droite"] { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+  .fleche-nom { font-size: .9375rem; padding: 6px 14px 7px; }
   .chapitre[data-chapitre="hub"] .bloc {
-    top: calc(var(--haut) + 56px + env(safe-area-inset-top, 0px));
+    top: calc(var(--haut) + 46px + env(safe-area-inset-top, 0px));
     bottom: auto;
   }
+  .chapitre[data-chapitre="hub"] .titre { font-size: min(14.6vw, 9.5vh); }
+  .chapitre[data-chapitre="hub"] .bloc > .texte { display: none !important; }
   /* Feuille basse (mondes) et feuille haute (accueil) : voile sombre du monde, plein derrière le bloc puis fondu */
   #lisibilite,
   html[data-cote="droite"] #lisibilite {
@@ -1633,7 +1780,7 @@ html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fich
     mask-image: none;
   }
   html[data-monde="hub"] #lisibilite {
-    background: linear-gradient(180deg, var(--voile-texte) 0, var(--voile-texte) 46%, transparent 70%);
+    background: linear-gradient(180deg, var(--voile-texte) 0, var(--voile-texte) 20%, transparent 32%);
   }
   .chapitre .titre { margin-bottom: 12px; }
   .chapitre .titre-projet { font-size: clamp(1.6rem, 6.4vw, 2.4rem); margin-bottom: 10px; }
@@ -1645,6 +1792,13 @@ html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fich
   .chapitre .micro-pied { margin-top: 18px; }
   /* La pastille du chrome descendrait sur la feuille basse : retirée (l'accueil garde la sienne) */
   #statut { display: none; }
+}
+
+/* Tablette debout : le rôle et la pastille sur la même ligne, au-dessus des icônes */
+@media (orientation: portrait) and (min-width: 600px) {
+  .chapitre[data-chapitre="hub"] .bloc { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; }
+  .chapitre[data-chapitre="hub"] .titre { flex: 0 0 100%; font-size: min(13.6vw, 8.6vh); }
+  .chapitre[data-chapitre="hub"] .bloc > :is(.role, .pastille) { margin: 0; }
 }
 
 /* =====================================================================================
@@ -1704,8 +1858,7 @@ html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fich
   }
 
   #statut,
-  #rail,
-  #defiler { display: none !important; }
+  #rail { display: none !important; }
   /* Pas de rail sur mobile : pas de halo du rail */
   body::after { display: none; }
 
@@ -1779,6 +1932,52 @@ html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fich
   .ancre--legende .ancre-desc { display: none; }
 }
 
+/* Téléphone debout peu haut (barres du navigateur, petits modèles) : textes resserrés, les images respirent */
+@media (orientation: portrait) and (max-width: 599px) and (max-height: 780px) {
+  .chapitre[data-chapitre="hub"] .bloc { top: calc(var(--haut) + 38px + env(safe-area-inset-top, 0px)); }
+  .chapitre[data-chapitre="hub"] .titre { font-size: min(14vw, 9.5vh); margin-bottom: 8px; }
+  .chapitre[data-chapitre="hub"] .role { margin-bottom: 0; font-size: 1rem; }
+  .chapitre[data-chapitre="hub"] .bloc > .pastille { margin-top: 8px; padding: 6px 12px; font-size: .625rem; }
+}
+@media (orientation: portrait) and (max-width: 599px) and (max-height: 700px) {
+  .chapitre:not([data-chapitre="contact"]) .bloc,
+  .chapitre:not([data-chapitre="contact"]) .bloc[data-cote="droite"] { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  .chapitre:not([data-chapitre="hub"]) .titre { font-size: 2rem; margin-bottom: 8px; }
+  .chapitre .titre-projet { font-size: 1.5rem; margin-bottom: 6px; }
+  .chapitre:not([data-chapitre="hub"]) .texte { font-size: .875rem; line-height: 1.42; }
+  .chapitre .tags { margin-top: 9px; }
+  .chapitre .actions { margin-top: 10px; }
+  .chapitre .etiquette { margin-bottom: 6px; }
+  .fleche-nom { font-size: .875rem; padding: 4px 12px 5px; }
+}
+
+/* Téléphone couché : peu de hauteur, tout est plus petit et rien ne se chevauche */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --taille-titre: 2rem; }
+  #statut { display: none; }
+  .bloc { top: calc(50% + 20px); width: min(40ch, 43vw); }
+  .chapitre .titre { margin-bottom: 8px; }
+  .chapitre .titre-projet { font-size: 1.4rem; margin-bottom: 6px; }
+  .chapitre .texte { font-size: .8125rem; line-height: 1.42; }
+  .chapitre .tags { margin-top: 8px; gap: 5px; }
+  .chapitre .tags li { font-size: .5625rem; padding: 4px 7px; }
+  .chapitre .actions { margin-top: 10px; gap: 8px; }
+  .chapitre .bouton { min-height: 40px; padding-top: 8px; padding-bottom: 8px; font-size: .8125rem; }
+  .chapitre .micro-pied, .chapitre .aide { display: none; }
+  .chapitre .chiffres-jeu { margin-top: 8px; }
+  .chapitre .chiffres-jeu .chiffre { font-size: 1.4rem; }
+  .fleche-nom { font-size: .8125rem; padding: 4px 11px 5px; }
+  /* accueil : le nom, les portes (leur image suffit), et les deux lignes en bas à droite */
+  .chapitre[data-chapitre="hub"] .bloc { top: 10px; bottom: 12px; }
+  .chapitre[data-chapitre="hub"] .titre { font-size: min(8.7vw, 19vh); }
+  .chapitre[data-chapitre="hub"] .bloc > .texte { display: none !important; }
+  .chapitre[data-chapitre="hub"] .bloc > :is(.role, .pastille) { margin-left: auto; max-width: none; white-space: nowrap; }
+  .chapitre[data-chapitre="hub"] .role { margin-top: auto; margin-bottom: 0; font-size: .9375rem; }
+  .chapitre[data-chapitre="hub"] .bloc > .pastille { margin-top: 5px; padding: 5px 11px; font-size: .5625rem; }
+  html[data-monde="hub"] #ancres .ancre--legende { opacity: 0; pointer-events: none; }
+  html[data-monde="hub"] :is(.fleche-nom, #compteur-mobile) { display: none; }
+}
+
 /* =====================================================================================
    15. Mouvement réduit, impression
    ===================================================================================== */
@@ -1786,7 +1985,7 @@ html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fich
 @media (prefers-reduced-motion: reduce) {
   #statut .statut-point::after,
   .pastille-point::after,
-  .defiler-ligne { animation: none !important; }
+  .fleche-corps { animation: none !important; }
   #rail .rail-nom { transform: none; }
   .chapitre .titre .mot > span { transform: none !important; }
   .chapitre .bloc > .titre { opacity: 0; transition: opacity .3s linear; }
@@ -1808,6 +2007,7 @@ html[data-phase="entree"] :is(#chrome, #rail, #contenu, #ancres, #curseur, #fich
   #lisibilite,
   #chrome,
   #rail,
+  #fleches,
   #ancres,
   #curseur,
   #fiche,

@@ -56,11 +56,11 @@ const DUREE_INTRO = 2.4;            // SPEC_V3 §2.8
 // interface.js CHAPITRES_DEFAUT et au `meta` de chaque module. accent et fond : couleurs des masques.
 // Charte sombre (02/12) : accent et fond = table MONDES de util/studio.js (nuit #08090D pour l'accueil et Contact).
 const META_DEFAUT = [
-  { id: 'hub', numero: '00', lettre: '', nom: 'Accueil', libelle: 'ACCUEIL', hauteurVh: 200, stations: [0.12], contenu: [0, 0.45], raccord: null, decalageCadre: 0.10, accent: '#FFFFFF', fond: '#08090D' },
+  { id: 'hub', numero: '00', lettre: '', nom: 'Accueil', libelle: 'ACCUEIL', hauteurVh: 200, stations: [0.12], contenu: [0, 0.24], raccord: null, decalageCadre: 0.10, accent: '#FFFFFF', fond: '#08090D' },
   { id: 'code', numero: '01', lettre: '', nom: 'Code', libelle: 'CODE', hauteurVh: 360, stations: [0.16, 0.34, 0.52, 0.70, 0.80], contenu: [0.10, 0.88], raccord: null, decalageCadre: 0.12, accent: '#5865F2', fond: '#5865F2' },
   { id: 'depthblitz', numero: '02', lettre: '', nom: 'Depth Blitz', libelle: 'DEPTH BLITZ', hauteurVh: 320, stations: [0.165, 0.3525, 0.54], contenu: [0.10875, 0.5925], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
   { id: 'video', numero: '03', lettre: '', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', hauteurVh: 270, stations: [0.22, 0.46, 0.69], contenu: [0.145, 0.745], raccord: null, decalageCadre: 0.10, accent: '#7A0B12', fond: '#7A0B12' },
-  { id: 'design', numero: '04', lettre: '', nom: 'Design & 3D', libelle: 'DESIGN & 3D', hauteurVh: 280, stations: [0.20, 0.45, 0.70], contenu: [0.13, 0.86], raccord: null, decalageCadre: 0.12, accent: '#8A1552', fond: '#8A1552' },
+  { id: 'design', numero: '04', lettre: '', nom: 'Design & 3D', libelle: 'DESIGN & 3D', hauteurVh: 360, stations: [0.156, 0.351, 0.546, 0.741], contenu: [0.10, 0.87], raccord: null, decalageCadre: 0.12, accent: '#8A1552', fond: '#8A1552' },
   { id: 'contact', numero: '05', lettre: '', nom: 'Contact', libelle: 'CONTACT', hauteurVh: 150, stations: [0.62], contenu: [0.25, 1.0], raccord: null, decalageCadre: 0, accent: '#FFFFFF', fond: '#08090D' },
 ];
 const RE_HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -689,10 +689,10 @@ export function creerMoteur(opts = {}) {
   function emettre(nom, detail) {
     try { bus.dispatchEvent(new CustomEvent(nom, { detail: detail || {} })); } catch (e) { signaler('bus.' + nom, e); }
   }
-  function appelUI(nom, a, b, c) {
+  function appelUI(nom, a, b, c, d) {
     const f = ui && ui[nom];
     if (!estFn(f)) return undefined;
-    try { return f.call(ui, a, b, c); } catch (e) { signaler('ui.' + nom, e); return undefined; }
+    try { return f.call(ui, a, b, c, d); } catch (e) { signaler('ui.' + nom, e); return undefined; }
   }
   function sonJouer(nom, p) {
     if (!son || !estFn(son.jouer)) return;
@@ -1223,6 +1223,36 @@ export function creerMoteur(opts = {}) {
     pose.fov = clamp(num(+pose.fov, 35), 5, 120);
     pose.roulis = normaliserRoulis(num(+pose.roulis, 0));
   }
+
+  // OMEGA (18/12) : flèche au sol. cap(G) : direction du prochain trajet vue par la caméra, en radians (0 = droit
+  // devant, + = vers la droite) ; enRoute : un trajet est en cours ; cible : son arrivée.
+  const _capPose = { position: new THREE.Vector3(), cible: new THREE.Vector3(), fov: 35, roulis: 0 }, _capA = new THREE.Vector3(), _capD = new THREE.Vector3();
+  const infosFleche = {
+    get enRoute() { return !!(defilement && (defilement.cible !== null || Math.abs(defilement.G - defilement.Gbrut) > 0.004)); },
+    get cible() { return defilement ? defilement.cible : null; },
+    // tout près de l'arrivée : la flèche peut reprendre sa place
+    get arrive() { return !!defilement && Math.abs(defilement.G - (defilement.cible !== null ? defilement.cible : defilement.Gbrut)) < 0.02; },
+    // la ligne jaune du monde courant (util/trait.js) et de quoi la projeter : la flèche est posée dessus
+    get ligne() { const e = actif >= 0 ? etats[actif] : null; return (e && e.instance && e.instance.ligne) || null; },
+    get origine() { const e = actif >= 0 ? etats[actif] : null; return e ? e.origine : null; },
+    get finFleche() { const e = actif >= 0 ? etats[actif] : null; return e && e.instance ? num(e.instance.finFleche, 1) : 1; },
+    get intro() { return !!intro; },
+    get camera() { return camera; },
+    dt: 0,
+    cap(Gc) {
+      const e = actif >= 0 ? etats[actif] : null;
+      const plans = e && (largeur / hauteur < 1 && e.plansPortrait ? e.plansPortrait : e.plans);
+      if (!plans || !defilement) return 0;
+      const p0 = clamp(defilement.Gbrut - actif, 0, 1), p1 = clamp(Gc - actif, 0, 1);
+      if (Math.abs(p1 - p0) < 1e-4) return 0;
+      echantillonner(plans, p0, _capPose); _capA.copy(_capPose.position); _capD.subVectors(_capPose.cible, _capPose.position);
+      const yaw = Math.atan2(_capD.x, -_capD.z);
+      echantillonner(plans, p1, _capPose); _capD.subVectors(_capPose.position, _capA);
+      if (Math.hypot(_capD.x, _capD.z) < 0.6) return 0;
+      const a = Math.atan2(_capD.x, -_capD.z) - yaw;
+      return Math.atan2(Math.sin(a), Math.cos(a));
+    },
+  };
 
   // ---------------------------------------------------------------- traversée entre deux mondes
   // Chaque chapitre est un monde à 1 km du suivant. Fenêtre : ±45 vh autour de la frontière (s = 0..1) ;
@@ -2550,7 +2580,8 @@ export function creerMoteur(opts = {}) {
     // 7. son
     majSon(e);
     // 8. interface
-    appelUI('progression', actif, p, G);
+    infosFleche.dt = dt;
+    appelUI('progression', actif, p, G, infosFleche);
     appelUI('majAncres', camera, largeur, hauteur);
     // 9. rendu
     essayer('post.rendre', () => post.rendre(dt));
@@ -3051,6 +3082,18 @@ export function creerMoteur(opts = {}) {
           const z = -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
           const n = v.clone().project(camera);
           return { x: n.x, y: n.y, z, lacet: corrLacet / DEG, tangage: corrTangage / DEG, dc: num(+ambianceDe(e).decalageCadre, 0), aspect: largeur / hauteur };
+        };
+        window.__ligne = (n = 80) => {
+          const e = actif >= 0 ? etats[actif] : null, l = e && e.instance && e.instance.ligne;
+          if (!l) return null;
+          const v = new THREE.Vector3(), r = [];
+          for (let i = 0; i <= n; i++) {
+            l.pointA(i / n, v).add(e.origine);
+            const y = v.y - e.origine.y, z = -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
+            v.project(camera);
+            r.push([+(i / n).toFixed(4), Math.round((v.x * 0.5 + 0.5) * largeur), Math.round((0.5 - v.y * 0.5) * hauteur), +z.toFixed(1), +y.toFixed(2)]);
+          }
+          return { p: l.progression, pts: r };
         };
         window.__snapCam = () => { camSnap = true; snapDecalage = true; };
         window.__cadrage = CADRAGE;

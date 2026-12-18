@@ -26,6 +26,8 @@ import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
 import { creerDecorVideo } from '../util/decor-video.js';
+import { creerPlateau, geoArrondie, geoDalle, textureHalo } from '../util/plateau-video.js';
+import { avatarDuMonde } from '../util/avatar.js?v=1812d';
 
 // ================================================================ constantes générales
 
@@ -37,8 +39,8 @@ const ROUGE_TEXTE = '#FF9C94';            // libellés en capitales (texte du mo
 const TEXTE = '#FFFFFF';                  // textes et chiffres
 const TEXTE_2 = '#F2CDC9';                // texte secondaire (noms de pistes, règle), rose très clair
 const FOND_VIDEO = '#7A0B12';             // fond, brouillard et arrière-plan (= MONDES.video.fond)
-const PROFOND = '#4A060B';                // zones plus profondes : couloirs, boîtes, tranches des panneaux
-const PANNEAU = '#2A0407';                // panneaux (faces des cartes, de la frise et des moniteurs)
+const PROFOND = '#2A060C';                // zones plus profondes : couloirs, boîtes, tranches des panneaux
+const PANNEAU = '#14060A';                // panneaux (faces des cartes, de la frise et des moniteurs)
 const FOND_EMPLACEMENT = '#1A0306';       // cadre sombre des vignettes « Miniature à venir »
 const FILET_EMPLACEMENT = '#FFD9D6';      // filet clair (tireté) des vignettes vides
 const TEINTE_OMBRE = '#1A0205';           // ombres : rouge très sombre (jamais de brun)
@@ -47,8 +49,18 @@ const FILET_CLAIR = 'rgba(255,255,255,0.16)';
 const COULOIR = PROFOND;
 const PISTE_LECTURE = 'rgba(255,255,255,0.18)';
 const TIC_REGLE = 'rgba(255,255,255,0.40)';
-const BORD_ROUGE = 'rgba(255,59,48,0.55)';
-const LIGNE_COTE = '#FFFFFF';             // lignes de cote : elles flottent sur le fond rouge, donc blanches
+const BORD_ROUGE = 'rgba(255,92,82,0.42)';
+// OMEGA (17/12, demande de Paul : moins plat, plus vendeur) : plateau de tournage sombre, écrans lumineux
+const PLATEAU = {
+  couleurs: { nuit: '#0A0308', proche: '#33070E', lueur: '#FF2A2A', rose: '#FF2E88', sol: '#0C0306' },
+  brume: '#26060C',
+  // pied des écrans (x, z du chapitre) : leur reflet dans le sol verni
+  flaques: [
+    { x: 2.6, z: 9.1, largeur: 1.9, force: 0.42, teinte: '#FF2230' }, { x: 5.9, z: 8.7, largeur: 0.8, force: 0.34, teinte: '#25D6EE' },
+    { x: -9, z: -12, largeur: 2.8, force: 0.36, teinte: '#FF3A55' }, { x: -9, z: -12, largeur: 1.0, force: 0.22, teinte: '#3DB8FF' },
+    { x: 7.2, z: -34.8, largeur: 1.7, force: 0.40, teinte: '#FF2A3C' }, { x: 8.9, z: -33.1, largeur: 1.5, force: 0.36, teinte: '#3F78FF' },
+  ],
+};
 const ACCENT_SUIVANT = '#8A1552';         // Design & 3D : champ de sortie (repli si MONDES manque, §0.5 f)
 const ROSE_SORTIE = '#FF5FB0';            // OMEGA (sombre) : reflet au survol de la sortie = rose vif de Design
                                           // (l'accent #8A1552, très sombre, n'éclairerait presque pas)
@@ -85,7 +97,7 @@ export const meta = {
   accent: '#7A0B12', fond: '#7A0B12',     // OMEGA (sombre) : signature du monde = MONDES.video (masques, portail)
   // OMEGA (06/12) : sujets de chaque station (noms de maillages) ; le moteur les garde hors du texte et dans l'écran
   sujetsStations: [
-    ['video-carte-corps-0', 'video-carte-corps-1'],
+    ['video-carte-corps-0', 'video-carte-corps-1', 'video-tuile-corps-0', 'video-tuile-corps-2', 'video-tuile-corps-3'],
     ['video-frise-zone'],                  // la frise dépliée, fixe (le cadre visible part de l'échelle 1e-4)
     ['video-moniteur-corps-1', 'video-moniteur-corps-2', 'video-moniteur-corps-3', 'video-abonner-corps'],
   ],
@@ -109,7 +121,7 @@ const ANCRE_SORTIE = [-1.98, 0.475, Z_SORTIE];
 const P_U = [P_ARR, P_BL0, 0.22, 0.39, 0.46, 0.53, 0.63, 0.69, 0.75, P_BL1, P_EXI];
 
 // Repères des trois groupes (§3.2) : rotation.y = r ; x′ = (cos r, 0, −sin r), normale = (sin r, 0, cos r)
-const G0 = { origine: [3.6, 3.6, 9.0], ry: -0.10 };            // cartes de format (k0)
+const G0 = { origine: [3.72, 3.86, 9.0], ry: -0.10, echelle: 1.08 };            // cartes de format (k0)
 const G1 = { origine: [-9.0, 2.45, -12.0], ry: Math.PI / 4 };  // frise de montage (k1)
 const G2 = { origine: [8.0, 4.2, -34.0], ry: -Math.PI / 4 };   // banc de moniteurs (k2)
 
@@ -122,8 +134,8 @@ const Z_FACE_CARTE = 0.031;
 // plus : les 3 000 € ont leur tuile sur la page. Mètres depuis le coin haut-gauche de chaque carte.
 const CARTES = [
   { nom: 'YouTube', largeur: 3.84, hauteur: 2.16, x: -1.02, toile: [1024, 576], lien: 'youtube', libelleLien: 'Ouvrir la chaîne YouTube',
-    tuiles: [{ cle: 'youtubeAbonnes', libelle: 'ABONNÉS', icone: 'abonnes' }, { cle: 'youtubeVues', libelle: 'VUES', icone: 'vues' },
-      { cle: 'youtubeGains', libelle: 'GAGNÉS', icone: 'gains' }] },
+    tuiles: [{ cle: 'youtubeAbonnes', libelle: 'ABONNÉS', icone: 'abonnes' }, { cle: 'youtubeVideos', libelle: 'VIDÉOS', icone: 'videos' },
+      { cle: 'youtubeVues', libelle: 'VUES', icone: 'vues' }, { cle: 'youtubeGains', libelle: 'GAGNÉS', icone: 'gains' }] },
   { nom: 'TikTok', largeur: 1.62, hauteur: 2.88, x: 2.13, toile: [576, 1024], lien: 'tiktok', libelleLien: 'Ouvrir le compte TikTok',
     tuiles: [{ cle: 'tiktokAbonnes', libelle: 'ABONNÉS', icone: 'tiktok' }] },
 ];
@@ -137,43 +149,35 @@ const PAGE = {
   logo: { x: 1.10, cy: 0.90, l: 0.31, h: 0.22 },          // logo YouTube : rectangle arrondi rouge, triangle blanc
   nom: { x: 1.53, cy: 0.90, px: 0.165 },                   // « Chaîne YouTube » (jamais le nom de la chaîne)
   pastille: { droite: 3.74, cy: 0.90, h: 0.21, px: 0.085, cal: 0.12, pad: 0.075, ecart: 0.055 },   // au bout de la ligne du nom
-  tuiles: { x: 0.10, y: 1.16, l: 3.64, h: 0.86, ecart: 0.10 },
+  vignettes: { x: 0.10, y: 1.17, l: 1.16, h: 0.6525, ecart: 0.08 },   // les trois dernières vidéos (vraies miniatures)
 };
 const PROFIL = {
-  logo: { cx: 0.81, cy: 0.66, h: 0.62 },                   // note TikTok (cyan, rose, blanc)
-  lecture: { cx: 0.66, cy: 1.42, r: 0.21 },                // ▶ en pause, discret
-  pictos: { x: 1.36, y0: 1.18, pas: 0.25, taille: 0.15 },  // cœur, bulle, partage : pictos seuls, aucun nombre
-  tuiles: { x: 0.12, y: 1.86, l: 1.38, h: 0.82, ecart: 0 },
-  barre: { x: 0.12, y: 2.75, l: 1.38, h: 0.024, part: 0.38 },
+  logo: { cx: 0.70, cy: 1.02, h: 0.98 },                   // note TikTok (cyan, rose, blanc)
+  pictos: { x: 1.33, y0: 1.20, pas: 0.28, taille: 0.17 },  // cœur, bulle, partage : pictos seuls, aucun nombre
 };
-// tuile chiffrée : icône ronde et libellé en haut, chiffre en dessous (taille commune à toutes les tuiles)
-const TUILE = { r: 0.07, pad: 0.11, icone: 0.30, ecartLibelle: 0.085, pxLibelle: 0.08, chiffreMax: 0.34, basChiffre: 0.15, filet: 0.006 };
-const FONDS_ICONES = { abonnes: ACCENT, vues: ACCENT, gains: '#FFC23D', tiktok: '#FE2C55' };
+// OMEGA (17/12) : les chiffres sont des plaques en relief, posées devant les écrans ; ils se comptent à l'arrivée.
+// Largeurs calculées sur le texte (même taille de chiffre partout) ; l : largeur totale de la rangée YouTube (m).
+const PLAQUES = {
+  // OMEGA (18/12) : 4 plaques YouTube (le nombre de vidéos en plus) : rangée élargie de 3,96 à 4,30 m
+  y: -1.30, z: 0.26, h: 0.88, ep: 0.12, r: 0.13, pad: 0.15, ecart: 0.09, l: 4.30, lTiktok: 1.50, chiffreMax: 0.40, case: [512, 340],
+  icone: 0.27, libelle: 0.095, duree: 1.35, entree: 0.11, oubli: 0.42,
+  teintes: {
+    abonnes: ['#FF5A4E', '#D3081F', '#FF3B30'], videos: ['#FF8A4C', '#C2380C', '#FF6A2B'], vues: ['#FF5C9E', '#B4104F', '#FF3D8A'],
+    gains: ['#FFD95E', '#F39200', '#FFB020'], tiktok: ['#3A3D4C', '#12131A', '#25F4EE'],
+  },
+};
+const BOUTON_LECTURE = { l: 1.28, h: 0.90, ep: 0.30, r: 0.26, position: [-2.66, 1.34, 0.42], rotation: [0.06, 0.32, 0.09], bob: 0.06, periode: 6 };
 const ROUGE_YOUTUBE = '#FF0000', TIKTOK_CYAN = '#25F4EE', TIKTOK_ROSE = '#FE2C55', OR_ENCRE = '#3A2300';
 // Caméscope qui « filme » le visiteur, à droite de la carte TikTok (repère du groupe des cartes)
-const CAMESCOPE = { position: [3.95, 1.05, 0.15], echelle: 1.55, visee: [7, -1.2, 0], bob: 0.08, periode: 7, pan: 0.14, rec: 0.7 };
+const CAMESCOPE = { position: [3.18, 1.98, 0.15], echelle: 1.35, visee: [7, -1.2, 0], bob: 0.08, periode: 7, pan: 0.14, rec: 0.7 };
 // OMEGA (04/12) : images clés en losange sur les clips de la frise (x des pistes, dans les clips) ; bouton
 // « S'ABONNER » sous le petit moniteur de droite du banc, cliqué par un curseur toutes les `cycle` secondes
-const CLES = { rayon: 0.068, z: 0.082, aplat: 0.5, pistes: { V2: [-1.98, -1.30, 1.32, 1.98], V1: [-1.70, -0.81, 0.03, 1.70, 2.83] } };
+const CLES = { rayon: 0.068, z: 0.082, aplat: 0.5, pistes: { V2: [-1.98, -1.30, 1.32, 1.98] } };
 // (le curseur arrive et repart par la droite, à hauteur du bouton : la ligne jaune passe juste en dessous)
 const ABONNER = { position: [1.28, -2.79, 0.22], l: 1.46, h: 0.38, p: 0.12, toile: [512, 266], cycle: 8,
   curseurDepart: [1.32, -0.02, 0.30], curseurClic: [0.55, 0.0, 0.095], curseurFin: [1.28, 0.12, 0.30] };
-const NOM_SECOURS = { px: 0.30, ligne: 0.58 };
-// Prisme ▶ (primitive du monde) : flotte, ne tourne pas
-const PRISME = { rayon: 0.42, epaisseur: 0.22, position: [1.11, 2.05, 0.30], bob: 0.10, periode: 6 };
 const OMBRE_CARTES = { x: 3.6, z: 9.0, h: 2.16, rx: 6.2, rz: 1.0, k: 0.18 };
-const OMBRE_PRISME = { x: 4.675, z: 9.409, h: 5.286, rx: 0.9, rz: 0.5, k: 0.22 };
-
-// Lignes de cote (repère du groupe) et libellés de l'atlas (une rangée par libellé)
-const TIC = 0.08;
-const QUAD_COTE = [3.84, 0.24];
-const RANGEES_COTES = 4;
-const TEXTES_COTES = ['16:9', '9:16', '16:9 · À LA UNE', ''];
-const COTES_K0 = [
-  { x0: -2.94, x1: 0.90, y: 1.38, rappel: [1.14, 1.48], rangee: 0, libelle: [-1.02, 1.62] },
-  { x0: 1.32, x1: 2.94, y: 1.74, rappel: [1.50, 1.84], rangee: 1, libelle: [2.13, 1.98] },
-];
-const COTE_K2 = { x0: -2.50, x1: 2.50, y: 2.8625, rappel: [2.6225, 2.9625], rangee: 2, libelle: [0, 3.1025] };
+const OMBRE_PRISME = { x: 0.95, z: 9.2, h: 5.286, rx: 0.9, rz: 0.5, k: 0.22 };
 
 // ---------------------------------------------------------------- k1 : la frise (§3.4)
 // G1 → F (pivot au milieu du bord gauche, échelle uniforme) → C (mêmes coordonnées que G1)
@@ -182,10 +186,10 @@ const FRISE = { l: 6.84, h: 3.10, y: -0.15, gauche: -3.42, haut: 1.40, bas: -1.7
 const X_PISTE = [-2.28, 3.30];            // début et fin des pistes (règle : 1 m = 1 s)
 const CLIP = { h: 0.46, r: 0.06, ep: 0.06, z: 0.010 };
 const PISTES = [
-  { code: 'V2', nom: 'HABILLAGE', y: 0.75, debut: 0.39, rouge: true, clips: [[-2.10, -1.18], [1.20, 2.10]] },
-  { code: 'V1', nom: 'MONTAGE', y: 0.09, debut: 0.35, rouge: false,
+  { code: 'V2', nom: 'HABILLAGE', y: 0.75, debut: 0.39, teinte: '#FF3D8A', textes: ['TITRE', 'ZOOM'], clips: [[-2.10, -1.18], [1.20, 2.10]] },
+  { code: 'V1', nom: 'MONTAGE', y: 0.09, debut: 0.35, teinte: '#FFFFFF', h: 0.54, images: true,
     clips: [[-2.28, -1.18], [-1.12, -0.50], [-0.44, 0.51], [0.57, 1.05], [1.11, 2.29], [2.35, 3.30]] },
-  { code: 'A1', nom: 'RYTHME', y: -0.57, debut: 0.37, rouge: false, onde: true,
+  { code: 'A1', nom: 'RYTHME', y: -0.57, debut: 0.37, teinte: '#1EA7FF', onde: true,
     clips: [[-2.28, -0.50], [-0.44, 1.05], [1.11, 3.30]] },
 ];
 const DUREE_PISTE = 0.04;                 // chaque étape s'assemble sur 0,04 de p
@@ -198,6 +202,9 @@ const TETE = {
   polygone: [[-0.0175, 0], [0.0175, 0], [0.0175, 2.963], [0.12, 3.04], [0.12, 3.21], [-0.12, 3.21], [-0.12, 3.04], [-0.0175, 2.963]],
   ep: 0.035, y: -1.45, z: 0.10,
 };
+// OMEGA (17/12) : écran d'aperçu au-dessus de la frise : l'image du clip sous la tête de lecture
+const APERCU = { l: 2.96, h: 1.72, r: 0.11, y: 2.40, marge: 0.07 };
+const MONTAGE = { cellule: [512, 288], bandeau: 64 };   // atlas : trois miniatures, puis les libellés des titres
 const TIMECODE = { l: 0.88, h: 0.22, position: [-2.86, 1.26, 0.010], toile: [512, 128] };
 const RESSORT_TETE = { raideur: 120, zeta: 0.8 };
 const DUREE_TAP = 1.5;                    // s : le doigt tient la tête de lecture
@@ -206,6 +213,9 @@ const OMBRE_FRISE = { h: 0.75, rx: 2.6, rz: 2.6, k: 0.16 };
 
 // ---------------------------------------------------------------- k2 : moniteurs « à la une » (§3.5)
 const EPAISSEUR_MONITEUR = 0.08;          // face avant à z′ +0,04
+const RAYON_MONITEUR = 0.09;
+// lueur de chaque écran, prise dans sa miniature : [teinte, force, décalage x]
+const LUEURS_BANC = [[['#FF1F2E', 0.72, -1.1], ['#2F55FF', 0.80, 1.1]], [['#FF4A58', 0.28, 0]], [['#FF8A3D', 0.26, 0]]];
 const Z_CHROME = 0.041, Z_EMPLACEMENT = 0.046, Z_REMPLISSAGE = 0.045;
 const PX_M = 204.8;                       // px/m des faces de moniteur (pleine résolution)
 const M_GRAND = {
@@ -236,7 +246,7 @@ const PLANS = [
   { p: P_BL0, position: [0.6, 3.6, 24.8], cible: [1.4, 3.45, 4.0], fov: 34 },          // fin du fondu d'arrivée
   { p: 0.22, position: [2.302, 3.65, 21.935], cible: [3.6, 3.75, 9.0], fov: 34 },      // k0 · texte à gauche
   { p: 0.34, position: [-2.6, 3.6, 8.0], cible: [-8.5, 2.9, -8.0], fov: 34 },
-  { p: 0.46, position: [1.253, 3.2, -3.161], cible: [-8.293, 2.3, -12.707], fov: 34 }, // k1 · texte à droite
+  { p: 0.46, position: [1.253, 3.95, -3.161], cible: [-8.293, 3.08, -12.707], fov: 34 }, // k1 · texte à droite
   { p: 0.575, position: [-2.2, 3.7, -13.5], cible: [-4.3, 3.6, -37.5], fov: 34 },
   { p: 0.625, position: [-2.3, 4.2, -19.5], cible: [8.0, 4.3, -33.0], fov: 34 },
   { p: 0.69, position: [-1.899, 4.6, -24.808], cible: [7.646, 4.47, -34.354], fov: 34 }, // k2 · texte à gauche
@@ -248,8 +258,8 @@ const PLANS = [
 ];
 // Portrait : texte dans une feuille basse d'environ 40vh, sujets dans les 55 % du haut ; le reste comme en paysage
 const RETOUCHES_PORTRAIT = [
-  { p: 0.22, position: [2.252, 4.3, 22.433], cible: [3.6, 1.35, 9.0] },
-  { p: 0.46, position: [1.607, 3.4, -1.393], cible: [-9.0, -0.675, -12.0] },
+  { p: 0.22, position: [2.07, 4.05, 24.25], cible: [3.55, 1.25, 9.0] },
+  { p: 0.46, position: [1.607, 4.1, -1.393], cible: [-9.0, 0.10, -12.0] },
   { p: 0.625, position: [-2.3, 4.2, -19.5], cible: [8.0, 3.0, -33.0] },
   { p: 0.69, position: [-1.192, 4.8, -24.808], cible: [8.0, 2.045, -34.0] },
   { p: 0.75, position: [-2.0, 4.8, -27.5], cible: [6.5, 1.7, -33.6] },  // banc en haut, pointe (point 10) à gauche
@@ -277,21 +287,16 @@ const DECOR = {
     { boite: [-12, -5, 1.2, 8, -47, -28], n: 3 },                                    // à gauche, vers la sortie
     { boite: [-10, 10, 6.3, 9.2, -59, -50], n: 2, regard: [0, 3.45, -48] },          // autour du seuil
   ],
-  bokeh: [
-    { boite: [-6, 16, 0, 12, -14, -2], n: 8 },        // fond de k0
-    { boite: [-30, -18, 0, 12, -34, -14], n: 8 },     // fond de k1
-    { boite: [16, 30, 0, 12, -52, -32], n: 8 },       // fond de k2
-    { boite: [-16, 16, 0, 12, -82, -66], n: 6 },      // derrière le seuil
-  ],
   interdits: [
     [0, 9.0, 0.8, 6.6, 7.0, 11.5],                    // cartes et caméscope (k0)
-    [-12.2, -5.8, 0.4, 4.4, -15.2, -8.8],             // frise (k1)
+    [-12.2, -5.8, 0.4, 6.4, -15.2, -8.8],             // frise et aperçu (k1)
     [5.6, 10.4, 0.4, 7.4, -36.6, -31.4],              // banc (k2)
     [-3.2, 3.2, 0, 7.2, -62, -57],                    // seuil de sortie
   ],
   // [caméra, sujet, demi-taille du sujet en m] : tube autour de la ligne + cône de la taille du sujet (paysage et
   // portrait) ; aucune icône n'y passe, ni devant ni derrière le sujet à l'écran
   vues: [
+    [[2.302, 3.65, 21.935], [-4.0, 3.2, 9.0], 2.6],    // bloc de texte de la première station
     [[2.302, 3.65, 21.935], [3.8, 3.4, 9.0], 4.0], [[2.252, 4.3, 22.433], [3.8, 3.0, 9.0], 4.0],
     [[1.253, 3.2, -3.161], [-9.0, 2.45, -12.0], 3.8], [[1.607, 3.4, -1.393], [-9.0, 2.0, -12.0], 3.8],
     [[-1.899, 4.6, -24.808], [8.0, 4.2, -34.0], 3.4], [[-1.192, 4.8, -24.808], [8.0, 3.4, -34.0], 3.4],
@@ -302,7 +307,7 @@ const DECOR = {
   // pellicules : une derrière chaque station, au-dessus de son sujet, tournée vers la caméra de la station
   pellicules: [
     { centre: [5.2, 10.0, -3.0], regard: [2.302, 3.65, 21.935], longueur: 14, rayon: 16, inclinaison: -0.05, onde: 0.25 },
-    { centre: [-16.5, 6.6, -19.5], regard: [1.253, 3.2, -3.161], longueur: 12, rayon: 14, inclinaison: 0.05, onde: 0.25 },
+    { centre: [-16.5, 10.4, -19.5], regard: [1.253, 3.2, -3.161], longueur: 12, rayon: 14, inclinaison: 0.05, onde: 0.25 },
     { centre: [17.0, 11.2, -44.0], regard: [-1.899, 4.6, -24.808], longueur: 14, rayon: 16, inclinaison: -0.04, onde: 0.25 },
   ],
 };
@@ -476,30 +481,6 @@ function quadsFusionnes(liste) {
   return geo;
 }
 
-// Atlas des cotes (logique W × H, une rangée par libellé) : capitales mono interlettrées, centrées
-function dessinerAtlasCotes(g, textes, { W = 1024, H = 256, rangees = 3, couleur, px = 40 } = {}) {
-  const hR = H / rangees;
-  g.clearRect(0, 0, W, H);
-  g.fillStyle = couleur || TEXTE;
-  g.textBaseline = 'middle';
-  g.textAlign = 'left';
-  textes.forEach((t, i) => {
-    const txt = String(t || '').toUpperCase();
-    if (!txt) return;
-    let taille = px;
-    g.font = police(taille);
-    let cw = g.measureText('0').width || taille * 0.6;
-    let larg = largeurEspacee(g, txt, cw, taille * 0.08);
-    if (larg > W - 40) {
-      taille *= (W - 40) / larg;
-      g.font = police(taille);
-      cw = g.measureText('0').width || taille * 0.6;
-      larg = largeurEspacee(g, txt, cw, taille * 0.08);
-    }
-    texteEspace(g, txt, (W - larg) / 2, hR * (i + 0.5), cw, taille * 0.08);
-  });
-}
-
 // Ombre de carte : rectangle arrondi flou, teinte chaude, alpha seul ; 256 × 128 (basse : moitié).
 // Le rectangle occupe OMBRE_FX × OMBRE_FY de la toile, le flou remplit la marge.
 const OMBRE_FX = 0.84, OMBRE_FY = 0.68;
@@ -619,64 +600,99 @@ function composerBanniere(img, rapport) {
 function fondCarte(g, W, H) {
   g.clearRect(0, 0, W, H);
   const gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, '#3A070D');
+  gr.addColorStop(0, '#3B0A12');
+  gr.addColorStop(0.55, '#1B070C');
   gr.addColorStop(1, PANNEAU);
   g.fillStyle = gr;
   g.fillRect(0, 0, W, H);
-  g.strokeStyle = BORD_ROUGE;
-  g.lineWidth = 2;
-  g.strokeRect(1, 1, W - 2, H - 2);
+}
+// liseré lumineux d'un écran à coins arrondis : vif en haut, éteint en bas
+function lisere(g, W, H, r, haut, bas) {
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, haut);
+  gr.addColorStop(1, bas);
+  g.strokeStyle = gr;
+  g.lineWidth = 4;
+  rectArrondi(g, 2, 2, W - 4, H - 4, r - 2);
+  g.stroke();
+}
+// image en remplissage (« cover ») dans un rectangle
+function couvrir(g, im, x, y, l, h) {
+  const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+  if (!(iw > 0 && ih > 0)) return;
+  const k = Math.max(l / iw, h / ih), sw = l / k, sh = h / k;
+  g.drawImage(im, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, l, h);
 }
 
-// Icône ronde d'une tuile (centre cx, cy ; diamètre d) : glyphe blanc sur fond de couleur, « € » à l'encre sur l'or
-function dessinerIcone(g, type, cx, cy, d) {
-  const fond = FONDS_ICONES[type] || ACCENT;
-  g.fillStyle = fond;
-  g.beginPath();
-  g.arc(cx, cy, d / 2, 0, DEUX_PI);
-  g.fill();
-  const s = d * 0.56;
-  g.fillStyle = TEXTE;
-  if (type === 'abonnes' || type === 'tiktok') {
-    // silhouette : tête et épaules
-    g.beginPath();
-    g.arc(cx, cy - s * 0.20, s * 0.22, 0, DEUX_PI);
-    g.fill();
-    g.beginPath();
-    g.ellipse(cx, cy + s * 0.46, s * 0.40, s * 0.34, 0, Math.PI, DEUX_PI);
-    g.closePath();
-    g.fill();
-  } else if (type === 'vues') {
-    // œil
-    g.beginPath();
-    g.moveTo(cx - s * 0.52, cy);
-    g.quadraticCurveTo(cx, cy - s * 0.50, cx + s * 0.52, cy);
-    g.quadraticCurveTo(cx, cy + s * 0.50, cx - s * 0.52, cy);
-    g.closePath();
-    g.fill();
-    g.fillStyle = fond;
-    g.beginPath();
-    g.arc(cx, cy, s * 0.19, 0, DEUX_PI);
-    g.fill();
-    g.fillStyle = TEXTE;
-    g.beginPath();
-    g.arc(cx, cy, s * 0.09, 0, DEUX_PI);
-    g.fill();
+// Plaque chiffrée (case de l'atlas, logique en mètres × K) : dégradé de couleur, reflet, icône, libellé, chiffre
+function dessinerPlaque(g, x0, y0, K, l, h, plaque, texte, s) {
+  const M = (m) => m * K, P = PLAQUES, or = plaque.icone === 'gains';
+  const [clair, fonce] = P.teintes[plaque.icone];
+  g.save();
+  g.translate(x0, y0);
+  g.beginPath(); g.rect(0, 0, M(l), M(h)); g.clip();
+  const gr = g.createLinearGradient(0, 0, M(l) * 0.55, M(h));
+  gr.addColorStop(0, clair); gr.addColorStop(1, fonce);
+  g.fillStyle = gr; g.fillRect(0, 0, M(l), M(h));
+  // reflet oblique
+  g.fillStyle = 'rgba(255,255,255,0.13)';
+  g.beginPath(); g.moveTo(M(l * 0.52), 0); g.lineTo(M(l * 0.86), 0); g.lineTo(M(l * 0.58), M(h)); g.lineTo(M(l * 0.24), M(h)); g.closePath(); g.fill();
+  if (plaque.icone === 'tiktok') {
+    const a = g.createLinearGradient(0, 0, M(l), 0);
+    a.addColorStop(0, TIKTOK_CYAN); a.addColorStop(0.5, '#FFFFFF'); a.addColorStop(1, TIKTOK_ROSE);
+    g.strokeStyle = a; g.lineWidth = M(0.028);
+  } else { g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = M(0.016); }
+  rectArrondi(g, M(0.012), M(0.012), M(l - 0.024), M(h - 0.024), M(P.r)); g.stroke();
+  const encre = or ? OR_ENCRE : TEXTE;
+  const d = P.icone, cy = P.pad + d / 2;
+  // pastille de l'icône : blanche, glyphe de la couleur de la plaque
+  g.fillStyle = or ? '#3A2300' : '#FFFFFF';
+  g.beginPath(); g.arc(M(P.pad + d / 2), M(cy), M(d / 2), 0, DEUX_PI); g.fill();
+  glyphePlaque(g, plaque.icone, M(P.pad + d / 2), M(cy), M(d * 0.62), or ? '#FFD95E' : (plaque.icone === 'tiktok' ? '#12131A' : fonce));
+  g.fillStyle = encre;
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = policeTitre(M(P.libelle));
+  interlettrage(g, (0.08 * M(P.libelle)).toFixed(2) + 'px');
+  g.fillText(plaque.libelle, M(P.pad + d + 0.09), M(cy + 0.006));
+  interlettrage(g, '0px');
+  g.font = policeTitre(M(s));
+  interlettrage(g, (-0.02 * M(s)).toFixed(2) + 'px');
+  // OMEGA (18/12) : si la police est arrivée après la mise en page (largeurs mesurées avec la police de repli),
+  // le chiffre rétrécit pour tenir dans sa plaque au lieu d'être coupé (« 3 000 € »)
+  const wC = g.measureText(texte).width, maxC = M(l - 2 * P.pad + 0.02);
+  if (wC > maxC && wC > 0) { const px = M(s) * maxC / wC; g.font = policeTitre(px); interlettrage(g, (-0.02 * px).toFixed(2) + 'px'); }
+  g.textBaseline = 'alphabetic';
+  if (!or) { g.shadowColor = 'rgba(0,0,0,0.28)'; g.shadowBlur = M(0.03); g.shadowOffsetY = M(0.012); }
+  g.fillText(texte, M(P.pad - 0.01), M(h - 0.155));
+  interlettrage(g, '0px');
+  g.restore();
+}
+function glyphePlaque(g, type, cx, cy, s, couleur) {
+  g.fillStyle = couleur;
+  if (type === 'vues') {
+    g.beginPath(); g.moveTo(cx - s * 0.56, cy); g.quadraticCurveTo(cx, cy - s * 0.66, cx + s * 0.56, cy); g.quadraticCurveTo(cx, cy + s * 0.66, cx - s * 0.56, cy); g.fill();
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(cx, cy, s * 0.2, 0, DEUX_PI); g.fill();
+    g.fillStyle = couleur; g.beginPath(); g.arc(cx, cy, s * 0.1, 0, DEUX_PI); g.fill();
+  } else if (type === 'videos') {
+    const r = s * 0.5;
+    g.beginPath(); g.moveTo(cx - r * 0.62, cy - r * 0.78); g.lineTo(cx + r * 0.86, cy); g.lineTo(cx - r * 0.62, cy + r * 0.78); g.closePath(); g.fill();
   } else if (type === 'gains') {
-    // pièce : filet intérieur et « € » à l'encre sombre
-    g.strokeStyle = OR_ENCRE;
-    g.globalAlpha = 0.35;
-    g.lineWidth = d * 0.035;
-    g.beginPath();
-    g.arc(cx, cy, d * 0.39, 0, DEUX_PI);
-    g.stroke();
-    g.globalAlpha = 1;
-    g.fillStyle = OR_ENCRE;
-    g.font = policeTitre(d * 0.52);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('€', cx, cy + d * 0.03);
+    g.font = policeTitre(s * 1.05); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('€', cx, cy + s * 0.05);
+  } else {
+    g.beginPath(); g.arc(cx, cy - s * 0.2, s * 0.23, 0, DEUX_PI); g.fill();
+    g.beginPath(); g.ellipse(cx, cy + s * 0.46, s * 0.42, s * 0.36, 0, Math.PI, DEUX_PI); g.closePath(); g.fill();
   }
+}
+// « 25,8 k », « 3 000 € » : le nombre à la part f (0 → 1), même écriture ; à 1, la chaîne exacte de contenu.js
+function compter(figure, f) {
+  if (f >= 1) return figure;
+  const m = /^(\d[\d\s\u00a0\u202f]*)(?:,(\d+))?(.*)$/.exec(figure);
+  if (!m) return figure;
+  const sep = (/[\s\u00a0\u202f]/.exec(m[1].trim()) || [''])[0];
+  const fin = m[1].slice(m[1].trimEnd().length);
+  const dec = m[2] ? m[2].length : 0;
+  const v = (parseFloat(m[1].replace(/\D/g, '') + (dec ? '.' + m[2] : '')) * f).toFixed(dec).split('.');
+  return v[0].replace(/\B(?=(\d{3})+$)/g, sep) + (dec ? ',' + v[1] : '') + fin + m[3];
 }
 
 // Calendrier (pastille « DEPUIS 2018 ») : en-tête plein, anneaux, corps sombre à six cases
@@ -721,45 +737,9 @@ function dessinerPastille(g, M, texte) {
   return x;
 }
 
-// Rangée de tuiles chiffrées dans la boîte z = { x, y, l, h, ecart } ; s : taille commune des chiffres (m)
-function dessinerTuiles(g, M, tuiles, z, s) {
-  const n = tuiles.length;
-  if (!n) return;
-  const T = TUILE;
-  const l = (z.l - z.ecart * (n - 1)) / n;
-  for (let i = 0; i < n; i++) {
-    const t = tuiles[i];
-    const x = z.x + i * (l + z.ecart), y = z.y;
-    rectArrondi(g, M(x), M(y), M(l), M(z.h), M(T.r));
-    g.fillStyle = PROFOND;
-    g.fill();
-    g.lineWidth = Math.max(1, M(T.filet));
-    g.strokeStyle = BORD_ROUGE;
-    g.stroke();
-    const cy = y + T.pad + T.icone / 2;
-    dessinerIcone(g, t.icone, M(x + T.pad + T.icone / 2), M(cy), M(T.icone));
-    // libellé en capitales (Outfit 500 rose très clair, interlettrage 0,1em) à droite de l'icône
-    const pxL = M(T.pxLibelle);
-    g.font = police(pxL);
-    g.fillStyle = TEXTE_2;
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
-    const cw = g.measureText('0').width || pxL * 0.6;
-    texteEspace(g, t.libelle, M(x + T.pad + T.icone + T.ecartLibelle), M(cy + 0.004), cw, pxL * 0.1);
-    // chiffre (Outfit 600 blanc, interlettrage −0,02em)
-    const pxC = M(s);
-    g.font = policeTitre(pxC);
-    interlettrage(g, (-0.02 * pxC).toFixed(3) + 'px');
-    g.fillStyle = TEXTE;
-    g.textBaseline = 'alphabetic';
-    g.fillText(t.figure, M(x + T.pad), M(y + z.h - T.basChiffre));
-    interlettrage(g, '0px');
-  }
-}
-
 // Page de chaîne YouTube (logique : mètres × K) : bannière sans le nom, pastille, avatar, logo, « Chaîne YouTube »,
 // tuiles. Sans chiffre, la page reste sans tuile (jamais un nombre de remplacement).
-function dessinerPageYoutube(g, carte, K, tuiles, s, debut, imgs) {
+function dessinerPageYoutube(g, carte, K, debut, imgs) {
   const M = (m) => m * K;
   fondCarte(g, M(carte.largeur), M(carte.hauteur));
   const B = PAGE.banniere;
@@ -823,7 +803,20 @@ function dessinerPageYoutube(g, carte, K, tuiles, s, debut, imgs) {
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   g.fillText(nom, M(N.x), M(N.cy + 0.008));
-  dessinerTuiles(g, M, tuiles, PAGE.tuiles, s);
+  // trois dernières vidéos de la chaîne : vraies miniatures, bouton lecture
+  const Vg = PAGE.vignettes;
+  for (let i = 0; i < 3; i++) {
+    const im = imgs.videos && imgs.videos[i];
+    const x = Vg.x + i * (Vg.l + Vg.ecart);
+    g.save();
+    rectArrondi(g, M(x), M(Vg.y), M(Vg.l), M(Vg.h), M(0.06));
+    g.clip();
+    g.fillStyle = FOND_EMPLACEMENT;
+    g.fillRect(M(x), M(Vg.y), M(Vg.l), M(Vg.h));
+    if (im) couvrir(g, im, M(x), M(Vg.y), M(Vg.l), M(Vg.h));
+    g.restore();
+  }
+  lisere(g, M(carte.largeur), M(carte.hauteur), M(0.14), 'rgba(255,150,140,0.95)', 'rgba(255,59,48,0.25)');
 }
 
 // Note TikTok d'un seul tracé (anneau, tige, fanion) ; centre (cx, cy), hauteur h, couleur du trait déjà posée
@@ -880,9 +873,19 @@ function partagePicto(g, cx, cy, s) {
 
 // Écran TikTok vertical (logique : mètres × K) : logo, ▶ en pause, pictos, tuile « abonnés », barre de lecture.
 // Sans chiffre : le nom de la plateforme à la place de la tuile.
-function dessinerEcranTiktok(g, carte, K, tuiles, s) {
+function dessinerEcranTiktok(g, carte, K) {
   const M = (m) => m * K;
-  fondCarte(g, M(carte.largeur), M(carte.hauteur));
+  // OMEGA (17/12) : écran de téléphone, nuit cyan et rose
+  const Wt = M(carte.largeur), Ht = M(carte.hauteur);
+  g.fillStyle = '#0B0B11';
+  g.fillRect(0, 0, Wt, Ht);
+  for (const [gx, gy, c] of [[0, 0.16, '37,244,238'], [1, 0.62, '254,44,85']]) {
+    const r = g.createRadialGradient(gx * Wt, gy * Ht, 0, gx * Wt, gy * Ht, Wt * 1.05);
+    r.addColorStop(0, 'rgba(' + c + ',0.55)'); r.addColorStop(1, 'rgba(' + c + ',0)');
+    g.fillStyle = r; g.fillRect(0, 0, Wt, Ht);
+  }
+  g.fillStyle = '#000000';
+  rectArrondi(g, M(carte.largeur / 2 - 0.2), M(0.11), M(0.4), M(0.1), M(0.05)); g.fill();
   const Lo = PROFIL.logo, o = Lo.h * 0.035;
   g.strokeStyle = TIKTOK_CYAN;
   noteTiktok(g, M(Lo.cx - o), M(Lo.cy - o), M(Lo.h));
@@ -890,21 +893,6 @@ function dessinerEcranTiktok(g, carte, K, tuiles, s) {
   noteTiktok(g, M(Lo.cx + o), M(Lo.cy + o), M(Lo.h));
   g.strokeStyle = TEXTE;
   noteTiktok(g, M(Lo.cx), M(Lo.cy), M(Lo.h));
-  // ▶ en pause, discret
-  const Le = PROFIL.lecture;
-  g.globalAlpha = 0.22;
-  g.strokeStyle = TEXTE;
-  g.lineWidth = M(0.018);
-  g.beginPath();
-  g.arc(M(Le.cx), M(Le.cy), M(Le.r), 0, DEUX_PI);
-  g.stroke();
-  g.fillStyle = TEXTE;
-  g.beginPath();
-  g.moveTo(M(Le.cx - Le.r * 0.32), M(Le.cy - Le.r * 0.42));
-  g.lineTo(M(Le.cx + Le.r * 0.46), M(Le.cy));
-  g.lineTo(M(Le.cx - Le.r * 0.32), M(Le.cy + Le.r * 0.42));
-  g.closePath();
-  g.fill();
   // colonne de pictos
   const Pi = PROFIL.pictos;
   g.globalAlpha = 0.92;
@@ -913,28 +901,7 @@ function dessinerEcranTiktok(g, carte, K, tuiles, s) {
   bullePicto(g, M(Pi.x), M(Pi.y0 + Pi.pas), M(Pi.taille));
   partagePicto(g, M(Pi.x), M(Pi.y0 + 2 * Pi.pas), M(Pi.taille));
   g.globalAlpha = 1;
-  const Z = PROFIL.tuiles;
-  if (tuiles.length) {
-    dessinerTuiles(g, M, tuiles, Z, s);
-  } else {
-    g.font = policeTitre(M(NOM_SECOURS.px));
-    g.fillStyle = TEXTE;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(carte.nom, M(carte.largeur / 2), M(Z.y + Z.h / 2));
-    g.textAlign = 'left';
-  }
-  // barre de lecture
-  const Ba = PROFIL.barre;
-  rectArrondi(g, M(Ba.x), M(Ba.y), M(Ba.l), M(Ba.h), M(Ba.h / 2));
-  g.fillStyle = 'rgba(255,255,255,0.20)';
-  g.fill();
-  rectArrondi(g, M(Ba.x), M(Ba.y), M(Ba.l * Ba.part), M(Ba.h), M(Ba.h / 2));
-  g.fillStyle = TEXTE;
-  g.fill();
-  g.beginPath();
-  g.arc(M(Ba.x + Ba.l * Ba.part), M(Ba.y + Ba.h / 2), M(Ba.h * 1.6), 0, DEUX_PI);
-  g.fill();
+  lisere(g, Wt, Ht, M(0.2), 'rgba(37,244,238,0.95)', 'rgba(254,44,85,0.9)');
 }
 
 // Face de la frise (logique : mètres × K ; origine haut-gauche = (−3,42 ; 1,40))
@@ -942,11 +909,10 @@ function dessinerFrise(g, K) {
   const X = (x) => (x - FRISE.gauche) * K, Y = (y) => (FRISE.haut - y) * K, M = (m) => m * K;
   const W = M(FRISE.l), H = M(FRISE.h);
   g.clearRect(0, 0, W, H);
-  g.fillStyle = PANNEAU;                      // OMEGA (sombre) : table de montage sombre, couloirs un ton au-dessus
+  const gf = g.createLinearGradient(0, 0, 0, H);   // OMEGA (17/12) : table de montage sombre, bandeau éclairé
+  gf.addColorStop(0, '#2C0B13'); gf.addColorStop(0.16, '#1A080D'); gf.addColorStop(1, '#10050A');
+  g.fillStyle = gf;
   g.fillRect(0, 0, W, H);
-  g.strokeStyle = BORD_ROUGE;
-  g.lineWidth = 2;
-  g.strokeRect(1, 1, W - 2, H - 2);
   // barre du haut et séparateur des en-têtes (1 px)
   g.fillStyle = FILET_CLAIR;
   g.fillRect(0, Y(1.12) - 0.5, W, 1);
@@ -962,14 +928,18 @@ function dessinerFrise(g, K) {
   g.textBaseline = 'alphabetic';
   const pxNom = M(0.085);
   for (const pi of PISTES) {
-    g.fillStyle = TEXTE;
-    g.font = police(M(0.15));
-    g.fillText(pi.code, X(-3.30), Y(pi.y + 0.03));
+    rectArrondi(g, X(-3.31), Y(pi.y + 0.20), M(0.32), M(0.21), M(0.05));   // pastille de la couleur de la piste
+    g.fillStyle = pi.teinte;
+    g.fill();
+    g.fillStyle = pi.images ? '#14060A' : TEXTE;
+    g.font = policeTitre(M(0.135));
+    g.fillText(pi.code, X(-3.245), Y(pi.y + 0.047));
     g.fillStyle = TEXTE_2;
     g.font = police(pxNom);
     const cw = g.measureText('0').width || pxNom * 0.6;
     texteEspace(g, pi.nom, X(-3.30), Y(pi.y - 0.15), cw, pxNom * 0.06);
   }
+  lisere(g, W, H, M(0.12), 'rgba(255,150,140,0.9)', 'rgba(255,59,48,0.22)');
   // règle (décorative, 1 m = 1 s), juste au-dessus de la ligne d'or (y′ −1,45)
   g.fillStyle = TIC_REGLE;
   for (let i = 0; i <= 27; i++) {
@@ -1059,11 +1029,9 @@ function dessinerChrome(g, d, index, titre, avecSlot) {
   const X = (x) => (x + d.l / 2) * K, Y = (y) => (d.h / 2 - y) * K, M = (m) => m * K;
   const W = M(d.l), H = M(d.h);
   g.clearRect(0, 0, W, H);
-  g.fillStyle = PANNEAU;                      // OMEGA (sombre) : moniteur sombre, filet clair
+  g.fillStyle = PANNEAU;                      // OMEGA (17/12) : moniteur sombre, liseré lumineux, coins arrondis
   g.fillRect(0, 0, W, H);
-  g.strokeStyle = FILET_CLAIR;
-  g.lineWidth = 2;
-  g.strokeRect(1, 1, W - 2, H - 2);
+  lisere(g, W, H, M(RAYON_MONITEUR), 'rgba(255,255,255,0.75)', 'rgba(255,90,80,0.30)');
   // fond de l'emplacement (recouvert par creerEmplacement)
   const sx = X(-d.slot.l / 2), sy = Y(d.slot.y + d.slot.h / 2), sw = M(d.slot.l), sh = M(d.slot.h);
   g.fillStyle = FOND_EMPLACEMENT;
@@ -1150,8 +1118,8 @@ export async function creer(ctx) {
   // prisme) restent propres et modelés, les panneaux sombres gardent un volume ; aucun gris chaud (jamais de brun).
   // La lumière qui suit la pointe prend le jaune du Trait étincelant.
   const ambiance = ambianceStudio('video', {
-    brouillard: { couleur: FOND_VIDEO, densite: 0.0050 },
-    hemi: { ciel: '#FFFFFF', sol: FOND_VIDEO, intensite: 1.5 },
+    brouillard: { couleur: PLATEAU.brume, densite: 0.0060 },
+    hemi: { ciel: '#FFFFFF', sol: '#7A0B12', intensite: 1.7 },
     lune: { couleur: '#FFFFFF', intensite: 1.4, direction: [0.35, 0.90, 0.25] },
     or: [
       { position: null, suitTrait: true, couleur: '#FFD60A', intensite: 2.2, distance: 5 },
@@ -1170,9 +1138,26 @@ export async function creer(ctx) {
   // MeshStandard, simple instance de couleur) : un bord clair autour des faces sombres ferait liseré.
   const matCorps = mats.accent(PROFOND);
   // forme d'onde posée sur les clips clairs de A1 : barres rouge très sombre (encre de la famille du monde)
-  const matOnde = mats.accent(PANNEAU);
+  const matOnde = mats.accent('#EAF7FF');
   const ombres = creerOmbres(ctx, { max: 16, teinte: TEINTE_OMBRE, fond: FOND_VIDEO });
   groupe.add(ombres.mesh);
+  // OMEGA (17/12) : plateau de tournage (fond, faisceaux, sol brillant) et halos d'écran (une texture, en addition)
+  const plateau = creerPlateau({ flaques: PLATEAU.flaques, basse, reduit, couleurs: PLATEAU.couleurs });
+  groupe.add(plateau.groupe);
+  const texHalo = garder(textureHalo());
+  const geoHalo = garder(new THREE.PlaneGeometry(1, 1));
+  function halo(parent, l, h, x, y, z, couleur, force) {
+    const m = new THREE.Mesh(geoHalo, garder(new THREE.MeshBasicMaterial({
+      map: texHalo, color: couleur, transparent: true, opacity: force, depthWrite: false, fog: true, blending: THREE.AdditiveBlending,
+    })));
+    m.name = 'video-halo';
+    m.position.set(x, y, z);
+    m.scale.set(l * 1.9 + 1.2, h * 1.9 + 1.2, 1);
+    m.raycast = rien;
+    m.renderOrder = -1;
+    parent.add(m);
+    return m;
+  }
 
   // OMEGA (04/12) : décor du monde (util/decor-video.js) : icônes de créateur qui flottent, bokeh de studio au loin,
   // pellicules qui défilent derrière les stations avec les miniatures des vidéos. Aucun nouveau programme.
@@ -1184,7 +1169,7 @@ export async function creer(ctx) {
         lecture: matRouge, triangle: mats.blanc, coeur: mats.accent(ROSE_CROIX), cloche: mats.blanc,
         bulle: mats.blanc, note: mats.accent(FILET_EMPLACEMENT),
       },
-      zonesIcones: DECOR.icones, zonesBokeh: DECOR.bokeh, interdits: DECOR.interdits,
+      zonesIcones: DECOR.icones, zonesBokeh: [], interdits: DECOR.interdits,
       chemin: PLANS.map((k) => k.position),
       vues: DECOR.vues, regards: DECOR.regards, pellicules: DECOR.pellicules,
       miniatures: VID.map((v) => (v && typeof v === 'object' ? txt(v.miniature) : '')).filter(Boolean),
@@ -1200,7 +1185,6 @@ export async function creer(ctx) {
   await chargerPolice();
 
   // matériaux partagés du chapitre
-  const matLigne = garder(new THREE.LineBasicMaterial({ color: LIGNE_COTE, transparent: true, opacity: 0.55 }));
   const texOmbre = garder(textureOmbreCarte(ctx, basse, TEINTE_OMBRE));
   // OMEGA (sombre) : ombre de carte un peu plus dense (0,16 → 0,28) pour détacher les panneaux du fond rouge
   const matOmbreCarte = garder(new THREE.MeshBasicMaterial({
@@ -1239,28 +1223,7 @@ export async function creer(ctx) {
     return meshes;
   }
 
-  const segCotes = [];                        // lignes de cote (repère du chapitre)
   const quadsOmbres = [];                     // ombres de carte statiques (cartes A, B, banc)
-  const quadsCotes = [];                      // libellés des cotes (atlas)
-  const eUv = 1 / 256;
-  function ajouterCote(mG, c) {
-    const t = TIC;
-    const segments = [
-      [c.x0, c.y, c.x1, c.y],
-      [c.x0, c.rappel[0], c.x0, c.rappel[1]],
-      [c.x1, c.rappel[0], c.x1, c.rappel[1]],
-      [c.x0 - t, c.y - t, c.x0 + t, c.y + t],
-      [c.x1 - t, c.y - t, c.x1 + t, c.y + t],
-    ];
-    for (const [x0, y0, x1, y1] of segments) {
-      segCotes.push(new THREE.Vector3(x0, y0, 0).applyMatrix4(mG), new THREE.Vector3(x1, y1, 0).applyMatrix4(mG));
-    }
-    const v1 = 1 - c.rangee / RANGEES_COTES - eUv, v0 = 1 - (c.rangee + 1) / RANGEES_COTES + eUv;
-    quadsCotes.push({
-      matrice: mG.clone().multiply(new THREE.Matrix4().makeTranslation(c.libelle[0], c.libelle[1], 0)),
-      largeur: QUAD_COTE[0], hauteur: QUAD_COTE[1], uv: [0, v0, 1, v1],
-    });
-  }
 
   // ============================================================ 1. ligne d'or : le fil devient la règle (§3.6)
   const trait = creerTrait(ctx, {
@@ -1300,34 +1263,13 @@ export async function creer(ctx) {
   gCartes.name = 'video-cartes';
   gCartes.position.fromArray(G0.origine);
   gCartes.rotation.y = G0.ry;
+  gCartes.scale.setScalar(G0.echelle);
   groupe.add(gCartes);
-  const mG0 = matriceDe(G0.origine, G0.ry);
+  const mG0 = matriceDe(G0.origine, G0.ry).scale(new THREE.Vector3().setScalar(G0.echelle));
 
-  // tuiles : chiffres vrais (chaînes de contenu.chiffres, jamais calculées) ; un chiffre vide n'a pas de tuile
-  const tuilesCartes = CARTES.map((c) => c.tuiles
-    .map((t) => ({ libelle: t.libelle, icone: t.icone, figure: fig(CH[t.cle]) }))
-    .filter((t) => t.figure));
-  const zoneTuiles = (c) => (c.lien === 'tiktok' ? PROFIL.tuiles : PAGE.tuiles);
-  const mesure = document.createElement('canvas').getContext('2d');
-  // taille commune des chiffres : s = min(chiffreMax ; largeur utile de sa tuile / w) sur tous les chiffres
-  // (w : largeur du chiffre à 1 m)
-  function tailleChiffres() {
-    let s = TUILE.chiffreMax;
-    mesure.font = policeTitre(100);
-    interlettrage(mesure, '-2px');
-    CARTES.forEach((c, i) => {
-      const liste = tuilesCartes[i], n = liste.length, z = zoneTuiles(c);
-      if (!n) return;
-      const utile = (z.l - z.ecart * (n - 1)) / n - 2 * TUILE.pad;
-      for (const t of liste) {
-        const w = mesure.measureText(t.figure).width / 100;
-        if (w > 0) s = Math.min(s, utile / w);
-      }
-    });
-    interlettrage(mesure, '0px');
-    return s;
-  }
-  const imgsChaine = { avatar: null, banniere: null };
+  // chiffres vrais (chaînes de contenu.chiffres, jamais calculées) ; un chiffre vide n'a pas de plaque
+  const chiffresDe = (c) => c.tuiles.map((t) => ({ libelle: t.libelle, icone: t.icone, figure: fig(CH[t.cle]) })).filter((t) => t.figure);
+  const imgsChaine = { avatar: null, banniere: null, videos: [] };
   const debutChaine = txt(CH.youtubeDebut);
   const cartes = [];
   CARTES.forEach((c, i) => {
@@ -1335,15 +1277,21 @@ export async function creer(ctx) {
     gC.name = 'video-carte-' + c.nom;
     gC.position.set(c.x, 0, 0);
     gCartes.add(gC);
-    const corps = new THREE.Mesh(garder(new THREE.BoxGeometry(c.largeur, c.hauteur, EPAISSEUR_CARTE)), matCorps);
+    const rayon = c.lien === 'tiktok' ? 0.2 : 0.14;
+    const corps = new THREE.Mesh(garder(geoDalle(c.largeur, c.hauteur, rayon, EPAISSEUR_CARTE, basse)), matCorps);
     corps.name = 'video-carte-corps-' + i;
     gC.add(corps);
     const K = c.toile[0] / c.largeur;
     const tl = creerToile(basse ? c.toile[0] / 2 : c.toile[0], basse ? c.toile[1] / 2 : c.toile[1], c.largeur * K, c.hauteur * K);
     const tex = garder(texCanvas(tl.canvas, ctx));
-    const face = new THREE.Mesh(garder(new THREE.PlaneGeometry(c.largeur, c.hauteur)), faceTexte(tex, false));
+    const face = new THREE.Mesh(garder(geoArrondie(c.largeur, c.hauteur, rayon, basse ? 4 : 8)), faceTexte(tex, false));
     face.name = 'video-carte-face-' + i;
     face.position.z = Z_FACE_CARTE;
+    // lueur de l'écran, derrière lui
+    if (c.lien === 'tiktok') {
+      halo(gC, c.largeur, c.hauteur, -0.45, 0.6, -0.14, '#2C6BFF', 0.55);
+      halo(gC, c.largeur, c.hauteur, 0.45, -0.4, -0.16, TIKTOK_ROSE, 0.6);
+    } else halo(gC, c.largeur, c.hauteur, 0, 0.1, -0.18, '#FF2A30', 0.72);
     gC.add(face);
     // ombre de carte (fusionnée plus bas)
     quadsOmbres.push({
@@ -1359,38 +1307,151 @@ export async function creer(ctx) {
       corps.raycast = rien;
       face.raycast = rien;
     }
-    cartes.push({ def: c, toile: tl, tex, K, tuiles: tuilesCartes[i] });
+    cartes.push({ def: c, groupe: gC, toile: tl, tex, K });
   });
   function dessinerCartes() {
     if (detruit) return;
-    const s = tailleChiffres();
     for (const ca of cartes) {
-      if (ca.def.lien === 'youtube') dessinerPageYoutube(ca.toile.g, ca.def, ca.K, ca.tuiles, s, debutChaine, imgsChaine);
-      else dessinerEcranTiktok(ca.toile.g, ca.def, ca.K, ca.tuiles, s);
+      if (ca.def.lien === 'youtube') dessinerPageYoutube(ca.toile.g, ca.def, ca.K, debutChaine, imgsChaine);
+      else dessinerEcranTiktok(ca.toile.g, ca.def, ca.K);
       ca.tex.needsUpdate = true;
     }
   }
   dessinerCartes();
+  // OMEGA (17/12) : atlas du montage, rempli quand les miniatures arrivent
+  const tlMontage = (() => {
+    const [cl, ch] = MONTAGE.cellule, e = basse ? 0.5 : 1;
+    return creerToile(cl * 3 * e, (ch + MONTAGE.bandeau) * e, cl * 3, ch + MONTAGE.bandeau);
+  })();
+  let majMontage = null;
+  function dessinerMontage() {
+    const g = tlMontage.g, [cl, ch] = MONTAGE.cellule;
+    g.clearRect(0, 0, cl * 3, ch + MONTAGE.bandeau);
+    for (let i = 0; i < 3; i++) {
+      g.fillStyle = '#2A1218';
+      g.fillRect(i * cl, 0, cl, ch);
+      if (imgsChaine.videos[i]) couvrir(g, imgsChaine.videos[i], i * cl, 0, cl, ch);
+    }
+    g.fillStyle = TEXTE;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = policeTitre(38);
+    interlettrage(g, '2px');
+    PISTES.find((q) => q.textes).textes.forEach((s, i) => g.fillText(s, (i + 0.5) * cl * 0.5, ch + MONTAGE.bandeau / 2 + 2));
+    interlettrage(g, '0px');
+    if (majMontage) majMontage();
+  }
   // avatar et bannière de la chaîne : chargés sans bloquer la construction, la page est redessinée à leur arrivée
   chargerImageChaine(IMAGES_CHAINE.avatar).then((im) => { imgsChaine.avatar = im; dessinerCartes(); }, () => {});
   chargerImageChaine(IMAGES_CHAINE.banniere).then((im) => {
     imgsChaine.banniere = composerBanniere(im, PAGE.banniere.l / PAGE.banniere.h);
     dessinerCartes();
   }, () => {});
-  COTES_K0.forEach((c) => ajouterCote(mG0, c));
+  VID.slice(0, 3).forEach((v, i) => {
+    const url = v && typeof v === 'object' ? txt(v.miniature) : '';
+    if (url) chargerImageChaine(url).then((im) => { imgsChaine.videos[i] = im; dessinerCartes(); dessinerMontage(); }, () => {});
+  });
 
-  // prisme ▶ (faces planes par la géométrie non indexée, sans variante de matériau)
-  const geoP0 = new THREE.CylinderGeometry(PRISME.rayon, PRISME.rayon, PRISME.epaisseur, 3, 1);
-  geoP0.rotateX(Math.PI / 2);
-  geoP0.rotateZ(Math.PI / 2);
-  const geoPrisme = garder(geoP0.toNonIndexed());
-  geoP0.dispose();
-  geoPrisme.computeVertexNormals();
-  // OMEGA (sombre) : prisme ▶ clair (triangle blanc sur rouge, comme le logo) : rouge, il se noierait dans le fond
-  const prisme = new THREE.Mesh(geoPrisme, mats.blanc);
-  prisme.name = 'video-prisme';
-  prisme.position.fromArray(PRISME.position);
-  prisme.raycast = rien;
+  // OMEGA (17/12) : plaques chiffrées en relief, devant le bas des écrans ; une texture (4 cases) et un corps par
+  // plaque. Les chiffres se comptent à l'arrivée (30 dessins par seconde pendant 1,4 s, puis plus rien).
+  const plaques = [];
+  {
+    const P = PLAQUES, g = document.createElement('canvas').getContext('2d');
+    g.font = policeTitre(100);
+    interlettrage(g, '-2px');
+    const yt = chiffresDe(CARTES[0]), tk = chiffresDe(CARTES[1]);
+    const larg = (t) => Math.max(g.measureText(t.figure).width / 100, 1e-3);
+    const total = yt.reduce((a, t) => a + larg(t), 0);
+    let s = P.chiffreMax;
+    if (yt.length) s = Math.min(s, (P.l - P.ecart * (yt.length - 1) - 2 * P.pad * yt.length) / total);
+    if (tk.length) s = Math.min(s, (P.lTiktok - 2 * P.pad) / larg(tk[0]));
+    // OMEGA (18/12) : largeur mini d'une plaque = sa ligne « icône + libellé » (« VIDÉOS » est plus large que « 194 »)
+    g.font = policeTitre(100 * P.libelle);
+    interlettrage(g, (0.08 * 100 * P.libelle).toFixed(2) + 'px');
+    const ligne = (t) => P.pad + P.icone + 0.09 + g.measureText(t.libelle).width / 100 + P.pad;
+    interlettrage(g, '0px');
+    let mini = yt.map((t) => Math.max(larg(t) * s + 2 * P.pad, ligne(t)));
+    for (let k = 0; k < 6 && yt.length; k++) {
+      const trop = mini.reduce((a, l) => a + l, 0) + P.ecart * (yt.length - 1) - P.l;
+      if (trop <= 1e-4) break;
+      s *= 1 - Math.min(0.2, trop / P.l);
+      mini = yt.map((t) => Math.max(larg(t) * s + 2 * P.pad, ligne(t)));
+    }
+    const reste = yt.length ? Math.max(0, (P.l - P.ecart * (yt.length - 1) - mini.reduce((a, l) => a + l, 0)) / yt.length) : 0;
+    let x = CARTES[0].x - P.l / 2;
+    yt.forEach((t, i) => { const l = mini[i] + reste; plaques.push({ def: t, l, x: x + l / 2, carte: 0 }); x += l + P.ecart; });
+    for (const t of tk.slice(0, 1)) plaques.push({ def: t, l: P.lTiktok, x: CARTES[1].x, carte: 1 });
+    plaques.forEach((q) => { q.s = s; });
+  }
+  const CASE = PLAQUES.case, ech = basse ? 0.5 : 1;
+  const RANGS_PL = Math.max(2, Math.ceil(plaques.length / 2));   // OMEGA (18/12) : 5 plaques → 3 rangées
+  const tlPl = creerToile(CASE[0] * 2 * ech, CASE[1] * RANGS_PL * ech, CASE[0] * 2, CASE[1] * RANGS_PL);
+  const texPl = garder(texCanvas(tlPl.canvas, ctx));
+  const K_PL = Math.min(CASE[1] / PLAQUES.h, CASE[0] / Math.max(1, ...plaques.map((q) => q.l))) * 0.985;
+  function dessinerPlaques(f) {
+    if (detruit) return;
+    tlPl.g.clearRect(0, 0, CASE[0] * 2, CASE[1] * RANGS_PL);
+    // OMEGA (18/12) : la dernière plaque finit aussi son compte à f = 1 (à 5 plaques, 1,25 la laissait à 97 %)
+    const K = Math.max(1.25, 1 + 0.07 * (plaques.length - 1));
+    plaques.forEach((q, i) => dessinerPlaque(tlPl.g, (i % 2) * CASE[0], Math.floor(i / 2) * CASE[1], K_PL, q.l, PLAQUES.h, q.def, compter(q.def.figure, clamp(f * K - i * 0.07, 0, 1)), q.s));
+    texPl.needsUpdate = true;
+  }
+  const matPl = faceTexte(texPl, false);
+  plaques.forEach((q, i) => {
+    const P = PLAQUES, gP = new THREE.Group();
+    gP.name = 'video-tuile-' + i;
+    gP.position.set(q.x - CARTES[q.carte].x, P.y, P.z);
+    cartes[q.carte].groupe.add(gP);
+    const corps = new THREE.Mesh(garder(geoDalle(q.l, P.h, P.r, P.ep, basse)), mats.accent(P.teintes[q.def.icone][1]));
+    corps.name = 'video-tuile-corps-' + i;
+    gP.add(corps);
+    const u0 = (i % 2) * 0.5, v1 = 1 - Math.floor(i / 2) / RANGS_PL;
+    const face = new THREE.Mesh(garder(geoArrondie(q.l, P.h, P.r, basse ? 4 : 8,
+      [u0, v1 - (P.h * K_PL) / (CASE[1] * RANGS_PL), u0 + (q.l * K_PL) / (CASE[0] * 2), v1])), matPl);
+    face.name = 'video-tuile-face-' + i;
+    face.position.z = P.ep / 2 + 0.003;
+    gP.add(face);
+    q.halo = halo(gP, q.l, P.h, 0, -0.02, -0.10, P.teintes[q.def.icone][2], 0.34);
+    q.groupe = gP;
+  });
+  dessinerPlaques(1);
+
+  // OMEGA (17/12) : grand bouton lecture rouge en relief, posé sur le coin de la page (il remplace le triangle blanc)
+  const prisme = new THREE.Group();
+  prisme.name = 'video-bouton-lecture';
+  prisme.position.fromArray(BOUTON_LECTURE.position);
+  prisme.rotation.set(BOUTON_LECTURE.rotation[0], BOUTON_LECTURE.rotation[1], BOUTON_LECTURE.rotation[2]);
+  {
+    const B = BOUTON_LECTURE, b = 0.07, seg = basse ? 2 : 5;
+    const geoB = new THREE.ExtrudeGeometry(formeArrondie(B.l - 2 * b, B.h - 2 * b, B.r - b), {
+      depth: B.ep - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: seg, curveSegments: basse ? 4 : 10,
+    });
+    geoB.translate(0, 0, -B.ep / 2 + b);
+    const matB = mats.accent('#FF0F1B');
+    matB.roughness = 0.32;
+    matB.emissive = new THREE.Color('#8E0008');
+    const corps = new THREE.Mesh(garder(geoB), matB);
+    const tri = new THREE.Shape(), T = 0.19, r = 0.035;
+    const S = [[-T * 0.72, T * 0.98], [T * 1.02, 0], [-T * 0.72, -T * 0.98]];
+    S.forEach((c, k) => {                      // triangle aux pointes adoucies
+      const a = S[(k + 2) % 3], z = S[(k + 1) % 3];
+      const vers = (q) => { const d = Math.hypot(q[0] - c[0], q[1] - c[1]); return [c[0] + ((q[0] - c[0]) / d) * r, c[1] + ((q[1] - c[1]) / d) * r]; };
+      const e = vers(a), o = vers(z);
+      if (k) tri.lineTo(e[0], e[1]); else tri.moveTo(e[0], e[1]);
+      tri.quadraticCurveTo(c[0], c[1], o[0], o[1]);
+    });
+    tri.closePath();
+    const geoT = new THREE.ExtrudeGeometry(tri, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 4 });
+    geoT.translate(0, 0, B.ep / 2 + 0.005);
+    const matT = mats.accent('#FFFFFF');
+    matT.emissive = new THREE.Color('#9A9A9A');
+    const triangle = new THREE.Mesh(garder(geoT), matT);
+    corps.name = 'video-bouton-corps';
+    triangle.name = 'video-bouton-triangle';
+    corps.raycast = triangle.raycast = rien;
+    prisme.add(corps, triangle);
+    halo(prisme, B.l, B.h, 0, 0, -B.ep / 2 - 0.05, '#FF2028', 0.42);
+  }
   gCartes.add(prisme);
   ombres.ajouter(OMBRE_CARTES);
   const iOmbrePrisme = ombres.ajouter(OMBRE_PRISME);
@@ -1459,9 +1520,10 @@ export async function creer(ctx) {
   gFrise.rotation.y = G1.ry;
   groupe.add(gFrise);
   // zone du moteur (sujet de k1) : la frise dépliée, fixe et jamais dessinée (le cadre, lui, part de l'échelle 1e-4)
-  const zoneFrise = new THREE.Mesh(garder(new THREE.BoxGeometry(FRISE.l, FRISE.h, 0.06)), matCorps);
+  const hautApercu = APERCU.y + APERCU.h / 2;
+  const zoneFrise = new THREE.Mesh(garder(new THREE.BoxGeometry(FRISE.l, hautApercu - FRISE.bas, 0.06)), matCorps);
   zoneFrise.name = 'video-frise-zone';
-  zoneFrise.position.set(0, FRISE.y, -0.03);
+  zoneFrise.position.set(0, (hautApercu + FRISE.bas) / 2, -0.03);
   zoneFrise.visible = false;
   zoneFrise.raycast = rien;
   zoneFrise.userData.sansInstance = true;
@@ -1475,16 +1537,17 @@ export async function creer(ctx) {
   gContenu.position.set(-FRISE.pivot[0], -FRISE.pivot[1], -FRISE.pivot[2]);
   gCadre.add(gContenu);
 
-  const corpsFrise = new THREE.Mesh(garder(new THREE.BoxGeometry(FRISE.l, FRISE.h, 0.06)), matCorps);
+  const corpsFrise = new THREE.Mesh(garder(geoDalle(FRISE.l, FRISE.h, 0.12, 0.08, basse)), matCorps);
   corpsFrise.name = 'video-frise-corps';
-  corpsFrise.position.set(0, FRISE.y, -0.03);
+  corpsFrise.position.set(0, FRISE.y, -0.04);
+  halo(gContenu, FRISE.l, FRISE.h, 0, FRISE.y, -0.2, '#FF2A3A', 0.5);
   gContenu.add(corpsFrise);
   const K_FRISE = FRISE.toile[0] / FRISE.l;
   const tlFrise = creerToile(basse ? FRISE.toile[0] / 2 : FRISE.toile[0], basse ? FRISE.toile[1] / 2 : FRISE.toile[1],
     FRISE.l * K_FRISE, FRISE.h * K_FRISE);
   const texFrise = garder(texCanvas(tlFrise.canvas, ctx));
   dessinerFrise(tlFrise.g, K_FRISE);
-  const faceFrise = new THREE.Mesh(garder(new THREE.PlaneGeometry(FRISE.l, FRISE.h)), faceTexte(texFrise, false));
+  const faceFrise = new THREE.Mesh(garder(geoArrondie(FRISE.l, FRISE.h, 0.12)), faceTexte(texFrise, false));
   faceFrise.name = 'video-frise-face';
   faceFrise.position.set(0, FRISE.y, 0.002);
   gContenu.add(faceFrise);
@@ -1506,14 +1569,76 @@ export async function creer(ctx) {
   plaqueTc.position.fromArray(TIMECODE.position);
   gContenu.add(plaqueTc);
 
+  // OMEGA (17/12) : atlas du montage (trois miniatures + libellés) et écran d'aperçu
+  const texMontage = garder(texCanvas(tlMontage.canvas, ctx));
+  const matMontage = faceTexte(texMontage, false);
+  majMontage = () => { texMontage.needsUpdate = true; };
+  dessinerMontage();
+  const gApercu = new THREE.Group();
+  gApercu.name = 'video-apercu';
+  gApercu.position.set(0, APERCU.y, 0.02);
+  gContenu.add(gApercu);
+  halo(gApercu, APERCU.l, APERCU.h, -0.5, 0, -0.2, '#FF2A3A', 0.55);
+  halo(gApercu, APERCU.l, APERCU.h, 0.7, 0, -0.22, '#3D5BFF', 0.55);
+  const corpsApercu = new THREE.Mesh(garder(geoDalle(APERCU.l, APERCU.h, APERCU.r, 0.08, basse)), matCorps);
+  corpsApercu.name = 'video-apercu-corps';
+  gApercu.add(corpsApercu);
+  const pied = new THREE.Mesh(garder(new THREE.BoxGeometry(0.16, 0.2, 0.05)), matCorps);
+  pied.position.set(0, -APERCU.h / 2 - 0.06, -0.02);
+  gApercu.add(pied);
+  const geoImage = garder(geoArrondie(APERCU.l - 2 * APERCU.marge, APERCU.h - 2 * APERCU.marge, 0.06, 6,
+    [0.002, MONTAGE.bandeau / (MONTAGE.cellule[1] + MONTAGE.bandeau) + 0.004, 1 / 3 - 0.002, 0.998]));
+  const uImage = Float32Array.from({ length: geoImage.attributes.uv.count }, (_, i) => geoImage.attributes.uv.getX(i));
+  const imageApercu = new THREE.Mesh(geoImage, matMontage);
+  imageApercu.name = 'video-apercu-image';
+  imageApercu.position.z = 0.044;
+  gApercu.add(imageApercu);
+  let clipVu = 0;
+  function montrerClip(x) {
+    const clips = PISTES.find((q) => q.images).clips;
+    let k = 0;
+    while (k < clips.length - 1 && x > clips[k][1] + 0.03) k++;
+    k %= 3;
+    if (k === clipVu) return;
+    clipVu = k;
+    for (let i = 0; i < uImage.length; i++) geoImage.attributes.uv.setX(i, uImage[i] + k / 3);
+    geoImage.attributes.uv.needsUpdate = true;
+  }
+
   // pistes : groupes à x′ −2,28 (échelle en x), clips en dalles arrondies fusionnées par piste
   const pistes = PISTES.map((pi) => {
     const gP = new THREE.Group();
     gP.name = 'video-piste-' + pi.code;
     gP.position.set(X_PISTE[0], pi.y, 0);
     gContenu.add(gP);
-    const geos = pi.clips.map(([a, b]) => dalle(b - a, CLIP.h, CLIP.r, CLIP.ep).translate((a + b) / 2 - X_PISTE[0], 0, CLIP.z));
-    fusionnerDalles(geos, pi.rouge ? matRouge : mats.blanc, gP, 'video-clips-' + pi.code);
+    const hC = pi.h || CLIP.h;
+    const geos = pi.clips.map(([a, b]) => dalle(b - a, hC, CLIP.r, CLIP.ep).translate((a + b) / 2 - X_PISTE[0], 0, CLIP.z));
+    fusionnerDalles(geos, pi.images ? mats.blanc : mats.accent(pi.teinte), gP, 'video-clips-' + pi.code);
+    // images des clips (pellicule de la miniature, répétée) ou libellés des titres : une seule texture
+    const quads = [];
+    const zF = CLIP.z + CLIP.ep + 0.003, hA = MONTAGE.cellule[1] + MONTAGE.bandeau;
+    if (pi.images) {
+      const h = hC - 0.04, lI = h * 16 / 9, v0 = MONTAGE.bandeau / hA;
+      pi.clips.forEach(([a, b], k) => {
+        const u = (k % 3) / 3, fin = b - 0.02;
+        for (let x = a + 0.02; x < fin - 0.02; x += lI) {
+          const w = Math.min(lI, fin - x);
+          quads.push({ matrice: new THREE.Matrix4().makeTranslation(x + w / 2 - X_PISTE[0], 0, zF), largeur: w, hauteur: h, uv: [u + 0.001, v0 + 0.004, u + (w / lI) / 3 - 0.001, 0.998] });
+        }
+      });
+    } else if (pi.textes) {
+      const h = 0.26, l = h * (MONTAGE.cellule[0] / MONTAGE.bandeau) * 0.5;
+      pi.clips.forEach(([a, b], k) => quads.push({
+        matrice: new THREE.Matrix4().makeTranslation((a + b) / 2 - X_PISTE[0], 0, zF), largeur: l, hauteur: h,
+        uv: [(k * 0.5) / 3, 0, ((k + 1) * 0.5) / 3, MONTAGE.bandeau / hA],
+      }));
+    }
+    if (quads.length) {
+      const m = new THREE.Mesh(garder(quadsFusionnes(quads)), matMontage);
+      m.name = 'video-images-' + pi.code;
+      m.raycast = rien;
+      gP.add(m);
+    }
     return { def: pi, groupe: gP };
   });
   // forme d'onde : un InstancedMesh (rouge très sombre sur les clips clairs, sans instanceColor), enfant de A1
@@ -1542,7 +1667,7 @@ export async function creer(ctx) {
     for (const pi of pistes) {
       const xs = CLES.pistes[pi.def.code];
       if (!xs || !xs.length) continue;
-      const m = new THREE.InstancedMesh(geoCle, pi.def.rouge ? mats.blanc : matRouge, xs.length);
+      const m = new THREE.InstancedMesh(geoCle, mats.blanc, xs.length);
       m.name = 'video-cles-' + pi.def.code;
       m.raycast = rien;
       xs.forEach((x, j) => {
@@ -1593,7 +1718,8 @@ export async function creer(ctx) {
     gM.name = 'video-moniteur-' + (i + 1);
     gM.position.fromArray(mo.position);
     gBanc.add(gM);
-    const corps = new THREE.Mesh(garder(new THREE.BoxGeometry(d.l, d.h, EPAISSEUR_MONITEUR)), matCorps);
+    const corps = new THREE.Mesh(garder(geoDalle(d.l, d.h, RAYON_MONITEUR, EPAISSEUR_MONITEUR, basse)), matCorps);
+    for (const [c, f, dx] of LUEURS_BANC[i]) halo(gM, d.l, d.h, dx, 0, -0.16 - 0.02 * Math.abs(dx), c, f);
     corps.name = 'video-moniteur-corps-' + (i + 1);
     gM.add(corps);
 
@@ -1626,7 +1752,7 @@ export async function creer(ctx) {
     const tex = garder(texCanvas(tl.canvas, ctx));
     const titre = txt(v.titre);
     dessinerChrome(tl.g, d, i, titre, !emp);
-    const face = new THREE.Mesh(garder(new THREE.PlaneGeometry(d.l, d.h)), faceTexte(tex, false));
+    const face = new THREE.Mesh(garder(geoArrondie(d.l, d.h, RAYON_MONITEUR)), faceTexte(tex, false));
     face.name = 'video-moniteur-chrome-' + (i + 1);
     face.position.z = Z_CHROME;
     gM.add(face);
@@ -1665,7 +1791,6 @@ export async function creer(ctx) {
     matrice: mG2.clone().multiply(new THREE.Matrix4().makeTranslation(0.12, -0.22, -0.25)),
     largeur: (BANC.l * 1.08) / OMBRE_FX, hauteur: (BANC.h * 1.08) / OMBRE_FY,
   });
-  ajouterCote(mG2, COTE_K2);
   for (const [x, z] of OMBRES_BANC) ombres.ajouter({ x, z, h: OMBRE_BANC.h, rx: OMBRE_BANC.rx, rz: OMBRE_BANC.rz, k: OMBRE_BANC.k });
 
   // OMEGA (04/12) : bouton « S'ABONNER » sous le petit moniteur de droite. Un curseur vient le cliquer toutes les
@@ -1731,23 +1856,6 @@ export async function creer(ctx) {
   ombresCartes.name = 'video-ombres-cartes';
   ombresCartes.raycast = rien;
   groupe.add(ombresCartes);
-  // lignes de cote (une LineSegments) et libellés (un atlas 1024 × 256, un appel de dessin)
-  const lignesCotes = new THREE.LineSegments(garder(new THREE.BufferGeometry().setFromPoints(segCotes)), matLigne);
-  lignesCotes.name = 'video-lignes-cotes';
-  lignesCotes.raycast = rien;
-  groupe.add(lignesCotes);
-  const tlCotes = creerToile(basse ? 512 : 1024, basse ? 128 : 256, 1024, 256);
-  const texCotes = garder(texCanvas(tlCotes.canvas, ctx));
-  const dessinerCotes = () => {
-    // OMEGA (sombre) : libellés de cote blancs (ils flottent sur le fond rouge foncé)
-    dessinerAtlasCotes(tlCotes.g, TEXTES_COTES, { rangees: RANGEES_COTES, couleur: TEXTE, px: 40 });
-    texCotes.needsUpdate = true;
-  };
-  dessinerCotes();
-  const libellesCotes = new THREE.Mesh(garder(quadsFusionnes(quadsCotes)), faceTexte(texCotes, true));
-  libellesCotes.name = 'video-libelles-cotes';
-  libellesCotes.raycast = rien;
-  groupe.add(libellesCotes);
   await ceder();
 
   // ============================================================ 5. seuil de sortie → Design & 3D (§3.7)
@@ -1794,7 +1902,8 @@ export async function creer(ctx) {
       dessinerChrome(mo.toile.g, mo.def, i, mo.titre, !mo.emp);
       mo.tex.needsUpdate = true;
     }
-    dessinerCotes();
+    dessinerPlaques(1);
+    dessinerMontage();
     dessinerAbonner(tlAbo.g, K_ABO);
     texAbo.needsUpdate = true;
   }
@@ -1808,6 +1917,7 @@ export async function creer(ctx) {
   let pressePrec = true;
   let ecoute = false, ancrePosee = false;
   let sCadrePose = -1;
+  let compte = -1, compteDessin = -1;        // plaques chiffrées : part du comptage (−1 : pas encore arrivées)
   const tete = { x: X_PISTE[0], v: 0 };      // x_aff (ressort, amortissement 0,8)
   let reinitTete = true, tapX = X_PISTE[0], tapRestant = 0, tcAttente = 0, xTipPrec = X_PISTE[0];
   const _w = new THREE.Vector3(), _inv = new THREE.Matrix4(), _ray = new THREE.Ray();
@@ -1885,6 +1995,12 @@ export async function creer(ctx) {
   }
 
   // ============================================================ update (§3.9, dans cet ordre)
+  // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
+  const avatarMonde = avatarDuMonde(ctx, groupe, {
+    suite: ['filme'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: STATIONS[1], decalage: -DECALAGE, visible: [0.40, 0.515], force: 1.4,
+    bureau: { cx: 0.80, pieds: 1.26, haut: 0.66, dist: 7, lacet: 0.35 }, telephone: { cx: 0.80, pieds: 0.80, haut: 0.32, dist: 10, lacet: 0.35 }, lisereG: '#FF6A5E',
+  });
+
   function update(etat) {
     if (!etat || detruit) return;
     // 1. état
@@ -1919,11 +2035,16 @@ export async function creer(ctx) {
       if (estFn(trait.setEclat)) trait.setEclat(eclat);
     }
     trait.update(t, dt);
+    avatarMonde.update(p, dt);
 
     // 5. assemblage de la frise (V1, puis A1, puis V2) ; mouvement réduit : par paliers
     const sCadre = etape(CADRE_ASSEMBLAGE[0], CADRE_ASSEMBLAGE[1], p);
     gCadre.scale.setScalar(Math.max(1e-4, sCadre));
     gCadre.visible = sCadre >= 1e-3;
+    // l'écran d'aperçu s'ouvre pendant l'approche (il dépassait au-dessus de la page YouTube sur téléphone)
+    const sApercu = etape(0.25, 0.36, p);
+    gApercu.scale.setScalar(Math.max(1e-4, sApercu));
+    gApercu.visible = sApercu >= 1e-3;
     for (const pi of pistes) {
       const s = etape(pi.def.debut, pi.def.debut + DUREE_PISTE, p);
       pi.groupe.scale.x = Math.max(1e-4, s);
@@ -1967,6 +2088,7 @@ export async function creer(ctx) {
     xTipPrec = xTip;
     const xAff = clamp(tete.x, X_PISTE[0], X_PISTE[1]);
     teteLecture.position.x = xAff;
+    montrerClip(xAff);
     tcAttente += dt;
     const chaine = timecode(xAff);
     if (chaine !== tcChaine && (!basse || tcAttente >= 0.1)) {
@@ -1986,10 +2108,30 @@ export async function creer(ctx) {
 
     // 8. prisme : flottement (pas en mouvement réduit) et son ombre
     if (!reduit) {
-      const bob = PRISME.bob * Math.sin((t * DEUX_PI) / PRISME.periode);
-      prisme.position.y = PRISME.position[1] + bob;
+      const bob = BOUTON_LECTURE.bob * Math.sin((t * DEUX_PI) / BOUTON_LECTURE.periode);
+      prisme.position.y = BOUTON_LECTURE.position[1] + bob;
+      prisme.rotation.y = BOUTON_LECTURE.rotation[1] + 0.16 * Math.sin((t * DEUX_PI) / (BOUTON_LECTURE.periode * 1.6));
       posePrisme.h = OMBRE_PRISME.h + bob;
       ombres.poser(iOmbrePrisme, posePrisme);
+    }
+
+    // 8 ter. OMEGA (17/12) : plateau, et plaques chiffrées (elles sortent puis se comptent à l'arrivée)
+    plateau.update(t);
+    if (!reduit) {
+      if (p > PLAQUES.oubli || p < 0.02) compte = -1;
+      else if (compte < 0 && p > PLAQUES.entree && masque < 0.4) { compte = 0; compteDessin = -1; }
+      if (compte >= 0 && compte < 1) {
+        compte = Math.min(1, compte + dt / PLAQUES.duree);
+        const image = Math.floor(compte * PLAQUES.duree * 30);
+        if (image !== compteDessin || compte >= 1) { compteDessin = image; dessinerPlaques(compte >= 1 ? 1 : easeOutCubic(compte)); }
+      }
+      if (p < PLAQUES.oubli) {
+        for (let i = 0; i < plaques.length; i++) {
+          const q = plaques[i], x = compte < 0 ? 0 : clamp(compte * PLAQUES.duree / 0.5 - i * 0.22, 0, 1), k = x - 1;
+          q.groupe.scale.setScalar(Math.max(1e-3, 1 + 2.2 * k * k * k + 1.2 * k * k));   // arrivée avec un léger rebond
+          q.groupe.position.y = PLAQUES.y + 0.022 * Math.sin(t * 0.9 + i * 1.3);
+        }
+      }
     }
 
     // 8 bis. OMEGA (04/12) : décor du monde, caméscope (flottement, panoramique, REC), bouton « S'ABONNER » ;
@@ -2116,6 +2258,7 @@ export async function creer(ctx) {
 
   // ============================================================ dispose (§3.13)
   function dispose() {
+    avatarMonde.dispose();
     if (detruit) return;
     detruit = true;
     actif = false;
@@ -2130,6 +2273,7 @@ export async function creer(ctx) {
     for (const mo of moniteurs) if (mo.emp && estFn(mo.emp.dispose)) { try { mo.emp.dispose(); } catch (e) { /* rien */ } }
     try { ombres.dispose(); } catch (e) { /* rien */ }
     try { onde.dispose(); } catch (e) { /* rien */ }
+    try { plateau.dispose(); } catch (e) { /* rien */ }
     for (const m of clesFrise) { try { m.dispose(); } catch (e) { /* rien */ } }
     if (decor) { try { decor.dispose(); } catch (e) { /* rien */ } decor = null; }
     for (const x of jetables) { try { x.dispose(); } catch (e) { /* rien */ } }
@@ -2153,6 +2297,7 @@ export async function creer(ctx) {
     dispose,
     debutTrait,
     finTrait,
+    get ligne() { return trait; },      // OMEGA (18/12) : la flèche du moteur se pose dessus
     pointeTrait,
     pointeTraitA,
     impactEclair,

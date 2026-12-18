@@ -3,8 +3,9 @@
 //
 //  - L'écran est du HTML/CSS pur écrit dans index.html : il s'affiche avant three.js. Ce module l'anime :
 //    ligne jaune (#FFD60A) de 2 px dessinée de gauche à droite selon le VRAI chargement, « Chargement — 64 % »,
-//    allumage de la ligne à 100 %, puis choix « Entrer » (silencieux) / « Entrer avec le son »,
-//    et fondu de sortie, sans effet météo.
+//    allumage de la ligne à 100 %. Deux boutons dès la première image (17/12) : « Version immersive » (entre dans
+//    la 3D ; cliqué pendant le chargement, il attend puis entre tout seul) et « Version simple » (lien direct).
+//    Le son se lance ensuite avec le bouton « Son » du site. Fondu de sortie, sans effet météo.
 //  - Il démarre seul à l'import (index.html le charge en module) ; aucun import obligatoire.
 //  - Aucune dépendance à des classes posées sur <body> (compatible avec l'aperçu intégré).
 // =====================================================================================================
@@ -168,6 +169,7 @@ const S = {
   ecoutesBus: [],
   sitePlanifie: false,
   chargeurLance: false,
+  enAttente: false,                  // « Version immersive » cliquée avant la fin du chargement
 };
 const R = {};   // éléments du DOM
 
@@ -225,7 +227,7 @@ function init() {
   majCompteur(0);
 
   if (R.boutonSon) R.boutonSon.addEventListener('click', (e) => { e.preventDefault(); choisir(true); });
-  if (R.boutonSilence) R.boutonSilence.addEventListener('click', (e) => { e.preventDefault(); choisir(false); });
+  if (R.boutonSilence) R.boutonSilence.addEventListener('click', (e) => { e.preventDefault(); demanderEntree(); });
   document.addEventListener('keydown', surTouche);
   document.addEventListener('entree:progression', surEvenementProgression);
   document.addEventListener('entree:sortir', surEvenementSortir);
@@ -427,14 +429,15 @@ function finAllumage() {
   E.setAttribute('data-rempli', '');
   E.setAttribute('data-choix', '');           // fondu et montée de 8 px, décalage de 0,08 s (CSS)
   S.etat = 'pret';
-  annoncer('Prêt. Deux choix : Entrer, ou Entrer avec le son.');
+  annoncer('Prêt. Deux choix : version immersive, ou version simple.');
+  if (S.enAttente) choisir(false);            // demandé pendant le chargement : on entre tout de suite
 }
 
 // ---------------------------------------------------------------------------------------- choix
 
-// Touche Entrée (hors bouton focalisé) : « Entrer », silencieux, comme le bouton principal
+// Touche Entrée (hors bouton focalisé) : comme « Version immersive »
 function surTouche(e) {
-  if (S.etat !== 'pret') return;
+  if (S.etat !== 'pret' && S.etat !== 'chargement' && S.etat !== 'remplissage') return;
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
   if (e.key !== 'Enter') return;
   const a = document.activeElement;
@@ -443,7 +446,16 @@ function surTouche(e) {
     if (a.closest && a.closest('a[href], button, input, textarea, select, summary, [contenteditable="true"]')) return;
   }
   e.preventDefault();
-  choisir(false);
+  demanderEntree();
+}
+
+// « Version immersive » : entre si tout est prêt, sinon retient la demande (entrée automatique à la fin du chargement)
+function demanderEntree() {
+  if (S.etat === 'pret') { choisir(false); return; }
+  if (S.enAttente || (S.etat !== 'chargement' && S.etat !== 'remplissage')) return;
+  S.enAttente = true;
+  if (R.entree) R.entree.setAttribute('data-attente', '');
+  annoncer('Chargement en cours, entrée automatique dès que c’est prêt.');
 }
 
 function lancerSon() {

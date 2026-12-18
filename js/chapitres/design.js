@@ -5,9 +5,8 @@
 //  Aucun sol. Derrière la porte rose, la ligne d’or devient un tracé de plume : une arche dessinée comme
 //  une vraie Bézier cubique, avec ses poignées et ses carrés d’ancrage. Ensuite une planche d’impression
 //  de Trip Ice (format A, traits de coupe, mire de repérage, gamme de contrôle, cartouche, cote) qui porte
-//  la seule vraie image ; puis une tournette avec une forme de tour neutre, fil de fer au-dessus de la
-//  coupe et pleine en dessous ; la coupe monte au défilement. Un disque de trame au loin, et la porte
-//  blanche vers Contact.
+//  la seule vraie image ; puis (OMEGA, 18/12) une planche de logos (Ordness 2025 → 2026, BAE e-sport) et
+//  deux rendus Blender encadrés (3 h 42, 2 h 03). Un disque de trame au loin, et la porte blanche vers Contact.
 //  Contrat figé : SPEC_V3 §9.0 et SPEC_MONDES §0.3 (meta, creer(ctx) → membres du §4.14). Tout est
 //  construit en coordonnées locales dans `groupe` (mètres, y vers le haut, le visiteur avance vers −z).
 //  Programmes : aucun nouveau (§4.12). MeshStandard instancié, MeshBasic + map TOUJOURS transparent,
@@ -19,16 +18,17 @@ import { clamp, damp, smoothstep, easeOutCubic, ressort, pchip } from '../util/a
 import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement, creerSelection } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
+import { avatarDuMonde } from '../util/avatar.js?v=1812d';
 
 // ================================================================ meta (§4.1, §1)
 export const meta = {
   id: 'design', index: 4, numero: '04', nom: 'Design & 3D', libelle: 'DESIGN & 3D', lettre: '',
-  hauteurVh: 280, stations: [0.20, 0.45, 0.70], contenu: [0.13, 0.86], raccord: null, decalageCadre: 0.12,
+  hauteurVh: 360, stations: [0.156, 0.351, 0.546, 0.741], contenu: [0.10, 0.87], raccord: null, decalageCadre: 0.12,
   accent: '#8A1552', fond: '#8A1552',
   // OMEGA (06/12) : sujets de chaque station (noms de maillages) ; le moteur les garde hors du texte et dans l'écran.
   // k0 : aucun (titre du monde ; la planche y est la station suivante, vue de loin)
-  // k2 : une boîte fixe de la tournette (design-tournette-zone), pas le vase ni le plateau qui tournent
-  sujetsStations: [null, ['design-planche-carton'], ['design-tournette-zone']],
+  // OMEGA (18/12) : k2 = planche des logos ; k3 = boîte fixe des deux rendus Blender (design-rendus-zone)
+  sujetsStations: [null, ['design-planche-carton'], ['design-logos-carton'], ['design-rendus-zone']],
 };
 
 // ================================================================ constantes générales
@@ -42,7 +42,6 @@ const ROSE_VIF = '#FF5FB0';               // MONDES.design.second : ancres chois
 const ROSE_CLAIR = '#FFB3D9';             // MONDES.design.clair : halo d'éclair, fil de fer, cotes, filets tiretés
 const ACCENT_TEXTE = '#FFA8D3';           // MONDES.design.texte : type de la planche (texte rose lisible)
 const TEXTE_BLANC = '#FFFFFF';            // titres et libellés dessinés
-const ENCRE = '#121418';                  // encre sombre : seulement sur surface claire (graduations du plateau)
 const REPERE = '#FFFFFF';                 // traits de coupe et mire : blancs sur le rose foncé
 const FOND_DESIGN = '#8A1552';            // brouillard = fond
 const PROFONDEUR = '#5E0E38';             // rose profond : cadre de la carte image, puits de la planche
@@ -56,14 +55,14 @@ const ECLAT_REPOS = 0.6;
 const DECALAGE = 0.12;                    // décalage de cadre aux stations (§4.1)
 const STATIONS = meta.stations.slice();
 const CONTENU = meta.contenu.slice();
-const COTES = ['gauche', 'droite', 'gauche'];   // côté du texte par station (§4.1)
+const COTES = ['gauche', 'droite', 'gauche', 'droite'];   // côté du texte par station (§4.1)
 // Hauteur et poses du pli (§0.5 e) : calculées depuis H, jamais écrites en dur
-const H_VH = 1.35 * meta.hauteurVh;       // 378 vh
-const P_ARRIVEE = 27 / H_VH;              // 0,071429 : pose d'arrivée tenue jusqu'ici
-const P_ARRIVEE_VOL = 45 / H_VH;          // 0,119048 : fin du vol d'arrivée
-const P_SORTIE_VOL = 1 - 45 / H_VH;       // 0,880952 : début du vol de sortie
-const P_SORTIE = 1 - 27 / H_VH;           // 0,928571 : pose de départ du pli
-const Z_SORTIE = -58;                     // plan de la porte de sortie (§4.8)
+const H_VH = 1.35 * meta.hauteurVh;       // 486 vh
+const P_ARRIVEE = 27 / H_VH;              // 0,055556 : pose d'arrivée tenue jusqu'ici
+const P_ARRIVEE_VOL = 45 / H_VH;          // 0,092593 : fin du vol d'arrivée
+const P_SORTIE_VOL = 1 - 45 / H_VH;       // 0,907407 : début du vol de sortie
+const P_SORTIE = 1 - 27 / H_VH;           // 0,944444 : pose de départ du pli
+const Z_SORTIE = -84;                     // plan de la porte de sortie (§4.8) ; OMEGA (18/12) : −58 → −84
 const DUREE_ALLUMAGE = 0.6;               // s (§0.5 d)
 const DUREE_ECLAT = 0.4;                  // s
 // Ressort de la carte image au survol : « k 60, c 11 » ; anim.ressort prend le rapport d'amortissement
@@ -73,7 +72,9 @@ const AMORTISSEMENT_PLANCHE = 11 / (2 * Math.sqrt(60));
 // ================================================================ ligne d'or : le tracé de plume (§4.3)
 
 // Polyligne dense : départ A0, puis pour chaque segment n échantillons à t = k/n, k = 1..n
-// (L : interpolation linéaire, C : Bézier cubique P0·P1·P2·P3). 420 points, longueur 104,04 m.
+// (L : interpolation linéaire, C : Bézier cubique P0·P1·P2·P3). 570 points, longueur 136,28 m.
+// OMEGA (18/12) : après A5, la plume passe sous la planche des logos (A6), sous les rendus (A7), puis rejoint l'axe
+// de la porte (A8), repoussée de −58 à −84.
 const SEGMENTS = [
   { type: 'L', p: [[0, 2.25, 30], [0, 2.25, 22]], n: 32 },                                // → 32 début
   { type: 'C', p: [[0, 2.25, 22], [0, 2.25, 19], [0, 1, 18], [0, 1, 15]], n: 29 },        // → 61 A2
@@ -81,12 +82,14 @@ const SEGMENTS = [
   { type: 'C', p: [[0, 2.2, 5], [-0.4, 7.0, 5], [4.0, 7.0, 5], [3.6, 2.2, 5]], n: 36 },   // → 139 F2 (l'arche)
   { type: 'C', p: [[3.6, 2.2, 5], [3.5, 1, 5], [3.6, 1, 0], [3.6, 1, -3]], n: 34 },       // → 173 A4
   { type: 'C', p: [[3.6, 1, -3], [3.6, 1, -9], [-4.2, 1, -18], [-4.2, 1, -24]], n: 91 },  // → 264 A5
-  { type: 'C', p: [[-4.2, 1, -24], [-4.2, 1, -32], [0, 1, -40], [0, 1, -48]], n: 98 },    // → 362 A6
-  { type: 'C', p: [[0, 1, -48], [0, 1, -49.6], [0, 2.25, -50.4], [0, 2.25, -52]], n: 17 },// → 379 A7
-  { type: 'L', p: [[0, 2.25, -52], [0, 2.25, -54]], n: 8 },                               // → 387 fin
-  { type: 'L', p: [[0, 2.25, -54], [0, 2.25, -62]], n: 32 },                              // → 419 (derrière le champ)
+  { type: 'C', p: [[-4.2, 1, -24], [-4.2, 1, -28], [4.58, 1, -29.39], [4.58, 1, -32.39]], n: 54 },        // → 318 A6 (logos)
+  { type: 'C', p: [[4.58, 1, -32.39], [4.58, 1, -36.39], [-4.58, 1, -54.39], [-4.58, 1, -58.39]], n: 122 },// → 440 A7 (rendus)
+  { type: 'C', p: [[-4.58, 1, -58.39], [-4.58, 1, -62.39], [0, 1, -70], [0, 1, -74]], n: 72 },             // → 512 A8
+  { type: 'C', p: [[0, 1, -74], [0, 1, -75.6], [0, 2.25, -76.4], [0, 2.25, -78]], n: 17 },                 // → 529
+  { type: 'L', p: [[0, 2.25, -78], [0, 2.25, -80]], n: 8 },                                                // → 537 fin
+  { type: 'L', p: [[0, 2.25, -80], [0, 2.25, -88]], n: 32 },                                               // → 569 (derrière le champ)
 ];
-const I_DEBUT = 32, I_FIN = 387;
+const I_DEBUT = 32, I_FIN = 537;
 const I_A2 = 61, I_F1 = 103, I_A4 = 173;
 const IMPACT = [0, 1.0, 14];              // point d'impact de l'éclair d'arrivée (§4.3)
 
@@ -115,7 +118,9 @@ const ANCRES = [
   { nom: 'F2', i: 139, position: [3.6, 2.2, 5], choisie: true },
   { nom: 'A4', i: 173, position: [3.6, 1.0, -3], choisie: false },
   { nom: 'A5', i: 264, position: [-4.2, 1.0, -24], choisie: false },
-  { nom: 'A6', i: 362, position: [0, 1.0, -48], choisie: false },
+  { nom: 'A6', i: 318, position: [4.58, 1.0, -32.39], choisie: false },
+  { nom: 'A7', i: 440, position: [-4.58, 1.0, -58.39], choisie: false },
+  { nom: 'A8', i: 512, position: [0, 1.0, -74], choisie: false },
 ];
 const POIGNEES = [
   { de: [0, 2.2, 5], vers: [-0.4, 7.0, 5] },     // F1 → H1
@@ -149,27 +154,33 @@ const MIRE = { y: 2.3999, rayon: 0.12, segments: 32, bras: 0.24 };              
 const COTE_PLANCHE = { y: -2.2799, x: 2.8, tic: 0.08 };
 const LIBELLE_PLANCHE = { largeur: 4.8, hauteur: 0.30, y: -2.5199, z: 0.002 };
 
-// ================================================================ tournette (§4.6)
+// ================================================================ logos (k2) et rendus Blender (k3) — OMEGA (18/12)
 
-const TOUR = {
-  centre: [6.4, 0, -33.0],
-  plateau: { rayon: 1.6, hauteur: 0.08, y: 0.96 },
-  bande: { rayon: 1.605, hauteur: 0.03, y: 0.985 },
-  graduations: { y: 1.003, r0: 1.42, r0Long: 1.30, r1: 1.54 },
-  vaseY: 1.0,
-  boucle: { tube: 0.02 },
-  proxy: { rayon: 1.65, hauteur: 3.1, y: 2.46 },
+// Planche des logos, tournée vers la caméra de k2 : Ordness 2025 → 2026 (serveur Minecraft devenu studio), BAE
+const LOGOS = { centre: [6.4, 3.4, -33.0], ry: -0.5705, largeur: 4.8, hauteur: 3.0, epaisseur: 0.05, zFace: 0.026 };
+const TOILE_LOGOS = { l: 1024, h: 640 };
+const OMBRE_LOGOS = { x: 6.4, z: -33.0, h: 1.9, rx: 2.4, rz: 1.5, k: 0.18 };
+const OMBRE_CARTE_LOGOS = { x: 0.12, y: -0.2, z: -0.22, echelle: 1.06 };
+// Deux cadres 16:9 en quinconce, tournés vers la caméra de k3 (repère du groupe : x à droite, y en haut)
+const RENDUS = {
+  centre: [-6.4, 3.4, -59.0], ry: 0.5705, largeur: 3.2, hauteur: 1.8, cadre: 0.07, epaisseur: 0.04,
+  places: [[-0.4, 1.0], [0.4, -1.0]], zone: [4.2, 4.2, 0.12],
 };
-const OMBRE_TOUR = { x: 6.4, z: -33.0, h: 0.92, rx: 3.6, rz: 3.6, k: 0.22 };
-// Profil de tour neutre (13 points, 12 rangées, 3,0 m) : forme de démonstration, attribuée à personne
-const PROFIL = [[0, 0], [0.60, 0], [0.70, 0.075], [0.85, 0.40], [1.00, 0.85], [1.025, 1.20], [0.95, 1.50],
-  [0.75, 1.85], [0.55, 2.15], [0.43, 2.40], [0.41, 2.62], [0.48, 2.86], [0.575, 3.00]];
-const RANGEES = PROFIL.length - 1;        // 12
-// Annotation fixe, tournée vers la caméra de k2 : d (vers la caméra), rt (à droite)
-const D_TOUR = [-0.72500, 0, 0.68875], RT_TOUR = [0.68875, 0, 0.72500];
-const COTE_TOUR = { base: [5.0225, 0.62, -31.6914], demi: 1.6, tic: 0.08 };
-const LIBELLE_TOUR = { largeur: 3.2, hauteur: 0.20, position: [5.0225, 0.36, -31.6914], ry: -0.8110 };
-const ROTATION = { lente: 0.30, survol: 1.2, lambda: 3, lambdaTactile: 1.2, coup: 1.4, max: 2.0 };
+const TOILE_RENDU = { l: 1024, h: 576 };
+const OMBRE_RENDUS = { x: -6.4, z: -59.0, h: 1.33, rx: 2.2, rz: 1.5, k: 0.18 };
+const OMBRE_CARTE_RENDU = { x: 0.1, y: -0.16, z: -0.2, echelle: 1.06 };
+// Textes de repli (contenu.design absent) : mêmes faits que contenu.js
+const LOGOS_DEFAUT = {
+  evolution: [
+    { image: 'assets/design/logo-ordness-2025.webp', annee: '2025', legende: 'Serveur Minecraft' },
+    { image: 'assets/design/logo-ordness-2026.webp', annee: '2026', legende: 'Studio indépendant', nom: 'Ordness Studio' },
+  ],
+  esport: { image: 'assets/design/logo-bae.webp', nom: 'BAE', periode: '2020 – 2021', legende: 'Structure e-sport · tournois à cash prize' },
+};
+const RENDUS_DEFAUT = [
+  { image: 'assets/design/rendu-wither.webp', duree: '3 h 42' },
+  { image: 'assets/design/rendu-nuit.webp', duree: '2 h 03' },
+];
 
 // ================================================================ disque de trame, sortie, lumière
 
@@ -177,40 +188,51 @@ const TRAME = { taille: 100, position: [0, 26, -210], opacite: 0.45, pas: 9, toi
 const ANCRE_SORTIE = [-1.98, 0.475, Z_SORTIE];
 // Lumière d'accent or[1] (§4.10) : la sortie survolée d'abord, puis la station proche
 const SPILLS = {
-  sortie: { couleur: '#DDE3EA', intensite: 3.0, distance: 6, position: [0, 3.45, -56], lambda: 8 },
+  sortie: { couleur: '#DDE3EA', intensite: 3.0, distance: 6, position: [0, 3.45, Z_SORTIE + 2], lambda: 8 },
   planche: { couleur: ROSE_VIF, intensite: 1.6, distance: 7, position: [-8.2062, 4.25, -6.7644], lambda: 6 },
-  tour: { couleur: ROSE_VIF, intensite: 2.0, distance: 6, position: [4.805, 2.6, -31.4848], lambda: 6 },
+  logos: { couleur: ROSE_VIF, intensite: 1.6, distance: 7, position: [5.54, 3.6, -31.65], lambda: 6 },
+  rendus: { couleur: ROSE_VIF, intensite: 1.6, distance: 7, position: [-5.54, 3.6, -57.65], lambda: 6 },
 };
-const FENETRE_SPILL = 0.06;
+const SPILL_STATION = [null, 'planche', 'logos', 'rendus'];
+const FENETRE_SPILL = 0.047;
 
 // ================================================================ caméra (§4.9)
 
+// OMEGA (18/12) : 4 stations (k2 logos, k3 rendus) ; k0 et k1 inchangés (p ramenés à la nouvelle hauteur)
 const PLANS = [
   { p: 0, position: [0, 3.45, 26], cible: [0, 3.45, 2], fov: 34 },
   { p: P_ARRIVEE, position: [0, 3.45, 26], cible: [0, 3.45, 2], fov: 34 },                   // pose d'arrivée du pli
   { p: P_ARRIVEE_VOL, position: [0.1, 3.55, 24.5], cible: [0.3, 3.3, 3.0], fov: 34 },
-  { p: 0.20, position: [0.3, 4.0, 20.0], cible: [1.3, 3.4, 4.0], fov: 34 },                  // k0 · texte à gauche
-  { p: 0.325, position: [-1.2, 3.6, 8.0], cible: [-7.0, 3.2, -8.0], fov: 34 },
-  { p: 0.45, position: [-3.2318, 3.72, 1.2192], cible: [-8.8963, 3.72, -8.6739], fov: 34 },  // k1 · texte à droite
-  { p: 0.575, position: [1.0, 3.5, -16.0], cible: [6.0, 2.6, -30.0], fov: 34 },
-  { p: 0.70, position: [-1.6, 3.4, -25.4], cible: [6.4, 2.0, -33.0], fov: 34 },              // k2 · texte à gauche
-  { p: 0.80, position: [0.4, 3.45, -38.0], cible: [0, 3.45, -62.0], fov: 34 },
-  { p: P_SORTIE_VOL, position: [0, 3.45, -46], cible: [0, 3.45, -70], fov: 34 },             // 12 m avant la sortie
-  { p: P_SORTIE, position: [0, 3.45, -50], cible: [0, 3.45, -74], fov: 34 },                 // pose de départ du pli
-  { p: 1, position: [0, 3.45, -50.5], cible: [0, 3.45, -74.5], fov: 34 },
+  { p: 0.156, position: [0.3, 4.0, 20.0], cible: [1.3, 3.4, 4.0], fov: 34 },                 // k0 · texte à gauche
+  { p: 0.2535, position: [-1.2, 3.6, 8.0], cible: [-7.0, 3.2, -8.0], fov: 34 },
+  { p: 0.351, position: [-3.2318, 3.72, 1.2192], cible: [-8.8963, 3.72, -8.6739], fov: 34 }, // k1 · texte à droite
+  { p: 0.4485, position: [-0.6, 3.7, -9.0], cible: [4.0, 3.3, -27.0], fov: 34 },
+  { p: 0.546, position: [-1.3, 3.9, -21.0], cible: [3.248, 3.365, -29.89], fov: 34 },         // k2 · texte à gauche
+  { p: 0.6435, position: [0.6, 3.7, -34.0], cible: [-2.5, 3.3, -52.0], fov: 34 },
+  { p: 0.741, position: [1.3, 3.9, -47.0], cible: [-3.25, 3.426, -55.892], fov: 34 },         // k3 · texte à droite
+  { p: 0.825, position: [0.4, 3.45, Z_SORTIE + 20], cible: [0, 3.45, Z_SORTIE - 4], fov: 34 },
+  { p: P_SORTIE_VOL, position: [0, 3.45, Z_SORTIE + 12], cible: [0, 3.45, Z_SORTIE - 12], fov: 34 }, // 12 m avant la sortie
+  { p: P_SORTIE, position: [0, 3.45, Z_SORTIE + 8], cible: [0, 3.45, Z_SORTIE - 16], fov: 34 },     // pose de départ du pli
+  { p: 1, position: [0, 3.45, Z_SORTIE + 7.5], cible: [0, 3.45, Z_SORTIE - 16.5], fov: 34 },
 ];
+// Paysage, après k0 : p → mètres le long du tracé (A4 à 42,77 ; A6 sous les logos à 78,04 ; A7 sous les rendus à
+// 105,69 ; null : fin du tracé). Aux stations, la pointe est sous le sujet, dans l'image.
+const RYTHME_PAYSAGE = [[0.156, 42.77], [0.2535, 47.9], [0.351, 60.6], [0.4485, 70.0], [0.546, 79.0], [0.6435, 92.0],
+  [0.741, 106.2], [0.825, 119.0], [0.915, null]];
 // Portrait : texte dans une feuille basse de 40vh, sujets dans les 55 % du haut ; le reste comme en paysage
-// OMEGA (04/12) : k1 et k2 recomposés pour que la ligne jaune entre dans l'image étroite sans sacrifier le sujet :
-// k1 recule face à la planche (la pointe, au loin à droite, file derrière elle) ; k2 se place devant la tournette,
-// dans l'axe de la sortie (la pointe au loin en haut à gauche). Pointe tenue par RYTHME_PORTRAIT.
+// OMEGA (04/12) : k1 recule face à la planche (la pointe, au loin à droite, file derrière elle).
+// OMEGA (18/12) : k2 et k3 de près et en surplomb (le moteur ouvre le champ à ~59° en portrait) : la planche
+// occupe la largeur en haut, la pointe passe juste au-dessus de la feuille de texte.
 const RETOUCHES_PORTRAIT = [
-  { p: 0.20, position: [1.6, 4.9, 20.5], cible: [1.7, 0.6, 5.0] },
-  { p: 0.325, position: [-3.0, 4.5, 14.0], cible: [-5.8, 2.2, -8.0] },   // en route : la planche à gauche, la pointe à droite
-  { p: 0.45, position: [-8.0, 4.5, 7.0], cible: [-8.33, 1.25, -9.0] },
-  { p: 0.70, position: [6.0, 2.5, -25.0], cible: [6.06, 0.7, -33.36] },
+  { p: 0.156, position: [1.6, 4.9, 20.5], cible: [1.7, 0.6, 5.0] },
+  { p: 0.2535, position: [-3.0, 4.5, 14.0], cible: [-5.8, 2.2, -8.0] },   // en route : la planche à gauche, la pointe à droite
+  { p: 0.351, position: [-8.0, 4.5, 7.0], cible: [-8.33, 1.25, -9.0] },
+  { p: 0.546, position: [-0.11, 6.5, -24.7], cible: [5.11, 1.16, -31.35] },
+  { p: 0.741, position: [-0.16, 6.5, -51.12], cible: [-5.54, 1.5, -57.91] },
 ];
-// Portrait, après k0 : p → mètres le long du tracé (L = 104,04 ; A4 à 42,8 ; null : fin du tracé)
-const RYTHME_PORTRAIT = [[0.20, 42.8], [0.325, 56.0], [0.45, 64.0], [0.575, 80.0], [0.70, 97.5], [0.80, 100.6], [0.90, null]];
+// Portrait, après k0 : p → mètres le long du tracé (null : fin du tracé)
+const RYTHME_PORTRAIT = [[0.156, 42.8], [0.2535, 56.0], [0.351, 64.0], [0.4485, 70.0], [0.546, 77.5], [0.6435, 91.0],
+  [0.741, 106.0], [0.825, 122.0], [0.915, null]];
 const PLANS_PORTRAIT = PLANS.map((k) => {
   const r = RETOUCHES_PORTRAIT.find((x) => Math.abs(x.p - k.p) < 1e-6);
   return r ? { p: k.p, position: r.position, cible: r.cible, fov: k.fov } : k;
@@ -517,6 +539,139 @@ function dessinerTrame(canvas) {
   g.fill();
 }
 
+// OMEGA (18/12) : image posée « contenue » (jamais rognée) dans une case, centrée
+function poserContenu(g, img, x, y, l, h) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if (!(iw > 0 && ih > 0)) return;
+  const e = Math.min(l / iw, h / ih);
+  g.drawImage(img, x + (l - iw * e) / 2, y + (h - ih * e) / 2, iw * e, ih * e);
+}
+// Légende en capitales espacées (rose clair), réduite pour tenir dans largeurMax
+function legende(g, txt, x, y, px, largeurMax, couleur = ACCENT_TEXTE) {
+  const t = String(txt || '').toUpperCase();
+  if (!t) return;
+  g.font = police(px);
+  let l = largeurEspacee(g, t, px * 0.08);
+  if (l > largeurMax && l > 0) { px *= largeurMax / l; g.font = police(px); }
+  g.fillStyle = couleur;
+  texteEspace(g, t, x, y, px * 0.08);
+}
+// Tuile arrondie en dégradé (haut gauche → bas droite) avec un filet clair
+function tuile(g, x, y, l, h, clair, fonce) {
+  const gr = g.createLinearGradient(x, y, x + l, y + h);
+  gr.addColorStop(0, clair); gr.addColorStop(1, fonce);
+  g.fillStyle = gr;
+  rectArrondi(g, x, y, l, h, 22);
+  g.fill();
+  g.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  g.lineWidth = 2;
+  rectArrondi(g, x + 1, y + 1, l - 2, h - 2, 21);
+  g.stroke();
+}
+
+// Face de la planche des logos (logique 1024 × 640) : à gauche l'évolution du logo Ordness (2025 → 2026), à droite
+// la structure e-sport. imgs : { a, b, c } (null tant que l'image n'est pas arrivée : tuile vide).
+function dessinerLogos(g, D, imgs) {
+  const W = TOILE_LOGOS.l, H = TOILE_LOGOS.h;
+  const [A, B] = D.evolution, E = D.esport;
+  g.save();
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = PANNEAU;
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  g.lineWidth = 2;
+  g.strokeRect(1, 1, W - 2, H - 2);
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  // titres des deux colonnes et filets
+  legende(g, 'Ordness', 48, 62, 26, 600, TEXTE_BLANC);
+  legende(g, chaine(E.nom) || 'BAE', 724, 62, 26, 252, TEXTE_BLANC);
+  g.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(48, 92); g.lineTo(680, 92);
+  g.moveTo(724, 92); g.lineTo(976, 92);
+  g.moveTo(702, 44); g.lineTo(702, 596);
+  g.stroke();
+  // tuiles : 2025 sur un rose moyen (la fumée du logo s'y voit), 2026 et BAE sur un fond profond
+  const Y0 = 112, HT = 312;
+  tuile(g, 48, Y0, 340, HT, '#A01C62', '#4A0A2C');
+  tuile(g, 448, Y0, 232, HT, '#3A0A24', '#14030C');
+  tuile(g, 724, Y0, 252, HT, '#3A0A24', '#14030C');
+  if (imgs.a) poserContenu(g, imgs.a, 62, Y0 + 14, 312, HT - 28);
+  if (imgs.b) poserContenu(g, imgs.b, 448 + 46, Y0 + 30, 140, 140);
+  const nomB = chaine(B.nom);
+  if (nomB) {
+    g.fillStyle = TEXTE_BLANC;
+    g.textAlign = 'center';
+    ajusterPolice(g, nomB, 34, 200, policeTitre);
+    g.fillText(nomB, 448 + 116, Y0 + 230);
+    g.textAlign = 'left';
+  }
+  if (imgs.c) poserContenu(g, imgs.c, 744, Y0 + 16, 212, HT - 32);
+  // flèche 2025 → 2026
+  g.strokeStyle = ROSE_VIF;
+  g.fillStyle = ROSE_VIF;
+  g.lineWidth = 5;
+  g.lineCap = 'round';
+  g.beginPath(); g.moveTo(398, Y0 + HT / 2); g.lineTo(428, Y0 + HT / 2); g.stroke();
+  g.beginPath(); g.moveTo(440, Y0 + HT / 2); g.lineTo(424, Y0 + HT / 2 - 11); g.lineTo(424, Y0 + HT / 2 + 11); g.closePath(); g.fill();
+  // légendes : année (blanc, gras) puis rôle (capitales rose clair)
+  const annee = (txt, x, largeurMax) => {
+    if (!txt) return;
+    g.fillStyle = TEXTE_BLANC;
+    ajusterPolice(g, txt, 44, largeurMax, policeTitre);
+    g.fillText(txt, x, 470);
+  };
+  annee(chaine(A.annee), 48, 340);
+  annee(chaine(B.annee), 448, 232);
+  annee(chaine(E.periode), 724, 252);
+  legende(g, A.legende, 48, 512, 19, 340);
+  legende(g, B.legende, 448, 512, 19, 232);
+  const lE = chaine(E.legende).split('·').map((x) => x.trim()).filter(Boolean);
+  lE.slice(0, 2).forEach((t, i) => legende(g, t, 724, 512 + i * 32, 19, 252));
+  g.restore();
+}
+
+// Image d'un rendu (logique 1024 × 576) : l'image en entier (16:9), pastille « RÉALISÉ EN · 3 h 42 » en haut à gauche
+function dessinerRendu(g, img, duree) {
+  const W = TOILE_RENDU.l, H = TOILE_RENDU.h;
+  g.save();
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = PANNEAU;
+  g.fillRect(0, 0, W, H);
+  if (img) {
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if (iw > 0 && ih > 0) {
+      const e = Math.max(W / iw, H / ih);
+      g.drawImage(img, (W - iw * e) / 2, (H - ih * e) / 2, iw * e, ih * e);
+    }
+  }
+  const d = chaine(duree);
+  if (d) {
+    g.font = policeTitre(46);
+    const lD = g.measureText(d).width;
+    g.font = police(15);
+    const lE = largeurEspacee(g, 'RÉALISÉ EN', 15 * 0.08);
+    const l = Math.max(lD, lE) + 48, x = 26, y = 26, h = 104;
+    g.fillStyle = 'rgba(20, 3, 12, 0.84)';
+    rectArrondi(g, x, y, l, h, 20);
+    g.fill();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    g.lineWidth = 2;
+    rectArrondi(g, x + 1, y + 1, l - 2, h - 2, 19);
+    g.stroke();
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillStyle = ACCENT_TEXTE;
+    texteEspace(g, 'RÉALISÉ EN', x + 24, y + 30, 15 * 0.08);
+    g.fillStyle = TEXTE_BLANC;
+    g.font = policeTitre(46);
+    g.fillText(d, x + 24, y + 70);
+  }
+  g.restore();
+}
+
 // Les 12 arêtes d'un cube de demi-côté h autour de c, écrites dans arr à partir du sommet v (24 sommets)
 function ecrireContour(arr, v, c, h) {
   const [cx, cy, cz] = c;
@@ -584,12 +739,9 @@ export async function creer(ctx) {
   groupe.add(ombres.mesh);
 
   // matériaux propres du chapitre (§4.1) : les seuls qu'il crée
-  // OMEGA (sombre) : matEncre garde son nom mais trace en blanc (repères d'impression sur le rose foncé) ;
-  // seules les graduations, posées sur le plateau blanc, restent à l'encre sombre.
+  // OMEGA (sombre) : matEncre garde son nom mais trace en blanc (repères d'impression sur le rose foncé)
   const matEncre = garder(new THREE.LineBasicMaterial({ color: REPERE, transparent: true, opacity: 0.8 }));
   const matCote = garder(new THREE.LineBasicMaterial({ color: ROSE_CLAIR, transparent: true, opacity: 0.95 }));
-  const matFil = garder(new THREE.LineBasicMaterial({ color: ROSE_CLAIR, transparent: true, opacity: 0.85, depthWrite: false }));
-  const matGrad = garder(new THREE.LineBasicMaterial({ color: ENCRE, transparent: true, opacity: 0.5 }));
   const texOmbreCarte = garder(textureOmbreCarte(ctx, basse, TEINTE_OMBRE));
   // OMEGA (sombre) : ombre de carte un peu plus dense (sombre sur sombre : 0,16 ne se voyait plus)
   const matOmbreCarte = garder(new THREE.MeshBasicMaterial({
@@ -616,19 +768,20 @@ export async function creer(ctx) {
   if (estFn(trait.setEclat)) trait.setEclat(ECLAT_REPOS);
   groupe.add(trait.mesh);
   const uA2 = trait.uDe(I_A2), uA4 = trait.uDe(I_A4), uF1 = trait.uDe(I_F1);
-  // portrait : départ exactement sur A4 (raccord avec la montée de k0), fin du tracé pour null
-  const sPortrait = pchip(RYTHME_PORTRAIT.map((k) => k[0]),
-    RYTHME_PORTRAIT.map((k, i) => (i === 0 ? uA4 * trait.longueur : k[1] == null ? trait.longueur : k[1])));
+  // départ exactement sur A4 (raccord avec la montée de k0), fin du tracé pour null
+  const rythme = (R) => pchip(R.map((k) => k[0]),
+    R.map((k, i) => (i === 0 ? uA4 * trait.longueur : k[1] == null ? trait.longueur : k[1])));
+  const sPortrait = rythme(RYTHME_PORTRAIT), sPaysage = rythme(RYTHME_PAYSAGE);
   // progression de la ligne pilotée par p (hors allumage) : jusqu'à A2, puis l'arche jusqu'à k0, puis le défilement
   function uLigne(p, portrait) {
-    return p < P_ARRIVEE_VOL ? 0
-      : p <= STATIONS[0] ? uA2 + (uA4 - uA2) * smoothstep(P_ARRIVEE_VOL, STATIONS[0], p)
-        : portrait ? uA4 + (clamp(sPortrait(p) / trait.longueur, uA4, 1) - uA4) * smoothstep(STATIONS[0], STATIONS[0] + 0.04, p)
-          : uA4 + (1 - uA4) * smoothstep(STATIONS[0], 0.90, p);
+    if (p < P_ARRIVEE_VOL) return 0;
+    if (p <= STATIONS[0]) return uA2 + (uA4 - uA2) * smoothstep(P_ARRIVEE_VOL, STATIONS[0], p);
+    const s = portrait ? sPortrait : sPaysage;
+    return uA4 + (clamp(s(p) / trait.longueur, uA4, 1) - uA4) * (portrait ? smoothstep(STATIONS[0], STATIONS[0] + 0.04, p) : 1);
   }
   const uAncres = ANCRES.map((a) => trait.uDe(a.i));
 
-  // ancres : cubes blancs (A2, A4, A5, A6) et cubes rose vif « sélectionnés » (F1, F2), sans instanceColor
+  // ancres : cubes blancs (A2, A4 à A8) et cubes rose vif « sélectionnés » (F1, F2), sans instanceColor
   const geoAncre = garder(new THREE.BoxGeometry(PLUME.arete, PLUME.arete, PLUME.arete));
   const nBlanches = ANCRES.filter((a) => !a.choisie).length;
   const ancresBlanches = new THREE.InstancedMesh(geoAncre, mats.blanc, nBlanches);
@@ -652,8 +805,8 @@ export async function creer(ctx) {
     m.raycast = rien;
     groupe.add(m);
   }
-  // lignes de plume : 6 contours d'ancre (12 arêtes) + 2 poignées = 74 segments, 148 sommets
-  const posPlume = new Float32Array(148 * 3);
+  // lignes de plume : un contour par ancre (12 arêtes, 24 sommets) + 2 poignées (2 sommets chacune)
+  const posPlume = new Float32Array((ANCRES.length * 24 + POIGNEES.length * 2) * 3);
   const attrPlume = new THREE.BufferAttribute(posPlume, 3);
   attrPlume.setUsage(THREE.DynamicDrawUsage);
   const geoPlume = garder(new THREE.BufferGeometry());
@@ -820,13 +973,13 @@ export async function creer(ctx) {
   segEncre.push(dansPlanche(-MIRE.bras, MIRE.y), dansPlanche(MIRE.bras, MIRE.y));
   segEncre.push(dansPlanche(0, MIRE.y - MIRE.bras), dansPlanche(0, MIRE.y + MIRE.bras));
 
-  // atlas des libellés : rangée 0 = planche, rangée 1 = tournette
+  // atlas des libellés : une rangée, celle de la planche
   // tags : « Logo · Déclinaisons · … » (chaîne) ; une liste est jointe par « · » ; repli : le type
   const tagsPlanche = projet && Array.isArray(projet.tags)
     ? projet.tags.map(chaine).filter(Boolean).join(' · ')
     : (projet ? chaine(projet.tags) : '');
   const libellePlanche = projet ? (tagsPlanche || chaine(projet.type)).toUpperCase() : '';
-  const RANGEES_ATLAS = ['', 'FIL DE FER · SOLIDE'];
+  const RANGEES_ATLAS = [''];
   if (projet) {
     // cote : la largeur de la planche ; les bras bas des traits de coupe servent de lignes de rappel
     const cy = COTE_PLANCHE.y, cx = COTE_PLANCHE.x, t = COTE_PLANCHE.tic;
@@ -835,10 +988,10 @@ export async function creer(ctx) {
     segCotes.push(dansPlanche(cx - t, cy - t), dansPlanche(cx + t, cy + t));
     if (libellePlanche) {
       RANGEES_ATLAS[0] = libellePlanche;
-      const e = 1 / 128;
+      const e = 1 / 64;
       quadsLibelles.push({
         matrice: mP.clone().multiply(new THREE.Matrix4().makeTranslation(0, LIBELLE_PLANCHE.y, LIBELLE_PLANCHE.z)),
-        largeur: LIBELLE_PLANCHE.largeur, hauteur: LIBELLE_PLANCHE.hauteur, uv: [0, 0.5 + e, 1, 1 - e],
+        largeur: LIBELLE_PLANCHE.largeur, hauteur: LIBELLE_PLANCHE.hauteur, uv: [0, e, 1, 1 - e],
       });
     }
   }
@@ -852,184 +1005,113 @@ export async function creer(ctx) {
   });
   await ceder();
 
-  // ============================================================ 4. la tournette (k2) : « fil de fer · solide » (§4.6)
-  const S = basse ? 20 : 32;
-  const gT = new THREE.Group();
-  gT.name = 'design-tournette';
-  gT.position.fromArray(TOUR.centre);
-  groupe.add(gT);
-  const tour = new THREE.Group();
-  tour.name = 'design-tournette-tour';
-  gT.add(tour);
-  const vase = new THREE.Group();
-  vase.name = 'design-tournette-forme';
-  vase.position.y = TOUR.vaseY;
-  tour.add(vase);
+  // ============================================================ 4. logos (k2) et rendus Blender (k3) — OMEGA (18/12)
+  const objet = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+  const D_DESIGN = objet(C.design);
+  const DL = objet(D_DESIGN.logos);
+  const evol = Array.isArray(DL.evolution) && DL.evolution.length >= 2 ? DL.evolution.map(objet) : LOGOS_DEFAUT.evolution;
+  const D_LOGOS = { evolution: evol, esport: DL.esport ? objet(DL.esport) : LOGOS_DEFAUT.esport };
+  const DR = objet(D_DESIGN.rendus);
+  const listeRendus = (Array.isArray(DR.images) && DR.images.length ? DR.images.map(objet) : RENDUS_DEFAUT).slice(0, 2);
+  const chargerImage = (url) => (url && ctx.charger && estFn(ctx.charger.image) ? ctx.charger.image(url) : Promise.reject(new Error('sans image')));
 
-  // plateau blanc et bande rose vif (objets clairs : ils se détachent du rose foncé)
-  const nPlateau = basse ? 40 : 64;
-  const plateau = new THREE.Mesh(garder(new THREE.CylinderGeometry(TOUR.plateau.rayon, TOUR.plateau.rayon, TOUR.plateau.hauteur, nPlateau)), mats.blanc);
-  plateau.name = 'design-plateau';
-  plateau.position.y = TOUR.plateau.y;
-  plateau.raycast = rien;
-  tour.add(plateau);
-  const bande = new THREE.Mesh(garder(new THREE.CylinderGeometry(TOUR.bande.rayon, TOUR.bande.rayon, TOUR.bande.hauteur, nPlateau, 1, true)), matAccent);
-  bande.name = 'design-plateau-bande';
-  bande.position.y = TOUR.bande.y;
-  bande.raycast = rien;
-  tour.add(bande);
-
-  // graduations : tous les 5° (basse 10°), plus longues tous les 45°
-  {
-    const n = basse ? 36 : 72, pas = 360 / n, gr = TOUR.graduations;
-    const pts = [];
-    for (let k = 0; k < n; k++) {
-      const deg = k * pas, a = (deg * Math.PI) / 180;
-      const r0 = deg % 45 === 0 ? gr.r0Long : gr.r0;
-      pts.push(new THREE.Vector3(r0 * Math.sin(a), gr.y, r0 * Math.cos(a)), new THREE.Vector3(gr.r1 * Math.sin(a), gr.y, gr.r1 * Math.cos(a)));
-    }
-    const graduations = new THREE.LineSegments(garder(new THREE.BufferGeometry().setFromPoints(pts)), matGrad);
-    graduations.name = 'design-graduations';
-    graduations.raycast = rien;
-    tour.add(graduations);
+  // 4 a. planche des logos : carton sombre, face dessinée (une toile), ombre de carte
+  const gL = new THREE.Group();
+  gL.name = 'design-logos';
+  gL.position.fromArray(LOGOS.centre);
+  gL.rotation.y = LOGOS.ry;
+  groupe.add(gL);
+  const cartonLogos = new THREE.Mesh(garder(new THREE.BoxGeometry(LOGOS.largeur, LOGOS.hauteur, LOGOS.epaisseur)), matPanneau);
+  cartonLogos.name = 'design-logos-carton';
+  gL.add(cartonLogos);
+  const imgsLogos = { a: null, b: null, c: null };
+  const tlLogos = creerToile(basse ? TOILE_LOGOS.l / 2 : TOILE_LOGOS.l, basse ? TOILE_LOGOS.h / 2 : TOILE_LOGOS.h, TOILE_LOGOS.l, TOILE_LOGOS.h);
+  dessinerLogos(tlLogos.g, D_LOGOS, imgsLogos);
+  const texLogos = garder(texCanvas(tlLogos.canvas, ctx));
+  const faceLogos = new THREE.Mesh(garder(new THREE.PlaneGeometry(LOGOS.largeur, LOGOS.hauteur)),
+    garder(new THREE.MeshBasicMaterial({ map: texLogos, transparent: true, fog: true })));
+  faceLogos.name = 'design-logos-face';
+  faceLogos.position.z = LOGOS.zFace;
+  faceLogos.raycast = rien;
+  gL.add(faceLogos);
+  function redessinerLogos() {
+    if (detruit) return;
+    dessinerLogos(tlLogos.g, D_LOGOS, imgsLogos);
+    texLogos.needsUpdate = true;
   }
+  [['a', D_LOGOS.evolution[0].image], ['b', D_LOGOS.evolution[1].image], ['c', D_LOGOS.esport.image]].forEach(([k, url]) => {
+    chargerImage(chaine(url)).then((img) => { if (!detruit && img) { imgsLogos[k] = img; redessinerLogos(); } })
+      .catch(() => { /* tuile vide */ });
+  });
+  const ombreLogos = new THREE.Mesh(geoQuad, matOmbreCarte);
+  ombreLogos.name = 'design-logos-ombre';
+  ombreLogos.position.set(OMBRE_CARTE_LOGOS.x, OMBRE_CARTE_LOGOS.y, OMBRE_CARTE_LOGOS.z);
+  ombreLogos.scale.set((LOGOS.largeur * OMBRE_CARTE_LOGOS.echelle) / OMBRE_FX, (LOGOS.hauteur * OMBRE_CARTE_LOGOS.echelle) / OMBRE_FY, 1);
+  ombreLogos.raycast = rien;
+  gL.add(ombreLogos);
+  ombres.ajouter(OMBRE_LOGOS);
+  let survolLogos = false;
+  enregistrer(gL, {
+    libelle: 'Voir les logos',
+    survol(on) { survolLogos = !!on; },
+    clic: () => aller({ chapitre: 'design', station: 2 }),
+  });
 
-  // moitié pleine : LatheGeometry, index réordonné par rangées (drawRange = toutes les rangées sous la coupe)
-  const geoArgile = garder(new THREE.LatheGeometry(PROFIL.map(([r, y]) => new THREE.Vector2(r, y)), S));
-  {
-    const src = geoArgile.index ? geoArgile.index.array : null;
-    if (src && src.length === S * RANGEES * 6) {
-      // r160 : la cellule (segment i, rangée j) est à ((i·12) + j)·6 ; la rangée j prend les 6·S indices des S segments
-      const dst = new Uint16Array(src.length);
-      for (let j = 0; j < RANGEES; j++) {
-        for (let i = 0; i < S; i++) {
-          const a = ((i * RANGEES) + j) * 6, b = ((j * S) + i) * 6;
-          for (let q = 0; q < 6; q++) dst[b + q] = src[a + q];
-        }
-      }
-      geoArgile.setIndex(new THREE.BufferAttribute(dst, 1));
-    } else {
-      console.warn('[design] tour : index inattendu, coupe approximative.');
-    }
-  }
-  const argile = new THREE.Mesh(geoArgile, mats.blanc);
-  argile.name = 'design-forme-pleine';
-  argile.raycast = rien;
-  vase.add(argile);
-
-  // couvercle de coupe et boucle rose vif (posés à r_c, y_c)
-  const couvercle = new THREE.Mesh(garder(new THREE.CircleGeometry(1, S)), mats.blanc);
-  couvercle.name = 'design-coupe';
-  couvercle.rotation.x = -Math.PI / 2;
-  couvercle.raycast = rien;
-  vase.add(couvercle);
-  const boucle = new THREE.Mesh(garder(new THREE.TorusGeometry(1, TOUR.boucle.tube, 6, basse ? 40 : 64)), matAccent);
-  boucle.name = 'design-coupe-boucle';
-  boucle.rotation.x = Math.PI / 2;
-  boucle.raycast = rien;
-  vase.add(boucle);
-
-  // moitié fil de fer : non indexée, bloc j = S méridiens du point j au point j+1, puis l'anneau j+1
-  const geoFil = garder(new THREE.BufferGeometry());
-  {
-    const pos = new Float32Array(RANGEES * 4 * S * 3);
-    let o = 0;
-    const pousser = (r, y, a) => { pos[o++] = r * Math.sin(a); pos[o++] = y; pos[o++] = r * Math.cos(a); };
-    for (let j = 0; j < RANGEES; j++) {
-      const [r0, y0] = PROFIL[j], [r1, y1] = PROFIL[j + 1];
-      for (let i = 0; i < S; i++) {
-        const a = (i / S) * DEUX_PI;
-        pousser(r0, y0, a); pousser(r1, y1, a);
-      }
-      for (let i = 0; i < S; i++) {
-        pousser(r1, y1, (i / S) * DEUX_PI); pousser(r1, y1, ((i + 1) / S) * DEUX_PI);
-      }
-    }
-    geoFil.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geoFil.computeBoundingSphere();
-  }
-  const fil = new THREE.LineSegments(geoFil, matFil);
-  fil.name = 'design-forme-fil';
-  fil.raycast = rien;
-  vase.add(fil);
-
-  // coupe pilotée par le défilement (gardée en mouvement réduit)
-  let iCPrec = -1;
-  function poserCoupe(iC) {
-    if (iC === iCPrec) return;
-    iCPrec = iC;
-    geoArgile.setDrawRange(0, 6 * S * iC);
-    geoFil.setDrawRange(4 * S * iC, 4 * S * (RANGEES - iC));
-    argile.visible = iC > 0;
-    fil.visible = iC < RANGEES;
-    const [rc, yc] = PROFIL[iC];
-    couvercle.visible = boucle.visible = iC > 0 && iC < RANGEES;
-    couvercle.position.y = yc + 0.002;
-    couvercle.scale.set(Math.max(1e-4, rc), Math.max(1e-4, rc), 1);
-    boucle.position.y = yc;
-    boucle.scale.set(Math.max(1e-4, rc), Math.max(1e-4, rc), 1);
-  }
-  poserCoupe(0);
-
-  // mandataire de survol et de clic (dans gT : il ne tourne pas)
-  const proxyTour = new THREE.Mesh(garder(new THREE.CylinderGeometry(TOUR.proxy.rayon, TOUR.proxy.rayon, TOUR.proxy.hauteur, 12)), matInvisible);
-  proxyTour.name = 'design-tournette-mandataire';
-  proxyTour.position.y = TOUR.proxy.y;
-  gT.add(proxyTour);
-  // zone du moteur (sujet de k2) : boîte fixe de la tournette, tournée face à la caméra de k2 comme son libellé (vue
-  // par la diagonale, la boîte d'un cylindre paraît 40 % plus large) ; jamais dessinée ni visée
-  const zoneTour = new THREE.Mesh(garder(new THREE.BoxGeometry(2 * TOUR.proxy.rayon, TOUR.proxy.hauteur, 2 * TOUR.proxy.rayon)), matInvisible);
-  zoneTour.name = 'design-tournette-zone';
-  zoneTour.position.y = TOUR.proxy.y;
-  zoneTour.rotation.y = LIBELLE_TOUR.ry;
-  zoneTour.visible = false;
-  zoneTour.raycast = rien;
-  zoneTour.userData.sansInstance = true;
-  gT.add(zoneTour);
-  ombres.ajouter(OMBRE_TOUR);
-
-  // annotation fixe : cote du diamètre du plateau, tics à 45°, libellé « FIL DE FER · SOLIDE »
-  {
-    const B = COTE_TOUR.base, h = COTE_TOUR.demi, t = COTE_TOUR.tic;
-    const E0 = [B[0] - RT_TOUR[0] * h, B[1], B[2] - RT_TOUR[2] * h];
-    const E1 = [B[0] + RT_TOUR[0] * h, B[1], B[2] + RT_TOUR[2] * h];
-    segCotes.push(new THREE.Vector3().fromArray(E0), new THREE.Vector3().fromArray(E1));
-    for (const E of [E0, E1]) {
-      segCotes.push(
-        new THREE.Vector3(E[0] - RT_TOUR[0] * t, E[1] - t, E[2] - RT_TOUR[2] * t),
-        new THREE.Vector3(E[0] + RT_TOUR[0] * t, E[1] + t, E[2] + RT_TOUR[2] * t),
-      );
-    }
-    const e = 1 / 128;
-    quadsLibelles.push({
-      matrice: new THREE.Matrix4().compose(
-        new THREE.Vector3().fromArray(LIBELLE_TOUR.position),
-        new THREE.Quaternion().setFromAxisAngle(AXE_Y, LIBELLE_TOUR.ry), UN,
-      ),
-      largeur: LIBELLE_TOUR.largeur, hauteur: LIBELLE_TOUR.hauteur, uv: [0, e, 1, 0.5 - e],
-    });
-  }
-
-  // rotation : lente en continu, plus vive au survol, glisser au bureau, coup de pouce au toucher
-  // vitesseTour (rad/s) ; angle = angleAuto (rotation continue) + angleGlisse (glisser au bureau)
-  let survolTour = false;
-  let vitesseTour = reduit ? 0 : ROTATION.lente, angleAuto = 0, angleBase = 0, angleGlisse = 0;
-  const optsTour = {
-    libelle: 'Faire tourner',
-    survol(on) { survolTour = !!on; },
-    clic: () => {
-      if (tactile && !reduit) vitesseTour = Math.min(ROTATION.max, vitesseTour + ROTATION.coup);
-      aller({ chapitre: 'design', station: 2 });
-    },
-  };
-  if (!tactile) {
-    // glisser (bureau seulement) : dx en coordonnées normalisées de l'écran, un écran entier = un tour
-    optsTour.glisser = ({ dx, fin } = {}) => {
-      const a = (Number(dx) || 0) * Math.PI;
-      if (fin) { angleBase += a; angleGlisse = angleBase; } else angleGlisse = angleBase + a;
-    };
-  }
-  enregistrer(proxyTour, optsTour);
+  // 4 b. rendus Blender : deux cadres rose profond, l'image et sa durée dessinées sur une toile chacune
+  const gR = new THREE.Group();
+  gR.name = 'design-rendus';
+  gR.position.fromArray(RENDUS.centre);
+  gR.rotation.y = RENDUS.ry;
+  groupe.add(gR);
+  const geoRendu = garder(new THREE.PlaneGeometry(RENDUS.largeur, RENDUS.hauteur));
+  const geoCadre = garder(new THREE.BoxGeometry(RENDUS.largeur + 2 * RENDUS.cadre, RENDUS.hauteur + 2 * RENDUS.cadre, RENDUS.epaisseur));
+  listeRendus.forEach((r, i) => {
+    const [x, y] = RENDUS.places[i];
+    const cadre = new THREE.Mesh(geoCadre, matCadreImage);
+    cadre.name = 'design-rendu-cadre-' + i;
+    cadre.position.set(x, y, 0);
+    cadre.raycast = rien;
+    gR.add(cadre);
+    const tl = creerToile(basse ? TOILE_RENDU.l / 2 : TOILE_RENDU.l, basse ? TOILE_RENDU.h / 2 : TOILE_RENDU.h, TOILE_RENDU.l, TOILE_RENDU.h);
+    let img = null;
+    dessinerRendu(tl.g, img, r.duree);
+    const tex = garder(texCanvas(tl.canvas, ctx));
+    const face = new THREE.Mesh(geoRendu, garder(new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: true })));
+    face.name = 'design-rendu-' + i;
+    face.position.set(x, y, RENDUS.epaisseur / 2 + 0.004);
+    face.raycast = rien;
+    gR.add(face);
+    const ombre = new THREE.Mesh(geoQuad, matOmbreCarte);
+    ombre.name = 'design-rendu-ombre-' + i;
+    ombre.position.set(x + OMBRE_CARTE_RENDU.x, y + OMBRE_CARTE_RENDU.y, OMBRE_CARTE_RENDU.z);
+    ombre.scale.set((RENDUS.largeur * OMBRE_CARTE_RENDU.echelle) / OMBRE_FX, (RENDUS.hauteur * OMBRE_CARTE_RENDU.echelle) / OMBRE_FY, 1);
+    ombre.raycast = rien;
+    gR.add(ombre);
+    const redessiner = () => { if (!detruit) { dessinerRendu(tl.g, img, r.duree); tex.needsUpdate = true; } };
+    chargerImage(chaine(r.image)).then((im) => { if (!detruit && im) { img = im; redessiner(); } })
+      .catch((err) => console.warn('[design] rendu introuvable : cadre vide.', err));
+    apresPolice(SPEC_TITRE, redessiner);
+  });
+  // mandataire de survol et de clic (jamais dessiné) et zone du moteur (sujet de k3, jamais dessinée ni visée)
+  const proxyRendus = new THREE.Mesh(garder(new THREE.BoxGeometry(RENDUS.zone[0], RENDUS.zone[1], RENDUS.zone[2])), matInvisible);
+  proxyRendus.name = 'design-rendus-mandataire';
+  gR.add(proxyRendus);
+  const zoneRendus = new THREE.Mesh(garder(new THREE.BoxGeometry(RENDUS.zone[0], RENDUS.zone[1], RENDUS.zone[2])), matInvisible);
+  zoneRendus.name = 'design-rendus-zone';
+  zoneRendus.visible = false;
+  zoneRendus.raycast = rien;
+  zoneRendus.userData.sansInstance = true;
+  // hors de gR : gR grandit au défilement (update, 9 bis), la zone du moteur garde sa taille
+  zoneRendus.position.fromArray(RENDUS.centre);
+  zoneRendus.rotation.y = RENDUS.ry;
+  groupe.add(zoneRendus);
+  ombres.ajouter(OMBRE_RENDUS);
+  let survolRendus = false;
+  enregistrer(proxyRendus, {
+    libelle: 'Voir les rendus',
+    survol(on) { survolRendus = !!on; },
+    clic: () => aller({ chapitre: 'design', station: 3 }),
+  });
   await ceder();
 
   // ============================================================ 5. disque de trame, libellés, lignes fusionnées (§4.7)
@@ -1046,9 +1128,9 @@ export async function creer(ctx) {
   disque.raycast = rien;
   groupe.add(disque);
 
-  // libellés (un atlas 1024 × 128, un appel de dessin)
-  const tlAtlas = creerToile(basse ? 512 : 1024, basse ? 64 : 128, 1024, 128);
-  const OPTS_ATLAS = { W: 1024, H: 128, rangees: 2, couleur: TEXTE_BLANC, px: 40 };   // OMEGA (sombre) : libellés blancs
+  // libellés (un atlas 1024 × 64, un appel de dessin)
+  const tlAtlas = creerToile(basse ? 512 : 1024, basse ? 32 : 64, 1024, 64);
+  const OPTS_ATLAS = { W: 1024, H: 64, rangees: 1, couleur: TEXTE_BLANC, px: 40 };   // OMEGA (sombre) : libellés blancs
   dessinerAtlasCotes(tlAtlas.g, RANGEES_ATLAS, OPTS_ATLAS);
   const texAtlas = garder(texCanvas(tlAtlas.canvas, ctx));
   const matLibelles = garder(new THREE.MeshBasicMaterial({ map: texAtlas, transparent: true, depthWrite: false, fog: true }));
@@ -1062,8 +1144,8 @@ export async function creer(ctx) {
     texAtlas.needsUpdate = true;
   }
   // une police arrivée après l'attente : on redessine
-  apresPolice(SPEC_TITRE, redessinerFace);
-  apresPolice(SPEC_MONO, () => { redessinerFace(); redessinerAtlas(); });
+  apresPolice(SPEC_TITRE, () => { redessinerFace(); redessinerLogos(); });
+  apresPolice(SPEC_MONO, () => { redessinerFace(); redessinerAtlas(); redessinerLogos(); });
 
   // traits de coupe et mire (blancs), cotes (rose clair)
   const lignesEncre = new THREE.LineSegments(garder(new THREE.BufferGeometry().setFromPoints(segEncre)), matEncre);
@@ -1075,7 +1157,7 @@ export async function creer(ctx) {
   lignesCotes.raycast = rien;
   groupe.add(lignesCotes);
 
-  // crochets « éditeur » (survol de la tournette ou de l'arche, bureau seulement)
+  // crochets « éditeur » (survol des logos, des rendus ou de l'arche, bureau seulement)
   const selection = creerSelection(ctx);
   groupe.add(selection.groupe);
   // OMEGA (sombre) : crochets du kit tracés à l'encre (pensés pour le studio blanc) : blancs ici, sinon
@@ -1175,6 +1257,12 @@ export async function creer(ctx) {
   }
 
   // ============================================================ update (ordre du §4.10)
+  // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
+  const avatarMonde = avatarDuMonde(ctx, groupe, {
+    suite: ['dessine'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: STATIONS[0], decalage: DECALAGE, visible: [0.02, 0.215],
+    bureau: { cx: 0.44, pieds: 0.93, haut: 0.62, dist: 12, lacet: 0.25 }, telephone: { cx: 0.72, pieds: 0.755, haut: 0.32, dist: 12, lacet: 0.1 }, lisereG: '#FF8FC8',
+  });
+
   function update(etat) {
     if (!etat) return;
     const dt = clamp(Number(etat.dt) || 0, 0, 0.05);
@@ -1185,7 +1273,7 @@ export async function creer(ctx) {
     pressePrec = !!(souris && souris.presse);  // aucun appui propre au chapitre : clics et taps passent par ctx.interactif
 
     // 1. légende « Suivant · 05 Contact » : seulement une fois la caméra face à la sortie
-    const seuilAncre = typeof window !== 'undefined' && window.innerWidth < window.innerHeight ? 0.88 : 0.86;
+    const seuilAncre = typeof window !== 'undefined' && window.innerWidth < window.innerHeight ? 0.89 : 0.87;
     if (actif && p >= seuilAncre) poserAncre(); else retirerAncre();
 
     // 2. côté du texte → décalage de cadre (relu par le moteur)
@@ -1205,6 +1293,7 @@ export async function creer(ctx) {
       if (estFn(trait.setEclat)) trait.setEclat(gainEclat(eclat));
     }
     trait.update(t, dt);
+    avatarMonde.update(p, dt);
 
     // 4. décor de plume (réécrit seulement si la pointe a bougé)
     poserPlume(prog);
@@ -1218,8 +1307,10 @@ export async function creer(ctx) {
         // survol de la sortie : bureau seulement (au toucher, l'appui sur la porte lance déjà la traversée)
         let voulu = null;
         if (survolSortie && !tactile && masque < 0.5) voulu = 'sortie';
-        else if (Math.abs(p - STATIONS[1]) < FENETRE_SPILL) voulu = 'planche';
-        else if (Math.abs(p - STATIONS[2]) < FENETRE_SPILL) voulu = 'tour';
+        else {
+          const k = stationProche(p);
+          if (SPILL_STATION[k] && Math.abs(p - STATIONS[k]) < FENETRE_SPILL) voulu = SPILL_STATION[k];
+        }
         // couleur, portée et position ne changent que lumière presque éteinte (sinon on l'éteint d'abord)
         if (voulu !== proprioSpill && spill < 0.02) {
           proprioSpill = voulu;
@@ -1243,7 +1334,8 @@ export async function creer(ctx) {
     // curseur est déjà sur la porte ou la planche (le moteur les signale comme survolées).
     const survolPermis = !tactile && masque < 0.5;
     const rayonOk = !!(souris && souris.rayon && souris.rayon.origin && souris.rayon.direction);
-    if (survolPermis && survolTour) selection.montrer(proxyTour, '');
+    if (survolPermis && survolLogos) selection.montrer(cartonLogos, '');
+    else if (survolPermis && survolRendus) selection.montrer(proxyRendus, '');
     else if (survolPermis && rayonOk && prog >= uF1 && !survolSortie && !survolPlanche && rayonSurArche(souris.rayon)) {
       selection.montrer(proxyArche, '');
     } else selection.montrer(null);
@@ -1262,28 +1354,25 @@ export async function creer(ctx) {
     }
 
     // 7 bis. planche : la face et l'image apparaissent après k0 (voir matImage)
-    const apparition = smoothstep(0.26, 0.34, p);
+    const apparition = smoothstep(0.2028, 0.2652, p);
     if (Math.abs(matFace.opacity - apparition) > 1e-3) {
       matFace.opacity = apparition;
       if (matImage) matImage.opacity = apparition;
     }
 
-    // 8. tournette : rotation, glisser, coupe
-    if (reduit) {
-      vitesseTour = 0;
-      angleAuto = 0;
-    } else {
-      const cibleVitesse = survolPermis && survolTour ? ROTATION.survol : ROTATION.lente;
-      vitesseTour = damp(vitesseTour, cibleVitesse, tactile ? ROTATION.lambdaTactile : ROTATION.lambda, dt);
-      angleAuto = (angleAuto + vitesseTour * dt) % DEUX_PI;
-    }
-    tour.rotation.y = angleAuto + angleGlisse;
-    poserCoupe(Math.round(RANGEES * smoothstep(0.60, 0.80, p)));   // 6 à k2 : coupe à mi-hauteur
-
-    // 9. disque de trame : effacé autour de k1 (il serait derrière la colonne de texte de droite)
-    const op = TRAME.opacite * (1 - smoothstep(0.30, 0.36, p) + smoothstep(0.56, 0.66, p));
+    // 9. disque de trame : effacé de k1 à k3 (il passerait derrière les colonnes de texte), revu face à la porte
+    const op = TRAME.opacite * (1 - smoothstep(0.234, 0.281, p) + smoothstep(0.80, 0.86, p));
     matTrame.opacity = op;
     disque.visible = op > 0.002;
+
+    // 9 bis. OMEGA (18/12) : les rendus et la porte grandissent quand ils ne passent plus derrière une colonne de texte
+    // (vus de k1 et k2, ils tombaient sous le texte) : rendus entre k2 et k3, porte une fois la caméra tournée vers elle
+    const sRendus = Math.max(1e-4, easeOutCubic(smoothstep(0.565, 0.625, p)));
+    if (Math.abs(gR.scale.x - sRendus) > 1e-6) gR.scale.setScalar(sRendus);
+    if (portail) {
+      const sPorte = Math.max(1e-4, easeOutCubic(smoothstep(0.775, 0.815, p)));
+      if (Math.abs(portail.groupe.scale.x - sPorte) > 1e-6) portail.groupe.scale.setScalar(sPorte);
+    }
 
     // 10. porte de sortie (proximité : champ plat en accent de près) ; ombres douces en dernier
     if (portail && estFn(portail.update)) portail.update(etat);
@@ -1318,7 +1407,7 @@ export async function creer(ctx) {
     }
     pressePrec = true;                       // l'appui en cours (clic d'un saut) ne compte pas comme un tap
     ecouter();
-    // la légende de sortie est posée par update() (p ≥ 0,86 ; 0,88 en portrait)
+    // la légende de sortie est posée par update() (p ≥ 0,87 ; 0,89 en portrait)
   }
 
   function desactiver() {
@@ -1330,10 +1419,9 @@ export async function creer(ctx) {
     enAllumage = false;
     spill = 0;
     proprioSpill = null;
-    survolPlanche = survolTour = survolSortie = false;
+    survolPlanche = survolLogos = survolRendus = survolSortie = false;
     if (portail) portail.setSurvol(false);
     poserLevee(IMAGE.z);
-    vitesseTour = reduit ? 0 : ROTATION.lente;
     // les lumières du rig appartiennent déjà au chapitre suivant (son activer passe avant) : on n'y touche pas
   }
 
@@ -1360,6 +1448,7 @@ export async function creer(ctx) {
 
   // ============================================================ dispose (§4.14)
   function dispose() {
+    avatarMonde.dispose();
     if (detruit) return;
     detruit = true;
     actif = false;
@@ -1399,6 +1488,7 @@ export async function creer(ctx) {
     dispose,
     debutTrait,
     finTrait,
+    get ligne() { return trait; },      // OMEGA (18/12) : la flèche du moteur se pose dessus
     pointeTrait,
     pointeTraitA,
     impactEclair,

@@ -1,6 +1,9 @@
-// js/defilement.js — défilement natif lissé (SPEC_V2 §6.5, décision D8 ; SPEC_V3 §6.3 : 6 chapitres).
-// Position de page → G (0..N), p, masques de raccord, stations aimantées, sauts, rembobinage.
-// Pas de GSAP ni de Lenis : la page défile nativement sur #defilement, G est amorti (λ = 4,5).
+// js/defilement.js — le voyage dans la page (SPEC_V2 §6.5 ; SPEC_V3 §6.3 : 6 chapitres).
+// Position → G (0..N), p, masques de raccord, stations, sauts, rembobinage. G est amorti (λ = 4,5).
+// OMEGA (18/12, demande de Paul) : la page ne défile plus. La position est interne (yPage) : molette, glisser et barre
+// de défilement ne font plus avancer ; on avance d'étape en étape avec la flèche au sol (interface.js, comme dans
+// Google Street View), qui lance un « voyage » vers l'arrêt suivant. Un geste de défilement émet 'geste' : la flèche
+// se signale.
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -9,21 +12,13 @@ const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 const expoInOut = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2);
 
 const LAMBDA_G = 4.5;           // lissage de G
-const DELAI_ENTREE = 450;       // ms sans molette / toucher / clavier avant la pose douce
-const DELAI_INERTIE = 160;      // ms sans événement scroll (fin de l'inertie tactile)
+const LAMBDA_VOYAGE = 9;        // … pendant un trajet de la flèche : plus vif, sans traîner à l'arrivée
 const PLATEAU_MASQUE = 2;       // vh : masque plein de part et d'autre d'une frontière
 const DEMI_MASQUE = 14;         // vh : étendue du masque
-// vol entre deux mondes (moteur) : demi-fenêtre de 45 vh ; on ne s'arrête jamais au milieu du vol (±36 vh) :
-// la pose douce finit le trajet, dans le sens du geste, jusqu'à 47 vh de la frontière
-const ZONE_VOL = 36, SORTIE_VOL = 47;
+// Voyage (flèche) : vitesse de croisière et rampes ; un tronçon « lent » d'un monde (meta.lents) compte plus
+const V_VOYAGE = 190, T_DEPART = 0.35, T_ARRIVEE = 0.6, T_MIN = 0.75;   // vh/s, s
 const BLOCAGE_MAX = 3.8;        // s : le défilement n'est jamais verrouillé plus longtemps
-// Défilement progressif (retour de Paul, 23/11) : un cran de molette ne doit plus sauter à la station suivante.
-// - chaque chapitre est 35 % plus long à parcourir (un cran avance moins dans la scène) ;
-// - plus d'aimantation « à intention » : on reste là où on s'arrête ; seule une pose douce rejoint une station
-//   déjà toute proche (moins de RAYON_POSE vh) ;
-// - jamais au repos sous un masque de raccord : on finit juste le fondu, dans le sens du geste.
-const FACTEUR_LONGUEUR = 1.35;
-const RAYON_POSE = 6;           // vh
+const FACTEUR_LONGUEUR = 1.35;  // longueur des chapitres (les mondes calculent leurs vh avec ce facteur)
 
 const maintenant = () => performance.now();
 
@@ -42,7 +37,7 @@ export function stationsDe(meta, contenu) {
 //   metas        meta[] des chapitres (hauteurVh, stations, raccord)
 //   contenu      window.PORTFOLIO (stations dynamiques)
 //   bus          EventTarget partagé (écoute 'aller', 'intro:fin', 'fiche:ouvrir|fermer' ; émet 'butee')
-//   element      le div #defilement (sa hauteur est posée ici, en px)
+//   element      le div #defilement (hauteur nulle : la page ne défile plus)
 //   plage        [i0, i1] : chapitres défilables (banc d'essai : un seul chapitre)
 //   masquesBords masques aussi aux bords de la plage (banc d'essai)
 //   clavier      gère ↓ ↑ etc. (faux par défaut : interface.js s'en charge et émet 'aller')
@@ -56,7 +51,8 @@ export function creerDefilement(opts = {}) {
   const i1 = opts.plage ? clamp(opts.plage[1] | 0, i0, n - 1) : n - 1;
   const Gmin = i0, Gmax = i1 + 1;
 
-  let tactile = false;
+  let tactile = false, reduit = false;
+  try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* rien */ }
   try { tactile = window.matchMedia('(pointer: coarse)').matches; } catch (e) { /* rien */ }
 
   // ---------------------------------------------------------------- géométrie de la page
@@ -103,33 +99,37 @@ export function creerDefilement(opts = {}) {
 
   // ---------------------------------------------------------------- vh et hauteur de la page
   let vh = Math.max(1, window.innerHeight) / 100;
-  function appliquerHauteur() {
-    if (element && element.style) element.style.height = Math.round((total + 100) * vh) + 'px';
+  if (element && element.style) element.style.height = '0px';
+
+  // Coût d'un trajet (vh équivalents) : 1 par vh, plus dans les tronçons « lents » (meta.lents : [[p0, p1, facteur]])
+  const lents = [];
+  for (let i = i0; i <= i1; i++) for (const l of (metas[i] && Array.isArray(metas[i].lents) ? metas[i].lents : [])) {
+    lents.push({ a: debuts[i] + l[0] * hauteurs[i], b: debuts[i] + l[1] * hauteurs[i], k: Math.max(0, l[2] - 1) });
   }
-  appliquerHauteur();
+  const coutDe = (y) => { let c = y; for (const l of lents) c += l.k * clamp(y - l.a, 0, l.b - l.a); return c; };
+  function yDeCout(c) {                                   // inverse de coutDe (croissante) : dichotomie
+    let a = 0, b = total;
+    for (let k = 0; k < 32; k++) { const m = (a + b) / 2; if (coutDe(m) < c) a = m; else b = m; }
+    return (a + b) / 2;
+  }
 
   // ---------------------------------------------------------------- état
   let G = Gmin, Gbrut = Gmin, Gprec = Gmin, vitesse = 0, yBrut = 0, yLisse = 0;
   let teleporter = true;
-  let actif = false;               // snap permis (après l'intro)
+  let actif = false;               // après l'intro
   let bloque = false, yBloque = 0, minuterieBlocage = 0;
-  let anim = null;                 // { type: 'snap'|'saut'|'sautMasque'|'rembobinage', ... }
+  let lambdaReste = LAMBDA_G;
+  let anim = null;                 // { type: 'voyage'|'saut'|'sautMasque'|'rembobinage', ... }
   let masqueSaut = 0, masqueRemb = 0;
-  let derniereEntree = -1e9, dernierScrollUtil = -1e9, sensDernier = 0;
-  let toucheActive = false, appuiBarre = false, ficheOuverte = false;
-  let yProg = -1e9, tProg = -1e9, yDernier = 0;
+  let ficheOuverte = false;
+  let yPage = 0;                   // px : position dans le voyage (remplace window.scrollY)
   let demandeEnAttente = null;
-  let derniereButee = -1e9;
+  let dernierGeste = -1e9, yTouche = null;
   const masque = { type: null, m: 0, frontiere: -1, typeFrontiere: null, mFrontiere: 0, dFrontiere: -1, ecartFrontiere: NaN };
 
   // ---------------------------------------------------------------- écriture du scroll
-  function lireScroll() { return window.scrollY || window.pageYOffset || 0; }
-  function ecrireScroll(px) {
-    px = Math.max(0, px);
-    yProg = px; tProg = maintenant();
-    try { window.scrollTo({ top: px, left: 0, behavior: 'instant' }); }
-    catch (e) { window.scrollTo(0, px); }
-  }
+  function lireScroll() { return yPage; }
+  function ecrireScroll(px) { yPage = clamp(px, 0, total * vh); }
 
   // ---------------------------------------------------------------- animations
   function demarrerAnim(type, yCible, duree, ease, Gcible) {
@@ -152,6 +152,12 @@ export function creerDefilement(opts = {}) {
       }
       return;
     }
+    if (anim.type === 'voyage') {
+      const u = clamp((now - anim.t0) / (anim.duree * 1000), 0, 1);
+      ecrireScroll(u >= 1 ? anim.yFin * vh : yDeCout(anim.c0 + (anim.c1 - anim.c0) * anim.ease(u)) * vh);
+      if (u >= 1) anim = null;
+      return;
+    }
     const u = clamp((now - anim.t0) / (anim.duree * 1000), 0, 1);
     const y = anim.y0 + (anim.y1 - anim.y0) * anim.ease(u);
     ecrireScroll(y);
@@ -164,8 +170,17 @@ export function creerDefilement(opts = {}) {
       anim = null;
     }
   }
-  function annulerAnimDouce() {
-    if (anim && (anim.type === 'snap' || anim.type === 'saut')) anim = null;
+  // Voyage : départ doux, vitesse de croisière constante, arrivée douce. Relancé en route (nouveau clic), il garde
+  // son élan : pas de nouveau départ arrêté, et il file deux fois plus vite.
+  function demarrerVoyage(Gc) {
+    const enRoute = !!(anim && anim.type === 'voyage');
+    const yFin = yDeG(Gc), c0 = coutDe(lireScroll() / vh), c1 = coutDe(yFin), d = Math.abs(c1 - c0);
+    const memeSens = enRoute && Math.sign(c1 - c0) === Math.sign(anim.c1 - anim.c0);
+    const v = V_VOYAGE * (enRoute ? 2 : 1), ta = memeSens ? 0.05 : T_DEPART, td = T_ARRIVEE;
+    const duree = Math.max(T_MIN, d / v + (ta + td) / 2);
+    const a = ta / duree, b = td / duree, vu = 1 / (1 - a / 2 - b / 2);
+    const ease = (u) => (u < a ? (vu * u * u) / (2 * a) : u < 1 - b ? vu * (u - a / 2) : 1 - (vu * (1 - u) * (1 - u)) / (2 * b));
+    anim = { type: 'voyage', c0, c1, yFin, t0: maintenant(), duree, ease, Gcible: Gc };
   }
 
   // ---------------------------------------------------------------- sauts
@@ -182,7 +197,8 @@ export function creerDefilement(opts = {}) {
     if (anim && (anim.type === 'sautMasque' || anim.type === 'rembobinage')) return;
     const dG = Math.abs(Gc - Gbrut);
     if (dG < 1e-4) return;
-    if (dG <= 1.5) demarrerAnim('saut', yC, clamp(0.9 + 0.5 * dG, 1.2, 2.4), easeInOutCubic, Gc);
+    if (o.voyage && dG <= 1.5 && !reduit) { demarrerVoyage(Gc); return; }
+    if (dG <= 1.5 && !(o.voyage && reduit)) demarrerAnim('saut', yC, clamp(0.9 + 0.5 * dG, 1.2, 2.4), easeInOutCubic, Gc);
     else anim = { type: 'sautMasque', phase: 0, t0: maintenant(), y1: yC, Gcible: Gc };
   }
   function allerAChapitre(i, station = 0) {
@@ -208,35 +224,6 @@ export function creerDefilement(opts = {}) {
     if (bloque) bloquer(false);
     masqueSaut = 0;
     demarrerAnim('rembobinage', yDeG(Gmin) * vh, 2.5, expoInOut, Gmin);
-  }
-
-  // ---------------------------------------------------------------- snap
-  function viserStation() {
-    if (window.__sansPose) return;                       // bancs d'essai : pas de pose automatique
-    const y = yBrut;
-    // 1. sous un masque de raccord : on en sort juste (dans le sens du geste, sinon du côté le plus proche)
-    let fM = null;
-    const zone = (f) => (f.type === 'vol' ? ZONE_VOL : DEMI_MASQUE);
-    for (const f of frontieres) if (Math.abs(y - f.y) < zone(f) && (!fM || Math.abs(y - f.y) < Math.abs(y - fM.y))) fM = f;
-    if (fM) {
-      const sens = sensDernier !== 0 ? sensDernier : (y >= fM.y ? 1 : -1);
-      const yC = clamp(fM.y + sens * (fM.type === 'vol' ? SORTIE_VOL : DEMI_MASQUE + 1), 0, total);
-      const yPx = yC * vh;
-      if (Math.abs(yPx - lireScroll()) < 1.5) return;
-      demarrerAnim('snap', yPx, clamp(0.35 + Math.abs(yC - y) / 40, 0.4, 2.2), easeInOutCubic, GDeY(yC));
-      return;
-    }
-    // 2. pose douce : seulement si une station est déjà toute proche
-    if (!stations.length) return;
-    let cible = null, dMin = Infinity;
-    for (const s of stations) {
-      const d = Math.abs(yDeG(s) - y);
-      if (d < dMin) { dMin = d; cible = s; }
-    }
-    if (cible === null || dMin > RAYON_POSE) return;
-    const yCible = yDeG(cible) * vh;
-    if (Math.abs(yCible - lireScroll()) < 1.5) return;
-    demarrerAnim('snap', yCible, clamp(0.3 + dMin / 15, 0.35, 0.7), easeInOutCubic, cible);
   }
 
   // ---------------------------------------------------------------- masques de raccord
@@ -278,7 +265,8 @@ export function creerDefilement(opts = {}) {
     Gbrut = GDeY(yBrut);
     if (teleporter || (anim && anim.type === 'rembobinage')) { G = Gbrut; teleporter = false; }
     else {
-      G = damp(G, Gbrut, LAMBDA_G, dt);
+      G = damp(G, Gbrut, anim && anim.type === 'voyage' ? LAMBDA_VOYAGE : Math.max(LAMBDA_G, lambdaReste), dt);
+      lambdaReste = anim && anim.type === 'voyage' ? LAMBDA_VOYAGE : damp(lambdaReste, LAMBDA_G, 1.5, dt);
       if (Math.abs(G - Gbrut) < 1e-5) G = Gbrut;
     }
     const v = dt > 0 ? (G - Gprec) / dt : 0;
@@ -286,11 +274,6 @@ export function creerDefilement(opts = {}) {
     Gprec = G;
     yLisse = yDeG(G);
     calculerMasque();
-
-    if (actif && !bloque && !anim && !toucheActive && !appuiBarre
-        && now - derniereEntree > DELAI_ENTREE && now - dernierScrollUtil > DELAI_INERTIE) {
-      viserStation();
-    }
   }
 
   // ---------------------------------------------------------------- verrou (intro)
@@ -320,46 +303,25 @@ export function creerDefilement(opts = {}) {
       window.removeEventListener('touchmove', bloquerEvt, { passive: false });
       window.removeEventListener('keydown', bloquerTouches, true);
       clearTimeout(minuterieBlocage);
-      derniereEntree = maintenant();
       if (demandeEnAttente) { const f = demandeEnAttente; demandeEnAttente = null; f(); }
     }
   }
 
   // ---------------------------------------------------------------- entrées utilisateur
-  function surScroll() {
-    const y = lireScroll();
-    if (bloque) return;
+  // Molette et glisser vertical : rien n'avance ; on prévient seulement l'interface (la flèche se signale)
+  function signalerGeste(sens) {
     const now = maintenant();
-    const programme = Math.abs(y - yProg) < 2.5 && now - tProg < 600;
-    if (!programme) {
-      if (Math.abs(y - yDernier) > 0.5) sensDernier = y > yDernier ? 1 : -1;
-      dernierScrollUtil = now;
-      annulerAnimDouce();
-    }
-    yDernier = y;
+    if (bloque || ficheOuverte || anim || now - dernierGeste < 1500) return;
+    dernierGeste = now;
+    if (bus) { try { bus.dispatchEvent(new CustomEvent('geste', { detail: { sens } })); } catch (er) { /* rien */ } }
   }
-  function surMolette(e) {
-    derniereEntree = maintenant();
-    if (Math.abs(e.deltaY) > 0.5) sensDernier = e.deltaY > 0 ? 1 : -1;
-    annulerAnimDouce();
-    // Butée basse : on pousse encore à la fin de la page (Ω : la couronne pulse)
-    if (e.deltaY > 0 && Gbrut >= Gmax - 0.002 && derniereEntree - derniereButee > 1200) {
-      derniereButee = derniereEntree;
-      if (bus) { try { bus.dispatchEvent(new CustomEvent('butee', { detail: {} })); } catch (er) { /* rien */ } }
-    }
+  function surMolette(e) { if (Math.abs(e.deltaY) > 2) signalerGeste(e.deltaY > 0 ? 1 : -1); }
+  function surToucheDebut(e) { yTouche = e.touches && e.touches.length === 1 ? e.touches[0].clientY : null; }
+  function surToucheMouvement(e) {
+    if (yTouche === null || !e.touches || !e.touches.length) return;
+    const d = yTouche - e.touches[0].clientY;
+    if (Math.abs(d) > 46) { yTouche = null; signalerGeste(d > 0 ? 1 : -1); }
   }
-  function surToucheDebut() { toucheActive = true; derniereEntree = maintenant(); annulerAnimDouce(); }
-  function surToucheMouvement() { derniereEntree = maintenant(); }
-  function surToucheFin(e) {
-    if (!e.touches || e.touches.length === 0) toucheActive = false;
-    derniereEntree = maintenant();
-  }
-  function surAppui(e) {
-    // Appui sur la barre de défilement (à droite de la zone cliente)
-    const de = document.documentElement;
-    if (e.target === de && e.clientX >= de.clientWidth) { appuiBarre = true; derniereEntree = maintenant(); annulerAnimDouce(); }
-  }
-  function surRelache() { if (appuiBarre) { appuiBarre = false; derniereEntree = maintenant(); } }
   function surClavier(e) {
     if (!opts.clavier || bloque || ficheOuverte || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     const t = e.target;
@@ -375,7 +337,7 @@ export function creerDefilement(opts = {}) {
     // v3 (SPEC_V3 §6.3) : le chiffre est l'index du chapitre (0 Accueil, 1 Code… 5 Contact)
     else if (/^[0-9]$/.test(k) && +k >= i0 && +k <= i1) allerAChapitre(+k);
     else traite = false;
-    if (traite) { derniereEntree = maintenant(); e.preventDefault(); }
+    if (traite) e.preventDefault();
   }
   function surRedimension() {
     const nv = Math.max(1, window.innerHeight) / 100;
@@ -384,8 +346,7 @@ export function creerDefilement(opts = {}) {
     if (Math.abs(nv - vh) < 1e-3) return;
     const Gg = Gbrut;
     vh = nv;
-    appliquerHauteur();
-    if (anim && anim.type !== 'sautMasque') anim.y1 = yDeG(anim.Gcible != null ? anim.Gcible : Gg) * vh;
+    if (anim && anim.type !== 'sautMasque' && anim.type !== 'voyage') anim.y1 = yDeG(anim.Gcible != null ? anim.Gcible : Gg) * vh;
     ecrireScroll(yDeG(Gg) * vh);
     teleporter = true;
   }
@@ -393,8 +354,7 @@ export function creerDefilement(opts = {}) {
   // Bus : { chapitre, station = 0 } | { chapitre, p } | { G }
   function surAller(e) {
     const d = (e && e.detail) || {};
-    derniereEntree = maintenant();
-    if (Number.isFinite(+d.G) && d.G !== null && d.G !== '') return allerA(+d.G);
+    if (Number.isFinite(+d.G) && d.G !== null && d.G !== '') return allerA(+d.G, { voyage: !!d.voyage, instant: !!d.instant });
     let i = d.chapitre;
     if (typeof i === 'string' && !/^\d+$/.test(i)) i = metas.findIndex((m) => m && m.id === i);
     i = Number(i);
@@ -404,16 +364,11 @@ export function creerDefilement(opts = {}) {
   }
   const surIntroFin = () => activer();
   const surFicheOuvrir = () => { ficheOuverte = true; };
-  const surFicheFermer = () => { ficheOuverte = false; derniereEntree = maintenant(); };
+  const surFicheFermer = () => { ficheOuverte = false; };
 
-  window.addEventListener('scroll', surScroll, { passive: true });
   window.addEventListener('wheel', surMolette, { passive: true });
   window.addEventListener('touchstart', surToucheDebut, { passive: true });
   window.addEventListener('touchmove', surToucheMouvement, { passive: true });
-  window.addEventListener('touchend', surToucheFin, { passive: true });
-  window.addEventListener('touchcancel', surToucheFin, { passive: true });
-  window.addEventListener('pointerdown', surAppui, { passive: true });
-  window.addEventListener('pointerup', surRelache, { passive: true });
   window.addEventListener('keydown', surClavier);
   window.addEventListener('resize', surRedimension, { passive: true });
   if (bus) {
@@ -423,14 +378,13 @@ export function creerDefilement(opts = {}) {
     bus.addEventListener('fiche:fermer', surFicheFermer);
   }
 
-  function activer() { actif = true; derniereEntree = maintenant(); }
+  function activer() { actif = true; }
 
   // Position initiale (sans animation)
   function placer(Gc) {
     Gc = clamp(Number(Gc) || Gmin, Gmin, Gmax);
     ecrireScroll(yDeG(Gc) * vh);
-    yDernier = lireScroll();
-    yBrut = yDernier / vh;
+    yBrut = lireScroll() / vh;
     Gbrut = GDeY(yBrut);
     G = Gprec = Gbrut;
     yLisse = yDeG(G);
@@ -440,14 +394,9 @@ export function creerDefilement(opts = {}) {
 
   function dispose() {
     bloquer(false);
-    window.removeEventListener('scroll', surScroll);
     window.removeEventListener('wheel', surMolette);
     window.removeEventListener('touchstart', surToucheDebut);
     window.removeEventListener('touchmove', surToucheMouvement);
-    window.removeEventListener('touchend', surToucheFin);
-    window.removeEventListener('touchcancel', surToucheFin);
-    window.removeEventListener('pointerdown', surAppui);
-    window.removeEventListener('pointerup', surRelache);
     window.removeEventListener('keydown', surClavier);
     window.removeEventListener('resize', surRedimension);
     if (bus) {
@@ -469,6 +418,7 @@ export function creerDefilement(opts = {}) {
     get bloque() { return bloque; },
     get actif() { return actif; },
     get enRembobinage() { return !!(anim && anim.type === 'rembobinage') || masqueRemb > 0; },
+    get enVoyage() { return !!(anim && anim.type === 'voyage'); },
     get enSaut() { return !!(anim && (anim.type === 'saut' || anim.type === 'sautMasque')); },
     get cible() { return anim && Number.isFinite(anim.Gcible) ? anim.Gcible : null; },
     masque,                 // { type, m, frontiere, typeFrontiere, mFrontiere } (lecture seule)

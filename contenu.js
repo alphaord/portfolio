@@ -32,6 +32,7 @@ window.PORTFOLIO = {
   // (monde « Vidéo & chaîne » de la version immersive, et version simple).
   chiffres: {
     youtubeAbonnes: "25,8 k",
+    youtubeVideos: "194",         // vidéos publiées sur la chaîne (relevé du 18 décembre 2026)
     youtubeVues: "3,6 M",
     youtubeGains: "3 000 €",      // gagnés sur YouTube (chiffre donné par Paul le 4 décembre 2026)
     youtubeDebut: "2018",         // année de début sur YouTube
@@ -39,7 +40,7 @@ window.PORTFOLIO = {
     telechargements: ""          // Depth Blitz, après la sortie
   },
 
-  logiciels: ["Unity", "Blender", "Photoshop", "After Effects", "CapCut", "HTML · CSS · JavaScript"],
+  logiciels: ["Unity", "Blender", "Photoshop", "After Effects", "CapCut", "HTML · CSS · JavaScript", "C++", "Python"],
 
   // Les 4 savoir-faire (version simple)
   // outils : liste des outils de la discipline, en clair, séparés par « · » (ex. "Unity · C# · HTML · CSS · JavaScript").
@@ -53,12 +54,8 @@ window.PORTFOLIO = {
   // Projet phare : Depth Blitz (monde « Depth Blitz » de la version immersive, version simple)
   depthBlitz: {
     texte: "Un shoot’em up mobile : on pilote un petit sous-marin toujours plus profond dans les abysses, avec des cartes de pouvoirs. Conception, code, 3D et interface : tout est fait seul, sous Unity.", // BROUILLON (les chiffres 3 biomes, 15 boss, 7 sous-marins sont affichés à part, en grand)
-    // Version simple : phrase d’accroche et points forts sous le logo (même discours que le CV)
-    accroche: "Conçu et codé seul avec Unity en 300 jours.",
-    points: [
-      { titre: "Firebase", texte: "comptes, amis, classement anti-triche, sauvegarde cloud" },
-      { titre: "Monétisation", texte: "publicités récompensées" }
-    ],
+    // Version simple : la même phrase que la version immersive, sous le logo
+    accroche: "Shoot’em up mobile sous-marin, conçu et développé seul sous Unity.",
     role: "Développeur solo — Studio Ordness",
     statut: "Terminé · bientôt sur Google Play et l’App Store",
     captures: [],                // captures du jeu, ex. ["assets/depth-blitz/capture-1.jpg"] (format téléphone de préférence)
@@ -96,10 +93,36 @@ window.PORTFOLIO = {
     { titre: "Trip Ice", type: "Identité graphique · SAE", texte: "Logo, déclinaisons, typographies et moodboard pour une marque de glaces.", image: "assets/projets/trip-ice.webp", lien: "", motif: "", monde: "design", tags: "Logo · Déclinaisons · Typographies · Moodboard" },
     { titre: "Les Halles de Béziers", type: "SAE 105 · Site vitrine", texte: "Site de quatre pages : 21 commerçants classés en 8 catégories avec filtres en JavaScript, galerie, formulaire de contact et visite virtuelle à 360° (12 panoramas, A-Frame). Responsive, sans framework.", image: "assets/projets/halles-beziers.webp", lien: "projets/halles-beziers/index.html", motif: "360", monde: "code", tags: "HTML · CSS · JavaScript · A-Frame" },
     { titre: "Bersgrok", type: "SAE 202 · Jeu web", texte: "Jeu de plateforme en pixel art sous Phaser 3 : deux cartes conçues avec Tiled, reliées par des portails à clés ; ennemis, boss et objets de pouvoir (double saut, saut mural, tir).", image: "assets/projets/bersgrok.webp", lien: "projets/bersgrok/index.html", motif: "tuiles", monde: "code", tags: "JavaScript · Phaser 3 · Tiled" },
-    { titre: "Site officiel de Depth Blitz", type: "Projet personnel · Site vitrine", texte: "Site du jeu, en français et en anglais : présentation du jeu, des 3 biomes et des 7 sous-marins, liens vers les stores et pages légales. Fond animé en WebGL qui s’assombrit au fil du défilement. Responsive, sans framework.", image: "", lien: "https://depthblitz.fr", motif: "", monde: "code", tags: "HTML · CSS · JavaScript · WebGL" },  // BROUILLON : le site va encore changer. Texte à revoir, capture (image) et adresse en ligne (lien) à ajouter
+    { titre: "Site officiel de Depth Blitz", type: "Projet personnel · Site vitrine", texte: "Site du jeu, en français et en anglais : accueil en 3D avec le sous-marin, classement mondial, présentation du jeu, liens vers les stores et pages légales. Le fond s’assombrit au fil du défilement. Responsive, sans framework.", image: "assets/projets/site-depth-blitz.webp", lien: "https://depthblitz.fr", motif: "", monde: "code", tags: "HTML · CSS · JavaScript · WebGL" },
     { titre: "", type: "", texte: "", image: "", lien: "", motif: "", monde: "", tags: "" },
     { titre: "", type: "", texte: "", image: "", lien: "", motif: "", monde: "", tags: "" }
   ],
+
+  // Monde « Design & 3D » : les logos (3e étape) et les rendus Blender (4e étape). Chiffres et dates donnés par Paul
+  // (ancien portfolio). Une image vide ("") est simplement masquée.
+  design: {
+    logos: {
+      type: "Logos",
+      titre: "Ordness et BAE",
+      texte: "Ordness : le logo de mon serveur Minecraft (2025), devenu celui de mon studio indépendant (2026). BAE : ma structure e-sport Minecraft (2020 – 2021), avec des tournois à cash prize.",
+      tags: "Logo · Évolution · E-sport",
+      evolution: [
+        { image: "assets/design/logo-ordness-2025.webp", annee: "2025", legende: "Serveur Minecraft" },
+        { image: "assets/design/logo-ordness-2026.webp", annee: "2026", legende: "Studio indépendant", nom: "Ordness Studio" }
+      ],
+      esport: { image: "assets/design/logo-bae.webp", nom: "BAE", periode: "2020 – 2021", legende: "Structure e-sport · tournois à cash prize" }
+    },
+    rendus: {
+      type: "3D",
+      titre: "Rendus Blender",
+      tags: "Blender",
+      texte: "Deux rendus réalisés sous Blender : le premier en 3 h 42, le second en 2 h 03.",
+      images: [
+        { image: "assets/design/rendu-wither.webp", duree: "3 h 42", titre: "Rendu Blender, scène de jour" },
+        { image: "assets/design/rendu-nuit.webp", duree: "2 h 03", titre: "Rendu Blender, scène de nuit" }
+      ]
+    }
+  },
 
   // Monde Code : extraits affichés sur les trois panneaux de code. BROUILLON : illustratifs, attribués à aucun
   // projet. À remplacer par de vrais extraits avant la mise en ligne (même forme : fichier, langage, texte).

@@ -32,6 +32,7 @@ import { creerPortail } from '../util/portail.js';
 import { charger as chargerSousMarin } from '../util/sousmarin.js';
 import { chargerDecorJeu } from '../util/decorjeu.js';
 import { chargerLuosh } from '../util/luosh.js';
+import { avatarDuMonde } from '../util/avatar.js?v=1812d';
 
 // ================================================================ constantes générales (§2)
 
@@ -77,6 +78,10 @@ export const meta = {
   hauteurVh: H_VH / 1.35,                 // 320 (combat compris)
   stations: STATIONS.map(pMoteur),        // [0.165, 0.3525, 0.54]
   contenu: CONTENU.map(pMoteur),          // [0.10875, 0.5925]
+  // OMEGA (18/12, flèche au sol) : le combat se traverse 4,5 fois plus lentement (tirs, mort de Luosh, demi-tour), et la
+  // flèche s'arrête juste après, sur le clin d'œil du sous-marin
+  lents: [[P_COMBAT0, P_COMBAT1, 4.5]],
+  arrets: [{ p: P_COMBAT0 + 0.92 * (P_COMBAT1 - P_COMBAT0), nom: 'Combat de boss' }],
   // OMEGA (06/12) : sujets de chaque station (noms de maillages) ; le moteur les garde hors du texte et dans l'écran.
   // k0 : aucun (le sous-marin nage le long de la ligne : sa place change avec la progression)
   sujetsStations: [null, ['db-telephones-corps'], ['db-video-corps']],
@@ -1119,6 +1124,12 @@ export async function creer(ctx) {
   }
 
   // ============================================================ update
+  // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
+  const avatarMonde = avatarDuMonde(ctx, groupe, {
+    suite: ['nage'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: pMoteur(STATIONS[0]), decalage: DECALAGE, visible: [0.02, 0.215],
+    bureau: { cx: 0.81, pieds: 0.60, haut: 0.46, dist: 13, lacet: -0.55 }, telephone: { cx: 0.80, pieds: 0.665, haut: 0.25, dist: 13, lacet: -0.55 }, flotte: { x: 0.06, y: 0.05 }, lisereG: '#D2F1FF', lisereD: '#8FD8FF',
+  });
+
   function update(etat) {
     if (!etat || !actif || detruit) return;
     const dt = clamp(Number(etat.dt) || 0, 0, 0.05);
@@ -1280,6 +1291,7 @@ export async function creer(ctx) {
       if (estFn(trait.setEclat)) trait.setEclat(eclat);
     }
     trait.update(t, dt);
+    avatarMonde.update(pM, dt);
 
     // 6. lumières : or[0] suit la pointe (l'hélice) ; or[1] = reflet d'accent (seuil survolé, puis écran actif)
     const rig = ctx.rig;
@@ -1401,6 +1413,7 @@ export async function creer(ctx) {
 
   // ============================================================ dispose
   function dispose() {
+    avatarMonde.dispose();
     if (detruit) return;
     detruit = true;
     actif = false;
@@ -1438,6 +1451,7 @@ export async function creer(ctx) {
     dispose,
     debutTrait,
     finTrait,
+    get ligne() { return trait; },      // OMEGA (18/12) : la flèche du moteur se pose dessus
     pointeTrait,
     pointeTraitA,
     impactEclair,

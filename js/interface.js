@@ -1,3 +1,4 @@
+import { creerPoseFleche } from './util/fleche-ligne.js';
 // =====================================================================================================
 //  js/interface.js : l'interface HTML du site immersif (SPEC_V3 §5, §6.6)
 //
@@ -34,21 +35,19 @@ const CLES = {
 // Table des mondes (§6.1), identique à META_DEFAUT du moteur ; fusionnée avec les meta[] reçues.
 // Accent et fond : ceux de MONDES (util/studio.js, charte sombre) ; accueil et Contact en nuit.
 const CHAPITRES_DEFAUT = [
-  { id: 'hub',        numero: '00', nom: 'Accueil',        libelle: 'ACCUEIL',        lettre: '', hauteurVh: 200, stations: [0.12],                         contenu: [0, 0.45],    raccord: null, decalageCadre: 0.10, accent: '#FFFFFF', fond: '#08090D' },
+  { id: 'hub',        numero: '00', nom: 'Accueil',        libelle: 'ACCUEIL',        lettre: '', hauteurVh: 200, stations: [0.12],                         contenu: [0, 0.24],    raccord: null, decalageCadre: 0.10, accent: '#FFFFFF', fond: '#08090D' },
   { id: 'code',       numero: '01', nom: 'Code',           libelle: 'CODE',           lettre: '', hauteurVh: 360, stations: [0.16, 0.34, 0.52, 0.70, 0.80], contenu: [0.10, 0.88], raccord: null, decalageCadre: 0.12, accent: '#5865F2', fond: '#5865F2' },
   { id: 'depthblitz', numero: '02', nom: 'Depth Blitz',    libelle: 'DEPTH BLITZ',    lettre: '', hauteurVh: 320, stations: [0.165, 0.3525, 0.54],          contenu: [0.10875, 0.5925], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
   { id: 'video',      numero: '03', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', lettre: '', hauteurVh: 270, stations: [0.22, 0.46, 0.69],             contenu: [0.145, 0.745], raccord: null, decalageCadre: 0.10, accent: '#7A0B12', fond: '#7A0B12' },
-  { id: 'design',     numero: '04', nom: 'Design & 3D',    libelle: 'DESIGN & 3D',    lettre: '', hauteurVh: 280, stations: [0.20, 0.45, 0.70],             contenu: [0.13, 0.86], raccord: null, decalageCadre: 0.12, accent: '#8A1552', fond: '#8A1552' },
+  { id: 'design',     numero: '04', nom: 'Design & 3D',    libelle: 'DESIGN & 3D',    lettre: '', hauteurVh: 360, stations: [0.156, 0.351, 0.546, 0.741], contenu: [0.10, 0.87], raccord: null, decalageCadre: 0.12, accent: '#8A1552', fond: '#8A1552' },
   { id: 'contact',    numero: '05', nom: 'Contact',        libelle: 'CONTACT',        lettre: '', hauteurVh: 150, stations: [0.62],                         contenu: [0.25, 1.0],  raccord: null, decalageCadre: 0,    accent: '#FFFFFF', fond: '#08090D' },
 ];
 
 // Textes définitifs (§5.5) : secours uniquement, si index.html ne les fournit pas
 const TEXTES = {
   hub: {
-    surtitre: 'Portfolio 2026',
     role: 'Étudiant en BUT MMI, 2ᵉ année',
-    texte: 'Je développe des sites et des jeux web en JavaScript, et je conçois seul Depth Blitz, un jeu mobile sous Unity. Je réalise aussi des vidéos pour YouTube et TikTok, ainsi que des projets de design graphique et de 3D.',
-    aide: 'Faites défiler pour traverser les portails, ou cliquez sur l’un d’eux.',
+    texte: 'Je crée des sites web, des jeux et des vidéos.',
   },
   code: { surtitre: '01 — Développement', texte: 'Sites et jeux web en HTML, CSS et JavaScript\u00a0; jeu mobile en C# sous Unity.' },
   depthblitz: {
@@ -66,19 +65,23 @@ const TEXTES = {
   design: {
     surtitre: '04 — Design & 3D',
     texte: 'Identités visuelles, logos et modélisation 3D sous Blender.',
-    texte3d: 'Modélisation et préparation de modèles sous Blender, pour le jeu et le web.',
+    // OMEGA (18/12) : k2 logos, k3 rendus Blender (repli si contenu.design manque)
+    logos: { type: 'Logos', titre: 'Ordness et BAE', tags: 'Logo · Évolution · E-sport',
+      texte: 'Ordness\u00a0: le logo de mon serveur Minecraft (2025), devenu celui de mon studio indépendant (2026). BAE\u00a0: ma structure e-sport Minecraft (2020 – 2021), avec des tournois à cash prize.' },
+    rendus: { type: '3D', titre: 'Rendus Blender', tags: 'Blender',
+      texte: 'Deux rendus réalisés sous Blender\u00a0: le premier en 3\u00a0h\u00a042, le second en 2\u00a0h\u00a003.' },
   },
   contact: {
     surtitre: '05 — Contact',
     texte: 'Je recherche un stage de 2ᵉ année de BUT MMI, en développement en priorité, ouvert à la vidéo, au design et à la 3D.',
   },
 };
-const PASTILLE_STATUT = 'En recherche de stage · développement en priorité';
+const PASTILLE_STATUT = 'En recherche de stage en développement';
 const FAITS_DB = '3 biomes · 15 boss · 7 sous-marins · bientôt sur Google Play et l’App Store';
 const ROLE_DB = 'Développeur solo — Studio Ordness';
 // Depth Blitz k0 : le jeu en chiffres (faits d'index.html), recréés seulement si le HTML ne les porte pas
 const CHIFFRES_DB = [['3', 'biomes'], ['15', 'boss'], ['7', 'sous-marins']];
-const OUTILS_CODE = 'HTML · CSS · JavaScript · C# · Unity · A-Frame · Phaser 3 · Tiled';
+const OUTILS_CODE = 'HTML · CSS · JavaScript · C# · C++ · Python · Unity · A-Frame · Phaser 3 · Tiled';
 // Mondes dont le texte est découpé en sous-étapes (une par station)
 const MONDES_ETAPES = ['code', 'depthblitz', 'video', 'design'];
 // Légendes des portails de l'accueil (§5.5) : numéro et nom à l'encre, puis une ligne de description
@@ -415,7 +418,6 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     s = s.map(Number).filter(Number.isFinite).map((x) => clamp(x, 0, 1)).sort((a, b) => a - b);
     return s.length ? s : [0];
   });
-  const GLOBALES = STATIONS.flatMap((s, i) => s.map((x) => i + x)).sort((a, b) => a - b);
   const plage = (i) => {
     const c = metas[i] && metas[i].contenu;
     return Array.isArray(c) && c.length === 2 ? [Number(c[0]) || 0, Number.isFinite(+c[1]) ? +c[1] : 1] : [0, 1];
@@ -452,7 +454,6 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   let railF = -1;
   let railL = 170;
   let pointeBase = 0;
-  let defilerVisible = null;
   let toastMinuteur = 0;
   let toastMinuteur2 = 0;
   let survPhase = 0;
@@ -505,14 +506,36 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     derniereCible = { G: i + (st[k] || 0), t: performance.now() };
     emettre('aller', { chapitre: i, station: k });
   }
+  // OMEGA (18/12, demande de Paul) : on avance d'étape en étape avec la flèche au sol, comme dans Google Street View.
+  // ARRETS : toutes les étapes du parcours (stations des mondes, plus meta.arrets), avec leur nom. L'accueil en est
+  // une seule, où qu'on soit dedans.
+  const ARRETS = [];
+  let infosVoyage = null;                           // { enRoute, cible, cap(G) } : fourni par le moteur à chaque image
+  function remplirArrets() {
+    ARRETS.length = 0;
+    metas.forEach((m, i) => {
+      STATIONS[i].forEach((p, k) => {
+        const t = k > 0 && SEC[i] && SEC[i].sous[k] ? SEC[i].sous[k].querySelector('.titre-projet') : null;
+        ARRETS.push({ G: i + p, nom: (t && texte(t.textContent)) || m.nom });
+      });
+      tableau(m.arrets).forEach((a) => { if (a && Number.isFinite(+a.p)) ARRETS.push({ G: i + clamp(+a.p, 0, 1), nom: texte(a.nom) || m.nom }); });
+    });
+    ARRETS.sort((a, b) => a.G - b.G);
+    if (/[?&]debug/.test(location.search)) window.__arrets = () => ARRETS.map((x) => [x.G, x.nom]);
+  }
+  function arretVoisin(dir) {
+    const c = infosVoyage && infosVoyage.cible;
+    const G = Number.isFinite(c) && c !== null ? c : Gc;
+    if (dir > 0) return ARRETS.find((a) => a.G > Math.max(G, ARRETS.length ? ARRETS[0].G : 0) + 0.012) || null;
+    for (let k = ARRETS.length - 1; k >= 0; k--) if (ARRETS[k].G < G - 0.012) return G < 0.9 ? null : ARRETS[k];
+    return null;
+  }
   function stationVoisine(dir) {
-    let G = Gc;
-    if (derniereCible && performance.now() - derniereCible.t < 1400) G = derniereCible.G;
-    const eps = 0.02;
-    let cible = null;
-    if (dir > 0) cible = GLOBALES.find((g) => g > G + eps);
-    else for (let k = GLOBALES.length - 1; k >= 0; k--) if (GLOBALES[k] < G - eps) { cible = GLOBALES[k]; break; }
-    if (cible != null) allerG(cible);
+    const a = arretVoisin(dir);
+    if (!a) return false;
+    derniereCible = { G: a.G, t: performance.now() };
+    emettre('aller', { G: a.G, voyage: true });
+    return true;
   }
 
   // Numéro du monde en mono (« 03 ») : remplace les anciennes lettres
@@ -732,8 +755,132 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     if (menuPlusOuvert && !panneauPlus.contains(e.target) && !menuPlus.contains(e.target)) fermerMenuPlus(false);
   }, true);
 
-  // Flèche « défiler » : un filet de 1 px fléché (accueil seulement)
-  const defiler = $('#defiler') || chrome.appendChild(h('div', { id: 'defiler', 'aria-hidden': 'true' }, h('span', { class: 'defiler-ligne' })));
+  // Flèche « avancer » : grande pointe blanche à tranche jaune, posée SUR la ligne jaune dans la scène (place et
+  // perspective : util/fleche-ligne.js), avec le nom de l'étape suivante ; petit chevron à côté du nom pour revenir.
+  // Volume = couches empilées (translateZ), ombre floue dessous.
+  const fleches = h('nav', { id: 'fleches', 'aria-label': 'Avancer dans la visite' });
+  const TRACES = { avant: 'M50 8 92 90 50 70 8 90Z', arriere: 'M50 12 90 56V88L50 46 10 88V56Z' };
+  function creerFleche(id, sens) {
+    const corpsFl = h('span', { class: 'fleche-corps' });
+    const plan = h('span', { class: 'fleche-plan' }, corpsFl);
+    const trace = () => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', sens > 0 ? TRACES.avant : TRACES.arriere);
+      svg.append(p);
+      return svg;
+    };
+    for (let c = 0; c < 9; c++) { const s = trace(); s.setAttribute('class', c === 0 ? 'ombre' : c === 8 ? 'dessus' : 'tranche'); s.style.setProperty('--c', String(c)); corpsFl.append(s); }
+    const nom = h('span', { class: 'fleche-nom', 'aria-hidden': 'true' });
+    const b = h('button', { type: 'button', id, class: 'fleche' }, h('span', { class: 'fleche-sol', 'aria-hidden': 'true' }, plan), nom);
+    b.addEventListener('click', () => {
+      if (!stationVoisine(sens)) return;
+      jouer('clic');
+      b.classList.remove('presse'); void b.offsetWidth; b.classList.add('presse');
+    });
+    corpsFl.addEventListener('animationend', (e) => { if (/presse|appel/.test(e.animationName)) b.classList.remove('presse', 'appel'); else if (e.animationName === 'fleche-arrive') fleches.classList.remove('arrive'); });
+    return { b, plan, nom };
+  }
+  const flAvant = creerFleche('fleche-avant', 1), flArriere = creerFleche('fleche-arriere', -1);
+  fleches.append(flArriere.b, flAvant.b);
+  chrome.after(fleches);
+  let flEtat = '', flAppel = 0;
+  const poseFl = creerPoseFleche(), flMesure = { w: 0, h: 0, E: 0 };
+  function majFleches() {
+    const enRoute = !!(infosVoyage && infosVoyage.enRoute);
+    const av = arretVoisin(1), ar = arretVoisin(-1);
+    const cle = (enRoute ? 'r' : 'a') + (av ? av.G : '-') + '|' + (ar ? ar.G : '-');
+    if (cle !== flEtat) {
+      flEtat = cle;
+      fleches.classList.toggle('en-route', enRoute);
+      fleches.classList.toggle('au-bout', !av);
+      for (const [f, a, mot] of [[flAvant, av, 'Avancer'], [flArriere, ar, 'Revenir']]) {
+        if (!a) { if (document.activeElement === f.b) (f === flAvant ? flArriere : flAvant).b.focus({ preventScroll: true }); f.b.hidden = true; continue; }
+        f.b.hidden = false;
+        const nom = f === flArriere ? '' : Gc < 0.9 && a === ARRETS[1] ? 'Avancer' : a.nom;
+        if (nom) f.nom.textContent = nom;
+        f.b.setAttribute('aria-label', mot + '\u00a0: ' + a.nom);
+      }
+      flMesure.w = 0;
+    }
+    placerFleches(enRoute);
+  }
+  // Boîtes que la flèche ne doit pas couvrir : texte de l'étape, rail, étiquettes des portes, pastille (tablette)
+  function obstaclesFleche() {
+    const l = [], s = SEC[courant];
+    const pousser = (el, m) => {
+      if (!el || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') return;
+      const b = el.getBoundingClientRect();
+      if (b.width > 2 && b.height > 2) l.push({ left: b.left - m, top: b.top - m, right: b.right + m, bottom: b.bottom + m });
+    };
+    if (s && etatSection[courant] === 1) $$(':scope > .bloc:not(.sous-etape) > *, :scope > .bloc.sous-etape.actif > *', s.el).forEach((el) => pousser(el, 12));
+    $$('li, #rail-compteur', rail).forEach((el) => pousser(el, 6));
+    $$('#ancres > *:not(.cachee)').forEach((el) => pousser(el, 4));
+    pousser($('#statut'), 8);
+    return l;
+  }
+  // Elle part vers l'avant et s'efface (« partie »), puis arrive à sa place (« arrive ») : animations dans interface.css
+  let flVisible = null;
+  function montrerFleche(v) {
+    if (v === flVisible) return;
+    flVisible = v;
+    fleches.classList.toggle('partie', !v);
+    fleches.classList.toggle('arrive', v);
+  }
+  const flPose = { camera: null, ligne: null, origine: null, w: 0, h: 0, dt: 0, E: 0, enRoute: false, monde: -1, obstacles: obstaclesFleche };
+  function placerFleches(enRoute) {
+    const W = window.innerWidth, H = window.innerHeight, v = infosVoyage;
+    const E = Math.round(clamp(Math.min(W * 0.15, H * (W > H && H < 520 ? 0.235 : 0.265)), H < 520 ? 76 : H < 700 ? 108 : 128, 290));
+    if (E !== flMesure.E) { flMesure.E = E; fleches.style.setProperty('--l', E + 'px'); }
+    if (!v || v.intro || enEntree()) return;
+    // écran debout (téléphone) : dans les mondes, la ligne passe derrière la feuille de texte ; la flèche se pose en bas,
+    // sous le pouce, sur son propre bout de ligne jaune (CSS)
+    const enBas = W < H && courant > 0;
+    if (enBas !== flMesure.bas) {
+      flMesure.bas = enBas;
+      fleches.classList.toggle('bas', enBas);
+      flAvant.b.style.transform = flAvant.plan.style.transform = flAvant.nom.style.transform = flArriere.b.style.transform = '';
+    }
+    if (enBas) { poseFl.ok = poseFl.visible = false; montrerFleche(true); return; }
+    flPose.camera = v.camera; flPose.ligne = v.ligne; flPose.origine = v.origine; flPose.fin = v.finFleche;
+    flPose.w = W; flPose.h = H; flPose.dt = +v.dt || 0; flPose.E = E; flPose.enRoute = enRoute && !v.arrive; flPose.monde = courant;
+    const r = poseFl.maj(flPose);
+    const secours = !v.ligne || r.echec;
+    if (secours !== flMesure.secours) {
+      flMesure.secours = secours;
+      fleches.classList.toggle('sans-ligne', secours);
+      if (secours) flAvant.b.style.transform = flAvant.plan.style.transform = flAvant.nom.style.transform = '';
+    }
+    montrerFleche(r.visible || (secours && !enRoute));
+    let cx = W / 2, bas = H - 70;
+    if (r.ok) {
+      flAvant.b.style.transform = `translate(${r.x.toFixed(2)}px,${r.y.toFixed(2)}px)`;
+      flAvant.plan.style.transform = r.css;
+      cx = (r.x0 + r.x1) / 2; bas = r.y1;
+    }
+    // le nom et le retour : sous la flèche, toujours dans l'écran
+    if (!flMesure.w) { flMesure.w = flAvant.b.hidden ? 0.1 : flAvant.nom.offsetWidth || 0.1; flMesure.h = flAvant.nom.offsetHeight || 32; }
+    const lw = flMesure.w, retour = flArriere.b.hidden ? 0 : 60;
+    let x = clamp(cx, 14 + lw / 2 + retour, W - 14 - lw / 2), y = bas + 10;
+    if (r.ok && y > H - 14 - flMesure.h) {
+      y = clamp(r.y1 - (r.y1 - r.y0) * 0.3 - flMesure.h / 2, 0, H - 14 - flMesure.h);
+      const aDroite = r.x1 + 18 + lw + retour < W - 14 && cx < W * 0.62;
+      x = aDroite ? r.x1 + 18 + retour + lw / 2 : r.x0 - 18 - lw / 2;
+    }
+    if (r.ok) flAvant.nom.style.transform = `translate(${(x - r.x).toFixed(1)}px,${(y - r.y).toFixed(1)}px) translateX(-50%)`;
+    if (retour) flArriere.b.style.transform = flAvant.b.hidden ? '' : `translate(${(x - lw / 2 - 58).toFixed(1)}px,${(y + flMesure.h / 2 - 24).toFixed(1)}px)`;
+  }
+  // Molette ou glisser : la page ne défile pas, la flèche se signale
+  BUS.addEventListener('geste', () => {
+    if (enEntree() || enIntro() || flAvant.b.hidden) return;
+    flAvant.b.classList.remove('appel'); void flAvant.b.offsetWidth; flAvant.b.classList.add('appel');
+    const avant = flAvant.nom.textContent;
+    if (avant === T_APPEL) return;
+    clearTimeout(flAppel);
+    flAvant.nom.textContent = T_APPEL;
+    flAppel = setTimeout(() => { if (flAvant.nom.textContent === T_APPEL) flAvant.nom.textContent = avant; }, 2400);
+  });
 
   // ================================================================ rail des mondes (6 lignes de 34 px)
   const rail = $('nav#rail') || $('#rail') || corps.appendChild(h('nav', { id: 'rail' }));
@@ -875,18 +1022,6 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     }
     s.sous.forEach((bloc, k) => { if (!bloc.hasAttribute('data-cote')) bloc.setAttribute('data-cote', cotes[k] || 'gauche'); });
   }
-  // « Suite : NN Nom ↓ » vers le monde suivant ; renvoie le <p class="suite"> (null au dernier monde)
-  function poserSuite(bloc, index) {
-    const suivant = metas[index + 1];
-    if (!bloc || !suivant) return null;
-    const suite = assurer(bloc, 'suite', 'p', null, null);
-    let bt = suite.querySelector('[data-aller]');
-    if (!bt) { bt = h('button', { type: 'button', class: 'lien-suite' }); suite.append(bt); }
-    bt.textContent = '';
-    bt.append(`Suite\u00a0: ${suivant.numero} ${suivant.nom} `, h('span', { 'aria-hidden': 'true' }, '↓'));
-    bt.setAttribute('data-aller', suivant.id);
-    return suite;
-  }
   // Chiffre tel qu'écrit dans contenu.js, insécable (« 25,8 k » ne se coupe jamais)
   const insecable = (v) => texte(v).replace(/\s+/g, '\u00a0');
   // Outils de contenu.logiciels retenus par une liste, dans l'ordre de la liste (« Photoshop », « Blender »…)
@@ -896,6 +1031,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   }
 
   const SEC = metas.map((m) => preparerSection(m));
+  const T_APPEL = 'Avancer avec la flèche';
   const secDe = (id) => SEC.find((s) => s.m.id === id) || null;
 
   function preparerSection(m) {
@@ -946,22 +1082,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
       txt.after(pastille);
     }
     cacher(pastille, !texte(C.statut));                // statut vidé (stage trouvé) → pastille retirée
-    let nav = b.querySelector(':scope > .sommaire');
-    if (!nav) { nav = h('nav', { class: 'sommaire' }); pastille.after(nav); }
-    nav.setAttribute('aria-label', 'Sommaire');
-    let ol = nav.querySelector('ol');
-    if (!ol) { ol = h('ol'); nav.append(ol); }
-    let boutons = $$('[data-aller]', ol);
-    if (boutons.length !== N - 1) {
-      ol.textContent = '';
-      boutons = metas.slice(1).map((m) => {
-        const bt = h('button', { type: 'button', 'data-aller': m.id }, glyphe(m.index, false), ' ', m.nom);
-        ol.append(h('li', {}, bt));
-        return bt;
-      });
-    }
-    boutons.forEach((bt, k) => bt.setAttribute('data-aller', metas[k + 1].id));
-    assurer(b, 'aide', 'p', T.aide, nav);
+    // OMEGA (18/12) : plus de sommaire ni d'aide à l'accueil, les portes portent déjà leur nom
   })(secDe('hub'));
 
   // ----- 01 Code : cinq sous-étapes ; k1 à k3 depuis contenu.projets (monde « code », dans l'ordre)
@@ -1017,22 +1138,13 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
         cacher(act, !lien);
       }
     }
-    // k4 : Outils + « Suite : 02 Depth Blitz ↓ »
+    // k4 : Outils
     const k4 = s.sous[4];
     if (k4) {
       const titre = assurer(k4, 'titre-projet', 'h3', 'Outils', null);
       const tags = assurer(k4, 'tags', 'ul', null, titre);
       tags.classList.add('tags--outils');
       if (!tags.children.length) remplirTags(tags, OUTILS_CODE);
-      const suivant = metas[s.m.index + 1];
-      if (suivant) {
-        const suite = assurer(k4, 'suite', 'p', null, tags);
-        let bt = suite.querySelector('[data-aller]');
-        if (!bt) { bt = h('button', { type: 'button', class: 'lien-suite' }); suite.append(bt); }
-        bt.textContent = '';
-        bt.append(`Suite\u00a0: ${suivant.numero} ${suivant.nom} `, h('span', { 'aria-hidden': 'true' }, '↓'));
-        bt.setAttribute('data-aller', suivant.id);
-      }
     }
     // État initial : première sous-étape, côté gauche
     sous[s.m.index] = -1;
@@ -1067,7 +1179,6 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     remplirTags(assurer(k1, 'tags', 'ul', null, txt1), 'Unity · C#');
     // k2 : titre, attente, lien de la vidéo (si rempli), boutons du jeu, suite. Site du jeu et Google Play
     // toujours (« Bientôt » tant que vides) ; App Store et PC seulement une fois leur lien rempli.
-    const suite = poserSuite(k2, s.m.index);
     const VDB = (DB.video && typeof DB.video === 'object') ? DB.video : {};
     const urlVideo = lienSur(VDB.lien);
     $$(':scope > .boutons-jeu, :scope > .lien-video', k2).forEach((el) => el.remove());
@@ -1078,7 +1189,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
       ajouts.push(h('p', { class: 'lien-video' }, a));
     }
     ajouts.push(boutonsJeu('', (d) => d.cle === 'site' || d.cle === 'googlePlay' || d.cle === 'appStore' || !!lienJeu(d.cle)));
-    if (suite) suite.before(...ajouts); else k2.append(...ajouts);
+    k2.append(...ajouts);
     let attente = k2.querySelector(':scope > .texte--attente');
     if (!attente) {
       attente = h('p', { class: 'texte texte--attente' }, T.attente);
@@ -1106,6 +1217,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     txt0.textContent = debut ? T.texteDebut.replace('{an}', debut) : T.texte;
     const parts = [];
     if (texte(CH.youtubeAbonnes)) parts.push(`${insecable(CH.youtubeAbonnes)} abonnés YouTube`);
+    if (texte(CH.youtubeVideos)) parts.push(`${insecable(CH.youtubeVideos)} vidéos YouTube`);
     if (texte(CH.youtubeVues)) parts.push(`${insecable(CH.youtubeVues)} vues YouTube`);
     if (texte(CH.youtubeGains)) parts.push(`${insecable(CH.youtubeGains)} gagnés sur YouTube`);
     if (texte(CH.tiktokAbonnes)) parts.push(`${insecable(CH.tiktokAbonnes)} abonnés TikTok`);
@@ -1158,7 +1270,6 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
       if (!texte(txt2.textContent)) txt2.textContent = T.aVenir;
       cacher(txt2, false);
     }
-    poserSuite(k2, s.m.index);
     // État initial : première sous-étape, côté gauche
     sous[s.m.index] = -1;
     appliquerSousEtape(s.m.index, 0, false);
@@ -1167,8 +1278,8 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   // ----- 04 Design & 3D : trois sous-étapes (k0 la discipline, k1 le projet du monde « design », k2 la 3D)
   (function remplirDesign(s) {
     if (!s) return;
-    assurerSousEtapes(s, ['gauche', 'droite', 'gauche']);
-    const [k0, k1, k2] = s.sous;
+    assurerSousEtapes(s, ['gauche', 'droite', 'gauche', 'droite']);
+    const [k0, k1, k2, k3] = s.sous;
     const T = TEXTES.design;
     // k0 : texte ; outils = contenu.logiciels ∩ [Photoshop, Blender]
     const txt0 = assurer(k0, 'texte', 'p', T.texte, k0.querySelector(':scope > .titre'));
@@ -1220,12 +1331,25 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
       }
       cacher(act, !lien && !img);
     }
-    // k2 : modélisation (texte d'index.html gardé) ; outils = contenu.logiciels ∩ [Blender, Unity]
-    const txt2 = assurer(k2, 'texte', 'p', T.texte3d, k2.querySelector(':scope > .titre-projet'));
-    const outils2 = assurer(k2, 'tags', 'ul', null, txt2);
-    outils2.classList.add('tags--outils');
-    remplirTags(outils2, logicielsParmi(['Blender', 'Unity']));
-    poserSuite(k2, s.m.index);
+    // OMEGA (18/12) : k2 = logos (Ordness 2025 → 2026, BAE e-sport), k3 = rendus Blender ; textes de contenu.design,
+    // sinon TEXTES.design. Les étiquettes de k2 sont des livrables, celles de k3 des outils.
+    const DD = C.design && typeof C.design === 'object' ? C.design : {};
+    [[k2, DD.logos, T.logos, false], [k3, DD.rendus, T.rendus, true]].forEach(([bloc, d, def, outils]) => {
+      if (!bloc) return;
+      d = d && typeof d === 'object' ? d : {};
+      let type = bloc.querySelector(':scope > .type');
+      if (!type) { type = h('p', { class: 'type' }); bloc.prepend(type); }
+      type.textContent = texte(d.type) || def.type;
+      const titre = assurer(bloc, 'titre-projet', 'h3', null, type);
+      titre.textContent = texte(d.titre) || def.titre;
+      const txt = assurer(bloc, 'texte', 'p', null, titre);
+      txt.textContent = texte(d.texte) || def.texte;
+      const tags = assurer(bloc, 'tags', 'ul', null, txt);
+      tags.classList.toggle('tags--outils', outils);
+      remplirTags(tags, texte(d.tags) || def.tags);
+      const l = listeOutils(texte(d.tags) || def.tags);
+      if (!outils && l.length) tags.setAttribute('aria-label', 'Livrables\u00a0: ' + l.join(', '));
+    });
     // État initial : première sous-étape, côté gauche
     sous[s.m.index] = -1;
     appliquerSousEtape(s.m.index, 0, false);
@@ -1485,7 +1609,8 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   function majObstacles(mobile, survolRail) {
     const liste = [];
     const pousser = (b, m) => { if (b) liste.push([b.left - m, b.top - m, b.right + m, b.bottom + m]); };
-    ['#identite', '#statut', '#actions-haut', '#compteur-mobile', '#defiler'].forEach((s) => pousser(boiteVisible($(s)), 14));
+    ['#identite', '#statut', '#actions-haut', '#compteur-mobile'].forEach((s) => pousser(boiteVisible($(s)), 14));
+    if (poseFl.ok) { const dx = (poseFl.x1 - poseFl.x0) * 0.2, dy = (poseFl.y1 - poseFl.y0) * 0.3; liste.push([poseFl.x0 + dx, poseFl.y0 + dy, poseFl.x1 - dx, poseFl.y1]); }
     if (!mobile) {
       $$('li', rail).forEach((li) => pousser(boiteVisible(li), 8));
       pousser(boiteVisible($('#rail-compteur')), 8);
@@ -1560,8 +1685,15 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     liste.sort((u, v) => u.px - v.px);
     for (const a of liste) {
       if (!a.lw) { cacherAncre(a); continue; }
-      const gauche = clamp(Math.round(a.px), 8, Math.max(8, W - 8 - a.lw));
+      let gauche = clamp(Math.round(a.px), 8, Math.max(8, W - 8 - a.lw));
       let haut = Math.round(a.py + 6);
+      // la grande flèche posée devant une porte : l'étiquette se range à gauche de sa pointe
+      if (poseFl.ok && !fleches.classList.contains('en-route')) {
+        const mx = (poseFl.x0 + poseFl.x1) / 2, bas = haut + a.lh, k = clamp((bas + 4 - poseFl.y0) / Math.max(1, poseFl.y1 - poseFl.y0), 0, 1);
+        const bord = mx - (mx - poseFl.x0) * k - 12;
+        a.decFl = bas > poseFl.y0 - 4 && haut < poseFl.y1 && gauche < mx && gauche + a.lw > bord ? Math.round(gauche + a.lw - bord) : 0;
+      }
+      gauche = Math.max(8, gauche - (a.decFl || 0));
       for (let essai = 0; essai < 6; essai++) {
         let bas = -1;
         for (const r of poses) {
@@ -2024,7 +2156,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     if (!t) return;
     // Choix de la version simple : mémorisé (lu par l'amorce d'index.html)
     const lienPage = t.closest('a[href]');
-    if (lienPage && /(^|\/)simple\.html([?#].*)?$/.test(lienPage.getAttribute('href') || '')) { stock.ecrire(CLES.simple, '1'); return; }
+    if (lienPage && /(^|\/)simple\.html([?#].*)?$/.test(lienPage.getAttribute('href') || '')) return;   // 17/12 : choix non mémorisé, l'entrée propose toujours les deux versions
     const eclairs = t.closest('[data-eclairs]');
     if (eclairs) { e.preventDefault(); reglerEclairs(eclairs.getAttribute('data-eclairs') === 'attenues'); return; }
     if (t.closest('[data-copier], [data-action="copier"]')) { e.preventDefault(); copier(EMAIL); return; }
@@ -2259,18 +2391,10 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     if (annonceActive) annonce.textContent = `${metas[index].numero} ${metas[index].nom}`;
     annonceActive = true;
     if (ficheEtat && ficheEtat.chapitre !== metas[index].id) fermerFiche(true);
-    majDefiler(index, Gc);
     requestAnimationFrame(majLireSuite);
     // Réglage « effets de passage » renvoyé à chaque monde : les services créés après l'interface
     // (eclairs.js, post.js) l’apprennent ainsi même s'ils ont manqué l'émission initiale
     emettre('eclairs:mode', { attenue });
-  }
-
-  function majDefiler(index, G) {
-    const v = index === 0 && G <= (STATIONS[0][0] || 0) + 0.04;
-    if (v === defilerVisible) return;
-    defilerVisible = v;
-    defiler.classList.toggle('cache', !v);
   }
 
   // Indice de la station la plus proche de p : la sous-étape change au milieu entre deux stations
@@ -2281,7 +2405,8 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     return k;
   }
 
-  function progression(index, p, G) {
+  function progression(index, p, G, voyage) {
+    if (voyage) infosVoyage = voyage;
     index = clamp(Math.round(Number(index) || 0), 0, N - 1);
     p = clamp(Number(p) || 0, 0, 1);
     G = Number.isFinite(+G) ? +G : index + p;
@@ -2290,7 +2415,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     pCourant = p;
     majSection(index, p);
     majRail(G);
-    majDefiler(index, G);
+    majFleches();
     // Tout monde dont la section contient des .sous-etape suit la station la plus proche
     if (SEC[index] && SEC[index].sous.length) appliquerSousEtape(index, stationProche(index, p), true);
   }
@@ -2494,6 +2619,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   couleurTrait(COULEUR_TRAIT_DEFAUT);
   chapitre(0, 1);
   requestAnimationFrame(mesurerRail);
+  remplirArrets();
   racine.classList.add('ui-pret');
   if (lisibilite && !lisibilite.hasAttribute('aria-hidden')) lisibilite.setAttribute('aria-hidden', 'true');
   emettre('eclairs:mode', { attenue });

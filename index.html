@@ -65,6 +65,8 @@
       "JavaScript",
       "Unity",
       "C#",
+      "C++",
+      "Python",
       "Jeu vidéo",
       "Blender",
       "Design graphique",
@@ -99,7 +101,6 @@
     (function () {
       var d = document.documentElement, q = location.search || '', s = null;
       try { s = window.localStorage; } catch (e) { s = null; }
-      function lire(k) { try { return s ? s.getItem(k) : null; } catch (e) { return null; } }
       function ecrire(k, v) { try { if (s) { if (v === null) s.removeItem(k); else s.setItem(k, v); } } catch (e) {} }
       function param(n) { return new RegExp('[?&]' + n + '(=|&|$)').test(q); }
       /* Moteurs de recherche : ils n'ont pas de carte graphique et finissaient tous sur simple.html. Ils restent ici, sans la 3D
@@ -110,9 +111,9 @@
         return;
       }
       var immersif = param('immersif'), raison = '';
-      if (immersif) ecrire('pp3.simple', null);
+      /* 17/12 : le choix n'est plus mémorisé, l'écran d'entrée propose toujours les deux versions (on efface l'ancienne clé) */
+      ecrire('pp3.simple', null);
       if (param('simple')) raison = 'parametre';
-      else if (!immersif && lire('pp3.simple') === '1') raison = 'memorise';
       else if (!immersif && navigator.connection && navigator.connection.saveData) raison = 'economie';
       else {
         try {
@@ -136,11 +137,6 @@
       }
       d.setAttribute('data-phase', 'entree');
       try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
-      /* Le choix « Version simple » est mémorisé (annulé par ?immersif) */
-      document.addEventListener('click', function (e) {
-        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-        if (a && /(^|\/)simple\.html([?#].*)?$/.test(a.getAttribute('href') || '')) ecrire('pp3.simple', '1');
-      }, true);
       /* Chargement anormalement long : on propose la version simple */
       setTimeout(function () {
         if (d.getAttribute('data-phase') === 'entree' && !d.hasAttribute('data-entree-pret')) d.setAttribute('data-lent', '');
@@ -159,7 +155,7 @@
   <link rel="stylesheet" href="css/entree.css">
   <link rel="stylesheet" href="css/interface.css">
   <style>html[data-robot] #entree{display:none}</style>
-  <script src="contenu.js?v=20261216"></script>
+  <script src="contenu.js?v=20261218c"></script>
   <script type="importmap">{ "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -178,11 +174,12 @@
   <span class="entree-coin entree-coin--bg" aria-hidden="true"></span>
   <span class="entree-coin entree-coin--bd" aria-hidden="true"></span>
 
-  <a class="entree-simple pilule" href="simple.html">Version simple <span aria-hidden="true">↗</span></a>
+  <!-- Quatre lueurs, une par monde, qui dérivent lentement derrière le nom (CSS seul) -->
+  <div class="entree-lueurs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
   <div class="entree-centre">
     <p class="entree-surtitre">Portfolio 2026</p>
-    <p class="entree-nom">Paul Pouyadoux</p>
+    <p class="entree-nom"><span class="entree-mot"><span>Paul</span></span> <span class="entree-mot"><span>Pouyadoux</span></span></p>
     <p class="entree-role">Étudiant en BUT MMI</p>
 
     <!-- Ligne jaune (couleur du Trait) qui se dessine de gauche à droite selon le VRAI chargement (.entree-trace), puis s'allume (.entree-or) -->
@@ -206,8 +203,8 @@
 
     <div id="entree-choix">
       <div class="entree-boutons">
-        <button id="entrer-silence" class="bouton entree-apparait" type="button" style="--k:0">Entrer</button>
-        <button id="entrer-son" class="bouton bouton--secondaire entree-apparait" type="button" style="--k:1">Entrer avec le son</button>
+        <button id="entrer-silence" class="entree-porte entree-porte--immersive" type="button"><span class="entree-porte-titre">Version immersive</span><span class="entree-porte-note">Le site en 3D</span></button>
+        <a id="entrer-simple" class="entree-porte" href="simple.html"><span class="entree-porte-titre">Version simple</span><span class="entree-porte-note">Une page classique</span></a>
       </div>
     </div>
   </div>
@@ -256,14 +253,13 @@
     <a id="lien-ecrire" class="action-haut" href="#contact" data-aller="contact">Écrire <span aria-hidden="true">↗</span></a>
     <button id="bouton-son" type="button" aria-pressed="false" aria-label="Son coupé : activer le son">
       <span class="son-texte" aria-hidden="true">Son</span>
-      <span class="son-barres" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="son-barres" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </button>
     <a id="lien-simple" class="pilule" href="simple.html">Version simple <span aria-hidden="true">↗</span></a>
     <button id="menu-plus" type="button" aria-expanded="false" aria-label="Réglages"><svg viewBox="0 0 14 4" aria-hidden="true" focusable="false"><circle cx="2" cy="2" r="1"/><circle cx="7" cy="2" r="1"/><circle cx="12" cy="2" r="1"/></svg></button>
     <button id="bouton-menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu-mobile">Menu</button>
   </div>
 
-  <div id="defiler" aria-hidden="true"><span class="defiler-ligne"></span></div>
 </header>
 
 <!-- ============================== Rail des mondes : 6 lignes de 34 px ============================== -->
@@ -287,21 +283,10 @@
   <!-- 00 — ACCUEIL -->
   <section class="chapitre actif" id="hub" data-chapitre="hub" data-i="0" data-cote="gauche" aria-labelledby="titre-hub">
     <div class="bloc">
-      <p class="surtitre">Portfolio 2026</p>
       <h1 class="titre" id="titre-hub"><span class="mot"><span>Paul</span></span> <span class="mot"><span>Pouyadoux</span></span></h1>
       <p class="role">Étudiant en BUT MMI, 2ᵉ année</p>
-      <p class="texte">Je développe des sites et des jeux web en JavaScript, et je conçois seul Depth Blitz, un jeu mobile sous Unity. Je réalise aussi des vidéos pour YouTube et TikTok, ainsi que des projets de design graphique et de 3D.</p>
-      <p class="pastille"><span class="pastille-point" aria-hidden="true"></span><span class="pastille-texte">En recherche de stage · développement en priorité</span></p>
-      <nav class="sommaire" aria-label="Sommaire">
-        <ol>
-          <li><button type="button" data-aller="code"><span class="numero">01</span> Code</button></li>
-          <li><button type="button" data-aller="depthblitz"><span class="numero">02</span> Depth Blitz</button></li>
-          <li><button type="button" data-aller="video"><span class="numero">03</span> Vidéo &amp; chaîne</button></li>
-          <li><button type="button" data-aller="design"><span class="numero">04</span> Design &amp; 3D</button></li>
-          <li><button type="button" data-aller="contact"><span class="numero">05</span> Contact</button></li>
-        </ol>
-      </nav>
-      <p class="aide">Faites défiler pour traverser les portails, ou cliquez sur l’un d’eux.</p>
+      <p class="texte">Je crée des sites web, des jeux et des vidéos.</p>
+      <p class="pastille"><span class="pastille-point" aria-hidden="true"></span><span class="pastille-texte">En recherche de stage en développement</span></p>
     </div>
   </section>
 
@@ -327,14 +312,13 @@
     <div class="bloc sous-etape" data-k="3" data-cote="droite">
       <p class="type">Projet personnel · Site vitrine</p>
       <h3 class="titre-projet">Site officiel de Depth Blitz</h3>
-      <p class="texte">Site du jeu, en français et en anglais&nbsp;: présentation du jeu, des 3 biomes et des 7 sous-marins, liens vers les stores et pages légales. Fond animé en WebGL qui s’assombrit au fil du défilement. Responsive, sans framework.</p>
+      <p class="texte">Site du jeu, en français et en anglais&nbsp;: accueil en 3D avec le sous-marin, classement mondial, présentation du jeu, liens vers les stores et pages légales. Le fond s’assombrit au fil du défilement. Responsive, sans framework.</p>
       <ul class="tags" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>WebGL</li></ul>
       <p class="actions"><a class="bouton bouton--secondaire lien-projet" href="https://depthblitz.fr" target="_blank" rel="noopener" aria-label="Voir le projet Site officiel de Depth Blitz (nouvel onglet)">Voir le projet <span aria-hidden="true">↗</span></a></p>
     </div>
     <div class="bloc sous-etape" data-k="4" data-cote="gauche">
       <h3 class="titre-projet">Outils</h3>
-      <ul class="tags tags--outils" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>C#</li><li>Unity</li><li>A-Frame</li><li>Phaser 3</li><li>Tiled</li></ul>
-      <p class="suite"><button type="button" class="lien-suite" data-aller="depthblitz">Suite&nbsp;: 02 Depth Blitz <span aria-hidden="true">↓</span></button></p>
+      <ul class="tags tags--outils" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>C#</li><li>C++</li><li>Python</li><li>Unity</li><li>A-Frame</li><li>Phaser 3</li><li>Tiled</li></ul>
     </div>
   </section>
 
@@ -363,7 +347,6 @@
       <p class="texte texte--attente">Le jeu est terminé et sort bientôt&nbsp;: la bande-annonce et d’autres vidéos arriveront ici.</p>
       <!-- interface.js insère ici : p.lien-video (si contenu.depthBlitz.video.lien), puis boutonsJeu() : Site du jeu et
            Google Play (état « Bientôt » tant que vides) ; App Store et PC seulement si leur lien est rempli -->
-      <p class="suite"><button type="button" class="lien-suite" data-aller="video">Suite&nbsp;: 03 Vidéo &amp; chaîne <span aria-hidden="true">↓</span></button></p>
     </div>
   </section>
 
@@ -394,11 +377,11 @@
         <li><span class="numero">02</span> <a href="https://www.youtube.com/watch?v=9sCtWKM9L2Y" target="_blank" rel="noopener">Bloqué dans le rêve de l’autre</a></li>
         <li><span class="numero">03</span> <a href="https://www.youtube.com/watch?v=v9q1k-F1lJg" target="_blank" rel="noopener">Je dors enfin</a></li>
       </ol>
-      <p class="suite"><button type="button" class="lien-suite" data-aller="design">Suite&nbsp;: 04 Design &amp; 3D <span aria-hidden="true">↓</span></button></p>
     </div>
   </section>
 
-  <!-- 04 — DESIGN & 3D : trois sous-étapes (k1 depuis contenu.projets, monde « design ») -->
+  <!-- 04 — DESIGN & 3D : quatre sous-étapes (k1 depuis contenu.projets, monde « design » ; k2 logos, k3 rendus
+       Blender depuis contenu.design) -->
   <section class="chapitre" id="design" data-chapitre="design" data-i="4" data-cote="gauche" aria-labelledby="titre-design">
     <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
       <p class="surtitre">04 — Design &amp; 3D</p>
@@ -414,11 +397,16 @@
       <p class="actions"><a class="bouton bouton--secondaire lien-planche" href="assets/projets/trip-ice.webp" target="_blank" rel="noopener" aria-label="Voir la planche Trip Ice en grand (nouvel onglet)">Voir la planche <span aria-hidden="true">↗</span></a></p>
     </div>
     <div class="bloc sous-etape" data-k="2" data-cote="gauche">
+      <p class="type">Logos</p>
+      <h3 class="titre-projet">Ordness et BAE</h3>
+      <p class="texte">Ordness&nbsp;: le logo de mon serveur Minecraft (2025), devenu celui de mon studio indépendant (2026). BAE&nbsp;: ma structure e-sport Minecraft (2020 – 2021), avec des tournois à cash prize.</p>
+      <ul class="tags" aria-label="Livrables"><li>Logo</li><li>Évolution</li><li>E-sport</li></ul>
+    </div>
+    <div class="bloc sous-etape" data-k="3" data-cote="droite">
       <p class="type">3D</p>
-      <h3 class="titre-projet">Modélisation</h3>
-      <p class="texte">Modélisation et préparation de modèles sous Blender, pour le jeu et le web.</p>
-      <ul class="tags tags--outils" aria-label="Outils"><li>Blender</li><li>Unity</li></ul>
-      <p class="suite"><button type="button" class="lien-suite" data-aller="contact">Suite&nbsp;: 05 Contact <span aria-hidden="true">↓</span></button></p>
+      <h3 class="titre-projet">Rendus Blender</h3>
+      <p class="texte">Deux rendus réalisés sous Blender&nbsp;: le premier en 3&nbsp;h&nbsp;42, le second en 2&nbsp;h&nbsp;03.</p>
+      <ul class="tags tags--outils" aria-label="Outils"><li>Blender</li></ul>
     </div>
   </section>
 

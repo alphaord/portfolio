@@ -1,8 +1,7 @@
 // js/chapitres/hub.js — Chapitre 00 « Accueil » : le studio blanc (lot D, SPEC_V3 §2).
-// Cinq feuilles au format A (les seuils) reculent en diagonale sous une règle de sommaire ; six primitives
-// flottent dans le vide avec leur couche « simulation » (ressorts, poussée du pointeur, crochets
-// d'éditeur) ; trois formes lointaines dans la brume ; l'emplacement VIDE du futur personnage (anneau et
-// ombre seulement) ; la ligne d'or part de cet emplacement et entre dans la feuille Code.
+// Cinq feuilles au format A (les seuils) reculent en diagonale sous une règle de sommaire. OMEGA (17/12) : plus de
+// formes de base (cubes, tore, cylindre, cône) : un emblème 3D par monde flotte au-dessus de sa porte, et la ligne
+// d'or part d'un ordinateur portable dont l'écran écrit « paul.js » (util/emblemes.js), puis entre dans la feuille Code.
 // Le hub reste noir et blanc : la couleur vit derrière les portails (direction artistique).
 // OMEGA (sombre) : depuis le 02/12, le studio est une NUIT (#08090D, charte_sombre.md) : feuilles graphite à
 // filets clairs, primitives claires (aucun objet noir), silhouettes de brume à peine plus claires que le fond,
@@ -15,8 +14,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, dampV3, smoothstep, easeOutCubic, easeInCubic } from '../util/anim.js';
 import { creerTrait } from '../util/trait.js';
 import {
-  MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerPrimitives, creerCameraPlans,
+  MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerCameraPlans,
 } from '../util/studio.js';
+import { creerEmblemes } from '../util/emblemes.js';
+import { creerAvatar, placer } from '../util/avatar.js?v=1812d';
 import { creerPortail } from '../util/portail.js';
 
 // ================================================================ meta (§2.1, §6.1)
@@ -29,7 +30,7 @@ export const meta = {
   lettre: '',
   hauteurVh: 200,
   stations: [0.12],
-  contenu: [0, 0.45],
+  contenu: [0, 0.24],
   raccord: null,
   decalageCadre: 0.10,
   accent: '#FFFFFF',
@@ -70,68 +71,49 @@ const ANCRES_RETRAIT = 0.55, ANCRES_RETOUR = 0.50;          // hystérésis sur 
 const REGLE = { a: [-5.0, 6.6, -13.67], b: [23.0, 6.6, -46.33], rayon: 0.025 };
 const TIC = { rayon: 0.02, haut: 6.6, bas: 6.3 };
 
-// Primitives proches (§2.2) : liste au format de creerPrimitives (§9.0)
-// dims : sphère [r], cube [arête], tore [R, tube], cylindre [r, h], cône [r, h]
-// OMEGA (sombre) : plus aucune primitive en 'encre' (un objet noir troue la nuit). Blanc cassé ('blanc' du kit,
-// ≈ #E9ECF2) et gris clair #B9C0CC. Pas de pièce jaune : le jaune est réservé à la ligne qu'on suit, et un cube
-// jaune virerait au moutarde sur sa face d'ombre (le propriétaire déteste les teintes brunes).
-// La petite sphère noire (r 0,35 en (3,4 ; 1,4 ; 15), juste devant la caméra) est RETIRÉE : c'était la « boule
-// noire » du tout début du site. Aucun code ne dépend de son index (dernier de la liste) : N_PRIMITIVES suit.
-function listePrimitives() {
-  // OMEGA (sombre, test navigateur) : la grande sphère (r 1,4 en (−9,5 ; 4,6 ; −20)) tombait juste derrière le nom,
-  // sous le voile de lisibilité : une boule grise sombre, encore lue comme « la boule noire ». Retirée elle aussi.
-  return [
-    { forme: 'cube', dims: [1.2], materiau: 'blanc', position: [6.4, 0.6, -6], rotation: [0, 0.4, 0], libelle: 'Cube · 1,20 m' },
-    { forme: 'cube', dims: [0.6], materiau: '#B9C0CC', position: [-6.0, 2.4, 4], rotation: [0.5, 0.7, 0], bob: [0.12, 7], libelle: 'Cube · 0,60 m' },
-    { forme: 'tore', dims: [0.7, 0.18], materiau: 'blanc', position: [5.0, 5.4, 4], rotation: [1.2, 0, 0], bob: [0.10, 8], libelle: 'Tore · R 0,70 m' },
-    { forme: 'cylindre', dims: [0.35, 1.6], materiau: '#B9C0CC', position: [-4.6, 0.8, 10], libelle: 'Cylindre · h 1,60 m' },
-    { forme: 'cone', dims: [0.45, 0.9], materiau: 'blanc', position: [10.5, 6.2, -2], bob: [0.10, 6], libelle: 'Cône · h 0,90 m' },
-  ];
-}
-const N_PRIMITIVES = 5;                   // OMEGA (sombre) : 7 → 5 (les deux sphères retirées)
-
-// Formes lointaines dans la brume (§2.2) : sans ombre, sans interaction, toujours statiques.
-// OMEGA (sombre) : graphite #303643 ; éclairage + brouillard (≈ 30-50 % de #08090D à 140-190 m) le ramènent vers
-// #1B1F29-#2A303C à l'écran : des silhouettes à peine plus claires que la nuit, jamais noires ni blanches.
-const BRUME_TEINTE = '#303643';
-const BRUME = {
-  sphere: { rayon: 8, position: [-40, 14, -110] },
-  cube: { arete: 10, position: [55, 8, -140], rotation: [0.3, 0.6, 0] },
-  tore: { R: 12, tube: 0.6, position: [10, 30, -160], rotation: [1.1, 0, 0] },
+// OMEGA (17/12) : emblèmes au-dessus des portes (hauteur du centre, règle à y 6,6) et ordinateur au départ de la ligne
+const EMBLEMES = {
+  hauteur: 8.75,
+  // lueur derrière chaque emblème et teinte de la poussière (couleurs vives des mondes)
+  couleurs: ['#5865F2', '#2FB4F0', '#FF2A2A', '#FF4FA8', '#FFC700'],
 };
+const N_OBJETS = 5;                       // cinq emblèmes (cascade d'intro)
 
-// Emplacement VIDE du personnage (§2.5) : face à la caméra de la station, cylindre de 2,5 m laissé libre
-// OMEGA (sombre) : anneau gris clair #C4C9D4, tube 0,012 → 0,016 m (≈ 2,5 px en portrait au lieu de 2 : lisible
-// sur la nuit, toujours discret). L'ombre reste (k 0,10) mais ne se voit presque plus sur le noir.
+// OMEGA (18/12) : l'avatar, en énorme à gauche, debout dans son cercle jaune d'où part la ligne. Sa place est donnée
+// À L'ÉCRAN (fractions de la fenêtre), puis ramenée au sol 3D : il garde la même marge sur tous les écrans.
+//   haut : hauteur de l'avatar ; gauche : marge à gauche ; pieds : hauteur des pieds ; large : largeur au plus
 const EMPLACEMENT = {
-  position: [1.5, 0, 12],
-  lacet: -0.09,
-  anneau: { R: 0.95, tube: 0.016, y: 0.01, teinte: '#C4C9D4' },
-  ombre: { rayon: 0.9, k: 0.10 },
+  bureau: { haut: 0.90, gauche: 0.035, pieds: 0.945, large: 0.36 },
+  etroit: { haut: 0.90, gauche: 0.02, pieds: 0.945, large: 0.30 },        // tablette couchée (moins large que 1,5)
+  telephone: { haut: 0.385, gauche: 0.32, pieds: 0.955, large: 0.62 },    // sous les portes
+  lacet: 0.10,                                                    // tourné un peu vers le nom et les portes
+  anneau: { R: 0.44, tube: 0.0055, y: 0.01, teinte: '#FFD60A' },  // à l'échelle de l'avatar (mètres du modèle)
+  ombre: { rayon: 0.42, k: 0.55 },
 };
 
-// Ligne d'or (§2.6) : style plan de métro, coudes à 45° au sol puis montée dans l'ouverture Code.
-// P8 est 4 m derrière la feuille, caché par le champ opaque.
-const POINTS_TRAIT = [
-  [1.5, 0.02, 12],      // P0 : l'emplacement du personnage
-  [1.5, 0.02, 4],
-  [-1.5, 0.02, 1],
-  [-1.5, 0.02, -6],
-  [-3.0, 0.02, -7.5],
+// Ligne d'or (§2.6) : style plan de métro, coudes à 45° au sol puis montée dans l'ouverture Code. Elle part du cercle
+// de l'avatar. Le dernier point est 4 m derrière la feuille, caché par le champ opaque.
+const pointsTrait = (x, z, telephone) => [
+  [x, 0.02, z],            // P0 : sur le cercle
+  ...(telephone
+    ? [[x - 0.5, 0.02, z - 0.5], [x - 0.5, 0.02, -1.0], [-1.5, 0.02, -1.0 - Math.abs(x + 1.0)]]     // reste dans l'écran étroit
+    : [[-1.35, 0.02, z + 0.1]]),
+  ...(telephone ? [[-1.5, 0.02, -6], [-3.0, 0.02, -7.5]] : []),
   [-3.0, 0.02, -9.0],
   [-3.0, 2.25, -11.0],
-  [-3.0, 2.25, -12.0],  // P7 : finTrait, 4 m avant l'ouverture, dans son axe
+  [-3.0, 2.25, -12.0],     // avant-dernier point : finTrait, 4 m avant l'ouverture, dans son axe
   [-3.0, 2.25, -20.0],
 ];
-const I_DEBUT = 0, I_FIN = 7;
+const I_DEBUT = 0;
 const DUREE_DESSIN = 1.6;                 // s : la ligne se dessine une fois, de l'emplacement au portail
 const OR_REPOS = [-3.0, 2.85, -12];        // or[0] au repos : réchauffe le cadre Code
-const IMPACT = [1.5, 0.02, 4];             // éclair d'arrivée (saut cliqué) : sur la ligne, ≈ 20 m devant la station
+const IMPACT = [0.4, 0.02, 5];             // éclair d'arrivée (saut cliqué) : sur la ligne, ≈ 20 m devant la station
 
 // Caméra (§2.8) : clés paysage et portrait, interpolées par creerCameraPlans (Catmull-Rom centripète)
 const PLANS = [
-  { p: 0.00, position: [0.5, 3.4, 26], cible: [4.0, 3.2, -24], fov: 34 },
-  { p: 0.12, position: [0.4, 3.35, 24], cible: [3.8, 3.2, -24], fov: 34 },        // station
+  // OMEGA (18/12) : visée relevée, les portes descendent et laissent le haut au grand nom
+  { p: 0.00, position: [0.5, 3.4, 26], cible: [3.6, 7.3, -24], fov: 34 },
+  { p: 0.12, position: [0.4, 3.35, 24], cible: [3.4, 7.3, -24], fov: 34 },        // station
   { p: 0.35, position: [-0.2, 3.3, 15], cible: [0.5, 3.2, -24], fov: 34 },
   { p: 0.60, position: [-1.6, 3.4, 4], cible: [-2.6, 3.45, -20], fov: 34 },
   { p: 0.833, position: [-3.0, 3.45, -5.5], cible: [-3.0, 3.45, -29.5], fov: 34 },
@@ -144,7 +126,8 @@ const PLANS = [
 const PLANS_PORTRAIT = [
   // OMEGA (test 375 × 812) : l'ancienne pose (2,5 ; 4,2 ; 26) → (5 ; 2,4 ; −40) mettait les portails à mi-hauteur,
   // sous le bloc de texte, et laissait le bas vide. Recul + visée relevée : portails vers 61-72 % de la hauteur.
-  { p: 0.12, position: [3.5, 4.6, 30], cible: [6.0, 16.0, -40], fov: 34 },       // station (= pose de p 0)
+  // OMEGA (18/12) : texte raccourci : les portes remontent juste dessous et l'avatar prend le bas de l'écran
+  { p: 0.12, position: [3.5, 4.6, 30], cible: [6.0, -1.4, -40], fov: 34 },       // station (= pose de p 0)
   { p: 0.35, position: [0.5, 3.8, 15], cible: [0.0, 3.0, -24], fov: 34 },
   { p: 0.60, position: [-2.0, 3.6, 3], cible: [-3.0, 3.45, -20], fov: 34 },
   { p: 0.833, position: [-3.0, 3.45, -5.5], cible: [-3.0, 3.45, -29.5], fov: 34 },
@@ -196,13 +179,6 @@ function cylindreEntre(a, b, r, cotes) {
   const m = new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1));
   geo.applyMatrix4(m);
   return geo;
-}
-
-// Matrice de placement (position + rotation d'Euler XYZ)
-function placement(position, rotation) {
-  const e = new THREE.Euler(rotation ? rotation[0] : 0, rotation ? rotation[1] : 0, rotation ? rotation[2] : 0);
-  return new THREE.Matrix4().compose(
-    new THREE.Vector3().fromArray(position), new THREE.Quaternion().setFromEuler(e), new THREE.Vector3(1, 1, 1));
 }
 
 // ================================================================ creer
@@ -293,65 +269,91 @@ export async function creer(ctx) {
     ajouterFusion(morceaux, matRegle, 'hub-regle');
   }
 
-  // ============================================================ 3. primitives proches + couche simulation (§2.7)
-  const prims = creerPrimitives(ctx, listePrimitives(), { materiaux: mats, ombres, ressorts: true });
-  groupe.add(prims.groupe);
-  // OMEGA (sombre) : filet de sécurité. Les crochets « éditeur » de studio.js étaient en encre (#121418), invisibles
-  // sur la nuit : s'ils le sont encore, on les éclaircit ; si le kit leur a déjà donné une autre couleur, on n'y
-  // touche pas (le kit reste maître). L'étiquette d'inspecteur, dessinée dans un canvas, reste du ressort du kit.
-  prims.groupe.traverse((o) => {
-    const m = o.name === 'studio-crochets' ? o.material : null;
-    if (m && m.color && m.color.getHexString() === '121418') m.color.set(FEUILLE.filet);
+  // ============================================================ 3. emblèmes des mondes, ordinateur, poussière (17/12)
+  const emblemes = creerEmblemes(ctx, {
+    ids: IDS_PORTAILS, centres: CENTRES, hauteur: EMBLEMES.hauteur, couleurs: EMBLEMES.couleurs,
   });
+  groupe.add(emblemes.groupe);
 
-  // ============================================================ 4. brume lointaine (graphite, statique, un appel de dessin)
-  {
-    // OMEGA (sombre, test navigateur) : la grande sphère de brume (r 8) se lisait comme une boule noire derrière le
-    // titre, exactement ce que le propriétaire ne voulait plus voir : retirée. Restent le cube et l'anneau lointains.
-    const gC = new THREE.BoxGeometry(BRUME.cube.arete, BRUME.cube.arete, BRUME.cube.arete);
-    gC.applyMatrix4(placement(BRUME.cube.position, BRUME.cube.rotation));
-    const gT = new THREE.TorusGeometry(BRUME.tore.R, BRUME.tore.tube, basse ? 8 : 12, basse ? 48 : 64);
-    gT.applyMatrix4(placement(BRUME.tore.position, BRUME.tore.rotation));
-    ajouterFusion([gC, gT], mats.accent(BRUME_TEINTE), 'hub-brume');
+  // ============================================================ 5. l'avatar (OMEGA, 18/12) et son cercle
+  const plansFixes = creerCameraPlans(PLANS, PLANS_PORTRAIT);
+  // Téléphone debout peu haut (barres du navigateur, petits modèles) : les portes descendent sous le texte. 0 → 1
+  const tasse = () => {
+    const W = window.innerWidth, H = window.innerHeight;
+    return W < H && W < 600 ? clamp((W / H - 0.465) / 0.12, 0, 1.5) : 0;
+  };
+  const plansCamera = (p, out) => {
+    const o = plansFixes(p, out), k = tasse() * (1 - smoothstep(0.12, 0.35, p));
+    if (k > 0) o.cible.y += 3.4 * k;
+    return o;
+  };
+  const place = { x: -4, z: 12, echelle: 4, lacet: 0, aspect: 0 };
+  const posePlace = { position: new THREE.Vector3(), cible: new THREE.Vector3(), fov: 34, roulis: 0 };
+  // Place à l'écran (station) → position au sol et échelle (util/avatar.js)
+  function calculerPlace() {
+    const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight), aspect = W / H;
+    if (Math.abs(aspect - place.aspect) < 0.004) return false;
+    const E = W < H ? EMPLACEMENT.telephone : aspect < 1.5 ? EMPLACEMENT.etroit : EMPLACEMENT.bureau;
+    plansCamera(0.12, posePlace);
+    placer(posePlace, DECALAGE, { ...E, haut: E.haut * (1 - 0.14 * tasse()), lacet: EMPLACEMENT.lacet }, place);
+    return true;
   }
+  calculerPlace();
 
-  // ============================================================ 5. emplacement VIDE du personnage (§2.5)
-  // L'Object3D reste vide : le futur modèle (contenu.modeles.personnage || contenu.modeles.alpha) y sera
-  // accroché. Son chargement n'est PAS de ce tour : on note seulement l'URL lue.
   const emplacementPersonnage = new THREE.Object3D();
   emplacementPersonnage.name = 'emplacement-personnage';
-  emplacementPersonnage.position.fromArray(EMPLACEMENT.position);
-  emplacementPersonnage.rotation.y = EMPLACEMENT.lacet;
-  {
-    const modeles = ctx.contenu && ctx.contenu.modeles && typeof ctx.contenu.modeles === 'object' ? ctx.contenu.modeles : null;
-    const url = modeles ? (modeles.personnage || modeles.alpha || '') : '';
-    emplacementPersonnage.userData.modele = typeof url === 'string' ? url : '';
-  }
   groupe.add(emplacementPersonnage);
-  // marques : un anneau plat (gris clair) et une ombre douce ; ni figure, ni étiquette, ni socle
   const geoAnneau = new THREE.TorusGeometry(EMPLACEMENT.anneau.R, EMPLACEMENT.anneau.tube, basse ? 4 : 6, basse ? 64 : 96);
   jetables.push(geoAnneau);
   const anneau = new THREE.Mesh(geoAnneau, mats.accent(EMPLACEMENT.anneau.teinte));
   anneau.name = 'hub-emplacement-anneau';
   anneau.rotation.x = -Math.PI / 2;
-  anneau.position.set(EMPLACEMENT.position[0], EMPLACEMENT.anneau.y, EMPLACEMENT.position[2]);
-  groupe.add(anneau);
-  // rx / rz : empreinte complète (diamètre), comme l'empreinte (4,2 × 1,1) des seuils (§1.6, §2.3)
-  ombres.ajouter({
-    x: EMPLACEMENT.position[0], z: EMPLACEMENT.position[2], h: 0,
-    rx: EMPLACEMENT.ombre.rayon * 2, rz: EMPLACEMENT.ombre.rayon * 2, k: EMPLACEMENT.ombre.k,
-  });
+  anneau.position.y = EMPLACEMENT.anneau.y / 4;
+  emplacementPersonnage.add(anneau);
+
+  let avatar = null, detruit = false;
+  const chargeAvatar = creerAvatar(ctx, { suite: ['pc_code'], debut: 4.9, fige: 7.6 }).then((a) => {
+    if (detruit) { a.dispose(); return; }
+    avatar = a;
+    emplacementPersonnage.add(a.groupe);
+  }).catch((e) => console.warn('[hub] avatar absent :', e && e.message));
+  // il est prêt avant l'ouverture du site ; si le réseau traîne, le site s'ouvre et il arrive après
+  await Promise.race([chargeAvatar, new Promise((r) => { setTimeout(r, 6000); })]);
+  if (estFn(ctx.ceder)) await ctx.ceder();
 
   // ============================================================ 6. ligne d'or (§2.6)
   // OMEGA (sombre) : jaune étincelant (corps #FFD60A en HDR, halo, étincelles), état fourni par trait.js
-  let trait = creerTrait(ctx, {
-    points: POINTS_TRAIT.map((v) => v.slice()),
-    anguleux: true, eclair: null, rayon: [0.06, 0.15], rayonMinPx: 1.6,
-    etat: 'etincelant', etincelles: true, graine: 3,
+  let trait = null, pointsLigne = [], iFin = 6, ancreCode = null;
+  // étiquette « 01 Code » : décalée à gauche sur écran large, la pointe de la flèche passe à côté
+  function poserAncreCode() {
+    if (ancreCode) ancreCode.position.x = CENTRES[0][0] + ANCRE_DECALAGE[0] - (place.aspect < 1 ? 0 : 1.35);
+  }
+  const piedPorte = () => (trait ? trait.uDe(iFin - 2) : 1);
+  function poser(construire) {
+    emplacementPersonnage.position.set(place.x, 0, place.z);
+    emplacementPersonnage.rotation.y = place.lacet;
+    emplacementPersonnage.scale.setScalar(place.echelle);
+    poserAncreCode();
+    if (!construire) return;
+    const avance = trait ? trait.progression : 0;
+    if (trait) { groupe.remove(trait.mesh); try { trait.dispose(); } catch (e) { /* rien */ } }
+    // la ligne sort du côté du cercle tourné vers la porte Code
+    pointsLigne = pointsTrait(place.x + EMPLACEMENT.anneau.R * place.echelle * (place.x < -1.5 ? 1 : -1), place.z, place.aspect < 1);
+    iFin = pointsLigne.length - 2;
+    trait = creerTrait(ctx, {
+      points: pointsLigne.map((q) => q.slice()),
+      anguleux: true, eclair: null, rayon: [0.06, 0.15], rayonMinPx: 1.6,
+      etat: 'etincelant', etincelles: true, graine: 3,
+    });
+    trait.mesh.name = 'hub-trait';
+    trait.setProgression(avance);
+    groupe.add(trait.mesh);
+  }
+  poser(true);
+  ombres.ajouter({
+    x: place.x, z: place.z, h: 0,
+    rx: EMPLACEMENT.ombre.rayon * 2 * place.echelle, rz: EMPLACEMENT.ombre.rayon * 2 * place.echelle, k: EMPLACEMENT.ombre.k,
   });
-  trait.mesh.name = 'hub-trait';
-  trait.setProgression(0);
-  groupe.add(trait.mesh);
 
   // ============================================================ 7. ancres HTML (§2.10)
   const ancres = IDS_PORTAILS.map((id, i) => {
@@ -361,6 +363,8 @@ export async function creer(ctx) {
     groupe.add(o);
     return o;
   });
+  ancreCode = ancres[0];
+  poserAncreCode();
   let ancresPosees = false;
   function poserAncres() {
     if (ancresPosees || !ctx.ui || !estFn(ctx.ui.ancre)) return;
@@ -383,7 +387,7 @@ export async function creer(ctx) {
   let survolIndex = -1;                     // seuil survolé (−1 : aucun)
   const spill = { i: 0, place: false };
   let plongee = null;                       // { i, t, envoye }
-  let echellesPleines = false;              // primitives remises à l'échelle 1 après la cascade
+  let echellesPleines = false;              // objets remis à l'échelle 1 après la cascade
   const tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3();
   const tmpP = new THREE.Vector3(), tmpC = new THREE.Vector3();
   // couleur du reflet par seuil (OMEGA (sombre) : teinte vive pour Vidéo et Design, blanc pour Contact)
@@ -405,11 +409,11 @@ export async function creer(ctx) {
     plongee = { i, t: 0, envoye: false };
   }
 
-  // ---- interactions : les seuils seulement (les primitives ont leur propre test de survol, §2.7)
+  // ---- interactions : les seuils et leurs emblèmes
   const retirers = [];
-  portails.forEach((pt, i) => {
-    if (!estFn(ctx.interactif)) return;
-    const r = ctx.interactif(pt.groupe, {
+  const brancher = (pt, i, cible) => {
+    if (!estFn(ctx.interactif) || !cible) return;
+    const r = ctx.interactif(cible, {
       libelle: 'Entrer · ' + nomDe(IDS_PORTAILS[i]),
       survol(on) {
         if (estFn(pt.setSurvol)) pt.setSurvol(!!on);
@@ -419,11 +423,11 @@ export async function creer(ctx) {
       clic() { cliquer(i); },
     });
     if (estFn(r)) retirers.push(r);
-  });
+  };
+  // OMEGA (17/12) : l'emblème au-dessus de la porte réagit et se clique comme elle
+  portails.forEach((pt, i) => { brancher(pt, i, pt.groupe); brancher(pt, i, emblemes.objets[i]); });
 
   // ============================================================ caméra (§2.8, §2.9)
-  const plansCamera = creerCameraPlans(PLANS, PLANS_PORTRAIT);
-
   function poidsPlongee() {
     return plongee ? PLONGEE.poids * easeInCubic(plongee.t / PLONGEE.duree) : 0;
   }
@@ -526,16 +530,24 @@ export async function creer(ctx) {
     // pour garder l'ouverture visée au centre (comme le pli, §3.4.3) : hors plongée, la formule exacte
     ambiance.decalageCadre = DECALAGE * (1 - smoothstep(0.45, 0.80, p)) * (1 - poidsPlongee() / PLONGEE.poids);
 
+    // 1 bis. avatar : place recalculée si la fenêtre change de forme ; animé tant qu'il peut être vu
+    if (calculerPlace()) poser(true);
+    emplacementPersonnage.visible = p < 0.62;
+    if (avatar && emplacementPersonnage.visible) avatar.update(dt);
+
     // 2. ligne d'or : se dessine une fois, à la première fin d'intro (ou à la première image active sans
     //    intro, boucle lancée, écran découvert), puis reste entière
     if (trait) {
       if (!dessinLance && !enIntro && dt > 0 && masque < 0.6) {
         dessinLance = true;
-        if (reduit) { trait.setProgression(1); dessinEnCours = false; }
-        else { trait.pousser(DUREE_DESSIN, 1); dessinEnCours = true; }
+        if (reduit) dessinEnCours = false;
+        else { trait.pousser(DUREE_DESSIN, piedPorte()); dessinEnCours = true; }
       }
       trait.update(t, dt);
-      if (dessinEnCours && trait.progression >= 0.9999) dessinEnCours = false;
+      // OMEGA (18/12) : au repos elle s'arrête au pied de la porte (elle ne barre plus son image) ; elle y entre au départ
+      const pied = piedPorte();
+      if (dessinEnCours && (trait.progression >= pied - 1e-4 || p > 0.16)) dessinEnCours = false;
+      if (dessinLance && !dessinEnCours) trait.setProgression(Math.max(p > 0.16 ? trait.progression : 0, pied + (1 - pied) * smoothstep(0.14, 0.42, p)));
     }
 
     // 3. lumières d'or et d'accent
@@ -544,21 +556,19 @@ export async function creer(ctx) {
     // 4. seuils : survol, proximité de la caméra (champ plat en accent de près)
     for (const pt of portails) if (estFn(pt.update)) pt.update(etat);
 
-    // 5. primitives : cascade d'intro (échelle), puis simulation (bob, ressorts, poussée, crochets)
-    if (estFn(prims.setEchelle)) {
-      if (enIntro && !reduit) {
-        const ti = +etat.intro;
-        for (let i = 0; i < N_PRIMITIVES; i++) {
-          const s = easeOutBack((ti - CASCADE.debut - CASCADE.pas * i) / CASCADE.duree, CASCADE.depassement);
-          prims.setEchelle(i, Math.max(1e-3, s));
-        }
-        echellesPleines = false;
-      } else if (!echellesPleines) {
-        for (let i = 0; i < N_PRIMITIVES; i++) prims.setEchelle(i, 1);
-        echellesPleines = true;
+    // 5. emblèmes et ordinateur : cascade d'intro (échelle), puis balancement et réaction au survol
+    if (enIntro && !reduit) {
+      const ti = +etat.intro;
+      for (let i = 0; i < N_OBJETS; i++) {
+        const s = easeOutBack((ti - CASCADE.debut - CASCADE.pas * i) / CASCADE.duree, CASCADE.depassement);
+        emblemes.setEchelle(i, Math.max(1e-3, s));
       }
+      echellesPleines = false;
+    } else if (!echellesPleines) {
+      for (let i = 0; i < N_OBJETS; i++) emblemes.setEchelle(i, 1);
+      echellesPleines = true;
     }
-    if (estFn(prims.update)) prims.update(etat);
+    emblemes.update(etat, survolIndex);
 
     // 6. ombres douces (après tout ce qui bouge)
     if (estFn(ombres.update)) ombres.update();
@@ -579,7 +589,6 @@ export async function creer(ctx) {
     poserAncres();
     // activations suivantes et mouvement réduit : la ligne est entière tout de suite
     if (trait && (dessinLance || reduit)) {
-      trait.setProgression(1);
       dessinLance = true;
       dessinEnCours = false;
     }
@@ -601,15 +610,15 @@ export async function creer(ctx) {
 
   // ============================================================ crochets lus par le moteur (local)
   function debutTrait(out = new THREE.Vector3(), d = 0) {
-    if (!trait) return out.fromArray(POINTS_TRAIT[I_DEBUT]);
+    if (!trait) return out.set(place.x, 0.02, place.z);
     return trait.pointA(trait.uDe(I_DEBUT) + (+d || 0), out);
   }
   function finTrait(out = new THREE.Vector3(), d = 0) {
-    if (!trait) return out.fromArray(POINTS_TRAIT[I_FIN]);
-    return trait.pointA(trait.uDe(I_FIN) - (+d || 0), out);
+    if (!trait) return out.fromArray(pointsLigne[iFin]);
+    return trait.pointA(trait.uDe(iFin) - (+d || 0), out);
   }
   function pointeTrait(out = new THREE.Vector3()) {
-    return trait ? trait.pointe(out) : out.fromArray(POINTS_TRAIT[I_DEBUT]);
+    return trait ? trait.pointe(out) : out.set(place.x, 0.02, place.z);
   }
   function impactEclair(out = new THREE.Vector3()) {
     return out.fromArray(IMPACT);
@@ -617,13 +626,15 @@ export async function creer(ctx) {
 
   // ============================================================ dispose
   function dispose() {
+    detruit = true;
+    if (avatar) { try { avatar.dispose(); } catch (e) { /* rien */ } avatar = null; }
     retirerAncres();
     for (const r of retirers) { try { r(); } catch (e) { /* rien */ } }
     retirers.length = 0;
     if (trait) { try { trait.dispose(); } catch (e) { /* rien */ } trait = null; }
     for (const pt of portails) { try { pt.dispose(); } catch (e) { /* rien */ } }
     portails.length = 0;
-    try { prims.dispose(); } catch (e) { /* rien */ }
+    try { emblemes.dispose(); } catch (e) { /* rien */ }
     try { ombres.dispose(); } catch (e) { /* rien */ }
     for (const g of jetables) { try { g.dispose(); } catch (e) { /* rien */ } }
     jetables.length = 0;
@@ -645,6 +656,8 @@ export async function creer(ctx) {
     intro,
     debutTrait,
     finTrait,
+    get ligne() { return trait; },      // OMEGA (18/12) : la flèche du moteur se pose dessus
+    get finFleche() { return piedPorte(); },     // … sur la partie au sol, jamais sur la porte
     pointeTrait,
     portailSortie: {
       centre: PORTAIL_SORTIE.centre.slice(),
@@ -653,6 +666,7 @@ export async function creer(ctx) {
     },
     impactEclair,
     emplacementPersonnage,
+    get avatar() { return avatar; },
     // extra (hors contrat, ?debug) : état lisible
     get actif() { return actif; },
   };

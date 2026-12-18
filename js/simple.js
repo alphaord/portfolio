@@ -206,7 +206,7 @@
   }
 
   // Listes d’outils tirées de contenu.logiciels, comme la version immersive (logicielsParmi d’interface.js) :
-  // en-tête Design (Photoshop, Blender), Modélisation (Blender, Unity) et, sans savoirFaire.outils, le montage.
+  // en-tête Design (Photoshop, Blender), Rendus Blender (Blender) et, sans savoirFaire.outils, le montage.
   // Sans contenu.logiciels (tableau absent), les listes statiques du HTML restent.
   function remplirLogiciels(P) {
     if (!Array.isArray(P.logiciels)) return;
@@ -220,7 +220,7 @@
       neuf.hidden = !neuf.children.length;
     };
     poser($('.s-design .tete-section .etiquettes'), ['Photoshop', 'Blender']);
-    poser($('.modelisation .etiquettes'), ['Blender', 'Unity']);
+    poser($('.rendus-carte .etiquettes'), ['Blender']);
     const sf = tableau(P.savoirFaire).find((x) => x && /vid/i.test(texte(x.titre)));
     if (!sf || !listeOutils(sf.outils).length) {
       const ul = $('#montage-outils');
@@ -256,15 +256,6 @@
     champ('db-statut', insecable(DB.statut), '[data-ligne]');
     champ('db-texte', insecable(DB.texte));
     if (texte(DB.accroche)) champ('db-accroche', insecable(DB.accroche));
-
-    // Points forts (comme le CV) : « Firebase · comptes, amis… » ; absents de contenu.js → liste du HTML gardée
-    if (Array.isArray(DB.points)) {
-      const pts = DB.points.map(objet).filter((x) => texte(x.titre) || texte(x.texte));
-      remplacer($('#db-points'), pts.map((x) => h('li', null,
-        texte(x.titre) ? h('strong', null, insecable(x.titre)) : null,
-        texte(x.titre) && texte(x.texte) ? ' · ' : null,
-        insecable(x.texte))));
-    }
 
     // Captures (format téléphone) : remplacent les emplacements quand elles existent
     const caps = tableau(DB.captures).map(lienSur).filter(Boolean);
@@ -319,9 +310,9 @@
       const debut = texte(CH.youtubeDebut);
       const intro = $('#video .intro');
       if (intro) intro.textContent = debut ? `Vidéos YouTube depuis ${debut} et formats courts TikTok, du tournage au montage.` : 'Vidéos YouTube et formats courts TikTok, du tournage au montage.';
-      const lignes = [['youtubeAbonnes', 'abonnés YouTube', 'youtube'], ['youtubeVues', 'vues YouTube', 'youtube'], ['youtubeGains', 'gagnés sur YouTube', 'youtube'], ['youtubeDebut', 'début sur YouTube', 'youtube'], ['tiktokAbonnes', 'abonnés TikTok', 'tiktok']]
+      const lignes = [['youtubeAbonnes', 'abonnés YouTube', 'youtube'], ['youtubeVideos', 'vidéos YouTube', 'youtube'], ['youtubeVues', 'vues YouTube', 'youtube'], ['youtubeGains', 'gagnés sur YouTube', 'youtube'], ['youtubeDebut', 'début sur YouTube', 'youtube'], ['tiktokAbonnes', 'abonnés TikTok', 'tiktok']]
         .filter(([k]) => texte(CH[k]))
-        .map(([k, libelle, l]) => h('li', null, logo(l), h('span', { class: 'chiffre' }, texte(CH[k]).replace(/\s+/g, '\u00a0')), h('span', { class: 'chiffre-libelle' }, libelle)));   // « 12 480 » ne se coupe jamais
+        .map(([k, libelle, l]) => h('li', { 'data-k': k }, logo(l), h('span', { class: 'chiffre' }, texte(CH[k]).replace(/\s+/g, '\u00a0')), h('span', { class: 'chiffre-libelle' }, libelle)));   // « 12 480 » ne se coupe jamais
       remplacer($('#video-chiffres'), lignes);
     }
 
@@ -551,6 +542,35 @@
     });
   }
 
+  // OMEGA (18/12) : apparition douce au défilement (titres, cartes, tuiles, miniatures). Rien n'est caché sans
+  // IntersectionObserver ni quand l'utilisateur demande moins d'animations ; les classes partent après l'entrée
+  // (le survol des cartes retrouve ses propres transitions).
+  function preparerApparition() {
+    if (!('IntersectionObserver' in window)) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cibles = Array.from(d.querySelectorAll('.tete-section, .db-tete-grille, .db-presentation, .db-principe, .db-apercus, .db-fin, .tete-videos, .carte, .chiffres-chaine > li, .videos > li'))
+      .filter((el, _, tout) => !tout.some((x) => x !== el && x.contains(el)));
+    if (!cibles.length) return;
+    const io = new IntersectionObserver((entrees) => {
+      for (const e of entrees) {
+        if (!e.isIntersecting) continue;
+        const el = e.target;
+        io.unobserve(el);
+        el.classList.add('vu');
+        const i = +(el.style.getPropertyValue('--i') || 0);
+        setTimeout(() => { el.classList.remove('apparait', 'vu'); el.style.removeProperty('--i'); }, 900 + i * 70);
+      }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    cibles.forEach((el) => {
+      const freres = cibles.filter((x) => x.parentElement === el.parentElement);
+      const i = Math.min(5, freres.indexOf(el));
+      if (i > 0) el.style.setProperty('--i', String(i));
+      el.classList.add('apparait');
+      io.observe(el);
+    });
+    d.documentElement.classList.add('apparition');
+  }
+
   // ------------------------------------------------------------------------------- démarrage
 
   function demarrer() {
@@ -561,7 +581,7 @@
       });
     }
     // Chaque comportement est indépendant : une erreur dans l’un n’empêche pas les autres
-    [preparerLiens, preparerVisionneuse, preparerCopie].forEach((f) => {
+    [preparerLiens, preparerVisionneuse, preparerCopie, preparerApparition].forEach((f) => {
       try { f(); } catch (e) { /* la page reste utilisable sans ce comportement */ }
     });
   }

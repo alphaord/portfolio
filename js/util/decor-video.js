@@ -29,7 +29,7 @@ function aleatoire(graine) {
 
 // ================================================================ formes des icônes (≈ 1 m de haut, centrées)
 
-function formeRect(l, h, r, cx = 0, cy = 0) {
+export function formeRect(l, h, r, cx = 0, cy = 0) {
   const s = new THREE.Shape();
   const x0 = cx - l / 2, x1 = cx + l / 2, y0 = cy - h / 2, y1 = cy + h / 2;
   if (!(r > 0)) {
@@ -45,7 +45,7 @@ function formeRect(l, h, r, cx = 0, cy = 0) {
   return s;
 }
 
-function formesIcone(type) {
+export function formesIcone(type) {
   if (type === 'lecture') return [formeRect(1.0, 0.72, 0.2)];
   if (type === 'triangle') {
     const s = new THREE.Shape();
@@ -317,7 +317,7 @@ export function creerDecorVideo(ctx, opts = {}) {
   // cône de vue d'une station : depuis la caméra a, le sujet b occupe un demi-angle atan((rayon + marge) / |ab|) ;
   // une icône dans ce cône passerait devant ou derrière le sujet à l'écran (portrait compris)
   const _u = new THREE.Vector3(), _w = new THREE.Vector3();
-  const PROFONDEUR_CONE = 25;                  // m derrière le sujet ; au-delà, on est dans le fond d'une autre station
+  const PROFONDEUR_CONE = 60;                  // m derrière le sujet (17/12 : tout le fond ; de petites icônes pointaient entre les cartes)
   function dansConeVue(p, a, b, rayon, marge) {
     _u.set(p.x - a[0], p.y - a[1], p.z - a[2]);
     _w.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
