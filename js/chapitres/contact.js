@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { clamp, smoothstep, easeOutCubic } from '../util/anim.js';
 import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerPrimitives } from '../util/studio.js';
-import { avatarDuMonde } from '../util/avatar.js?v=1812d';
+import { avatarDuMonde } from '../util/avatar.js?v=1912a';
 
 export const meta = {
   id: 'contact', index: 5, numero: '05', nom: 'Contact', libelle: 'CONTACT', lettre: '',
@@ -194,8 +194,10 @@ export async function creer(ctx) {
   // ============================================================ update
   // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
   const avatarMonde = avatarDuMonde(ctx, groupe, {
-    suite: [{ id: 'salut', d: 4.2 }, { id: 'repos', d: 6 }], fige: 1.6, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: meta.stations[0], decalage: DECALAGE.valeur, visible: [0.53, 2], force: 1.55,
-    bureau: { cx: 0.57, pieds: 0.93, haut: 0.78, dist: 6, lacet: 0 }, telephone: { cx: 0.265, pieds: 0.515, haut: 0.40, dist: 6, lacet: 0.15 },
+    suite: [{ id: 'salut', d: 4.2 }, { id: 'repos', d: 6 }], fige: 1.6, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: meta.stations[0], decalage: DECALAGE.valeur, visible: [0.46, 2], force: 1.55,
+    rideau: { fond: '#08090D', halo: '#8EA2FF', opacite: 0.55, lueur: 0.5 }, bureau: { gauche: 0.035, pieds: 0.955, haut: 0.88, large: 0.36, dist: 6, lacet: 0.1 }, 
+    // téléphone : entre le bandeau du haut (64 px) et le bloc de texte (environ 400 px, en bas)
+    telephone: (l, h) => { const pieds = clamp((h - 432) / h, 0.3, 0.6); return { cx: 0.30, pieds, haut: pieds - 70 / h, dist: 6, lacet: 0.15 }; },
   });
 
   function update(etat) {

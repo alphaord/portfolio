@@ -269,7 +269,7 @@ button:disabled { cursor: default; }
   border-color: var(--argent);
   background: transparent;
   color: var(--argent);
-  cursor: default;
+  cursor: inherit;
 }
 .bouton-etat {
   font-family: var(--f-mono);

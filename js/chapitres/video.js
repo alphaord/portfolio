@@ -27,7 +27,7 @@ import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement }
 import { creerPortail } from '../util/portail.js';
 import { creerDecorVideo } from '../util/decor-video.js';
 import { creerPlateau, geoArrondie, geoDalle, textureHalo } from '../util/plateau-video.js';
-import { avatarDuMonde } from '../util/avatar.js?v=1812d';
+import { avatarDuMonde } from '../util/avatar.js?v=1912a';
 
 // ================================================================ constantes générales
 
@@ -93,10 +93,11 @@ const SPILL_SORTIE = [0, 3.45, -58];
 // ================================================================ meta (§3.1, §1)
 export const meta = {
   id: 'video', index: 3, numero: '03', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', lettre: '',
-  hauteurVh: 270, stations: [0.22, 0.46, 0.69], contenu: [0.145, 0.745], raccord: null, decalageCadre: 0.10,
+  hauteurVh: 270, stations: [0.125, 0.22, 0.46, 0.69], contenu: [0.08, 0.745], raccord: null, decalageCadre: 0.10,
   accent: '#7A0B12', fond: '#7A0B12',     // OMEGA (sombre) : signature du monde = MONDES.video (masques, portail)
   // OMEGA (06/12) : sujets de chaque station (noms de maillages) ; le moteur les garde hors du texte et dans l'écran
   sujetsStations: [
+    null,                                  // ouverture : l'avatar en énorme et le titre (OMEGA, 18/12)
     ['video-carte-corps-0', 'video-carte-corps-1', 'video-tuile-corps-0', 'video-tuile-corps-2', 'video-tuile-corps-3'],
     ['video-frise-zone'],                  // la frise dépliée, fixe (le cadre visible part de l'échelle 1e-4)
     ['video-moniteur-corps-1', 'video-moniteur-corps-2', 'video-moniteur-corps-3', 'video-abonner-corps'],
@@ -1872,6 +1873,7 @@ export async function creer(ctx) {
       objet: portail.groupe, retirer: null, cachee: (p) => p > P_ARR && p < FIN_CARTE_A,
       o: {
         libelle: 'Entrer · Design & 3D',
+        sonSurvol: 'affiche',
         survol(on) { survolSortie = !!on; if (portail) portail.setSurvol(!!on); },
         clic() { aller({ chapitre: 'design' }); },
       },
@@ -1997,8 +1999,8 @@ export async function creer(ctx) {
   // ============================================================ update (§3.9, dans cet ordre)
   // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
   const avatarMonde = avatarDuMonde(ctx, groupe, {
-    suite: ['filme'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: STATIONS[1], decalage: -DECALAGE, visible: [0.40, 0.515], force: 1.4,
-    bureau: { cx: 0.80, pieds: 1.26, haut: 0.66, dist: 7, lacet: 0.35 }, telephone: { cx: 0.80, pieds: 0.80, haut: 0.32, dist: 10, lacet: 0.35 }, lisereG: '#FF6A5E',
+    suite: ['filme'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: meta.stations[0], decalage: 0, visible: [-1, meta.stations[0] + 0.032], force: 1.4,
+    rideau: { fond: '#33040A', halo: '#E5202C' }, bureau: { gauche: 0.035, pieds: 0.955, haut: 0.88, large: 0.36, dist: 6, lacet: 0.16 }, telephone: { cx: 0.60, pieds: 0.865, haut: 0.52, large: 0.85, dist: 6, lacet: 0.1 }, lisereG: '#FF6A5E',
   });
 
   function update(etat) {

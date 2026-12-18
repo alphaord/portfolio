@@ -1,7 +1,6 @@
 // js/chapitres/hub.js — Chapitre 00 « Accueil » : le studio blanc (lot D, SPEC_V3 §2).
-// Cinq feuilles au format A (les seuils) reculent en diagonale sous une règle de sommaire. OMEGA (17/12) : plus de
-// formes de base (cubes, tore, cylindre, cône) : un emblème 3D par monde flotte au-dessus de sa porte, et la ligne
-// d'or part d'un ordinateur portable dont l'écran écrit « paul.js » (util/emblemes.js), puis entre dans la feuille Code.
+// Cinq affiches tendues dans leur cadre (util/portail.js) reculent en diagonale. OMEGA (18/12, demande de Paul) : plus rien
+// au-dessus des portes (ni emblèmes, ni règle, ni tics) ; la ligne d'or part du cercle de l'avatar et entre dans l'affiche Code.
 // Le hub reste noir et blanc : la couleur vit derrière les portails (direction artistique).
 // OMEGA (sombre) : depuis le 02/12, le studio est une NUIT (#08090D, charte_sombre.md) : feuilles graphite à
 // filets clairs, primitives claires (aucun objet noir), silhouettes de brume à peine plus claires que le fond,
@@ -10,14 +9,13 @@
 // Kit partagé : util/studio.js et util/portail.js (lot C), util/trait.js (lot A).
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, dampV3, smoothstep, easeOutCubic, easeInCubic } from '../util/anim.js';
 import { creerTrait } from '../util/trait.js';
 import {
   MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerCameraPlans,
 } from '../util/studio.js';
-import { creerEmblemes } from '../util/emblemes.js';
-import { creerAvatar, placer } from '../util/avatar.js?v=1812d';
+import { creerLueurs } from '../util/lueurs.js';
+import { creerAvatar, placer } from '../util/avatar.js?v=1912a';
 import { creerPortail } from '../util/portail.js';
 
 // ================================================================ meta (§2.1, §6.1)
@@ -39,14 +37,15 @@ export const meta = {
 
 // ================================================================ constantes de la scène (coordonnées locales)
 
-// Les cinq seuils (§2.2) : centres d'ouverture, diagonale Δ = (+6, 0, −7), toutes les feuilles face à +z
+// Les cinq seuils (§2.2) : centres d'ouverture, diagonale Δ ≈ (+5,4 ; 0 ; −2,8), toutes les affiches face à +z
+// OMEGA (18/12) : moins profonde qu'avant (−7) : les affiches du fond restent grandes et leurs étiquettes ne se touchent plus
 const IDS_PORTAILS = ['code', 'depthblitz', 'video', 'design', 'contact'];
 const CENTRES = [
   [-3.0, 3.45, -16],
-  [3.0, 3.45, -23],
-  [9.0, 3.45, -30],
-  [15.0, 3.45, -37],
-  [21.0, 3.45, -44],
+  [2.2, 3.45, -18.8],
+  [7.5, 3.45, -21.6],
+  [12.95, 3.45, -24.4],
+  [18.5, 3.45, -27.2],
 ];
 // Repli si MONDES (studio.js) omet une clé ; OMEGA (sombre) : couleurs signatures de la charte
 const REPLI_MONDES = {
@@ -67,17 +66,8 @@ const SPILL = { devant: 2.0, intensite: 3.0, lambda: 8, contact: '#FFFFFF', vifs
 const ANCRE_DECALAGE = [-1.98, -2.975, 0];
 const ANCRES_RETRAIT = 0.55, ANCRES_RETOUR = 0.50;          // hystérésis sur p
 
-// Règle de sommaire (claire depuis le mode sombre) et ses cinq tics au-dessus des centres (§2.2) ; hauts des feuilles à y 6,175
-const REGLE = { a: [-5.0, 6.6, -13.67], b: [23.0, 6.6, -46.33], rayon: 0.025 };
-const TIC = { rayon: 0.02, haut: 6.6, bas: 6.3 };
-
-// OMEGA (17/12) : emblèmes au-dessus des portes (hauteur du centre, règle à y 6,6) et ordinateur au départ de la ligne
-const EMBLEMES = {
-  hauteur: 8.75,
-  // lueur derrière chaque emblème et teinte de la poussière (couleurs vives des mondes)
-  couleurs: ['#5865F2', '#2FB4F0', '#FF2A2A', '#FF4FA8', '#FFC700'],
-};
-const N_OBJETS = 5;                       // cinq emblèmes (cascade d'intro)
+// Lueur derrière chaque affiche et teinte de la poussière (couleurs vives des mondes)
+const LUEURS = ['#5865F2', '#2FB4F0', '#FF2A2A', '#FF4FA8', '#FFC700'];
 
 // OMEGA (18/12) : l'avatar, en énorme à gauche, debout dans son cercle jaune d'où part la ligne. Sa place est donnée
 // À L'ÉCRAN (fractions de la fenêtre), puis ramenée au sol 3D : il garde la même marge sur tous les écrans.
@@ -93,11 +83,13 @@ const EMPLACEMENT = {
 
 // Ligne d'or (§2.6) : style plan de métro, coudes à 45° au sol puis montée dans l'ouverture Code. Elle part du cercle
 // de l'avatar. Le dernier point est 4 m derrière la feuille, caché par le champ opaque.
+// point du sol qui se voit, à la station, juste à la verticale du pied de la porte Code : la flèche est droite devant nous
+const droitDevant = (z) => { const c = PLANS[1].position; return c[0] + (-3.0 - c[0]) * (c[2] - z) / (c[2] + 9); };
 const pointsTrait = (x, z, telephone) => [
   [x, 0.02, z],            // P0 : sur le cercle
   ...(telephone
     ? [[x - 0.5, 0.02, z - 0.5], [x - 0.5, 0.02, -1.0], [-1.5, 0.02, -1.0 - Math.abs(x + 1.0)]]     // reste dans l'écran étroit
-    : [[-1.35, 0.02, z + 0.1]]),
+    : [[droitDevant(z) + 0.25, 0.02, z + 0.1]]),
   ...(telephone ? [[-1.5, 0.02, -6], [-3.0, 0.02, -7.5]] : []),
   [-3.0, 0.02, -9.0],
   [-3.0, 2.25, -11.0],
@@ -112,9 +104,9 @@ const IMPACT = [0.4, 0.02, 5];             // éclair d'arrivée (saut cliqué) 
 // Caméra (§2.8) : clés paysage et portrait, interpolées par creerCameraPlans (Catmull-Rom centripète)
 const PLANS = [
   // OMEGA (18/12) : visée relevée, les portes descendent et laissent le haut au grand nom
-  { p: 0.00, position: [0.5, 3.4, 26], cible: [3.6, 7.3, -24], fov: 34 },
-  { p: 0.12, position: [0.4, 3.35, 24], cible: [3.4, 7.3, -24], fov: 34 },        // station
-  { p: 0.35, position: [-0.2, 3.3, 15], cible: [0.5, 3.2, -24], fov: 34 },
+  { p: 0.00, position: [0.5, 3.4, 20], cible: [5.2, 6.1, -24], fov: 34 },
+  { p: 0.12, position: [0.4, 3.35, 18], cible: [5.0, 6.1, -24], fov: 34 },        // station
+  { p: 0.35, position: [-0.2, 3.3, 12], cible: [0.5, 3.2, -24], fov: 34 },
   { p: 0.60, position: [-1.6, 3.4, 4], cible: [-2.6, 3.45, -20], fov: 34 },
   { p: 0.833, position: [-3.0, 3.45, -5.5], cible: [-3.0, 3.45, -29.5], fov: 34 },
   { p: 0.90, position: [-3.0, 3.45, -8.0], cible: [-3.0, 3.45, -32.0], fov: 34 },  // = pose du pli à u = 0
@@ -135,7 +127,7 @@ const PLANS_PORTRAIT = [
   { p: 1.00, position: [-3.0, 3.45, -8.5], cible: [-3.0, 3.45, -32.5], fov: 34 },
 ];
 
-// Intro (§2.8) : la caméra descend et avance jusqu'à la clé p = 0 ; les primitives apparaissent en cascade
+// Intro (§2.8) : la caméra descend et avance jusqu'à la clé p = 0 ; les portes apparaissent en cascade
 const INTRO = { duree: 2.4, montee: 1.2, recul: 14, cibleMontee: 0.4, fov: 34 };
 const CASCADE = { debut: 0.3, pas: 0.10, duree: 0.6, depassement: 1.2 };
 
@@ -146,8 +138,8 @@ const DECALAGE = 0.10;                     // décalage de cadre au repos (§2.1
 // OMEGA (sombre) : accent = champ du portail Code (blurple Discord) = couleur du masque de traversée
 const PORTAIL_SORTIE = { centre: [-3.0, 3.45, -16], normale: [0, 0, -1], accent: '#5865F2' };
 
-// OMEGA (sombre) : feuilles graphite (surface haute de la charte) à filets clairs fins ; règle de sommaire claire
-const FEUILLE = { cadre: '#1B1F29', filet: '#E9ECF2', regle: '#C4C9D4' };
+// OMEGA (sombre) : cadres graphite (surface haute de la charte) à filets clairs fins
+const FEUILLE = { cadre: '#1B1F29', filet: '#E9ECF2' };
 
 // ================================================================ outils
 
@@ -167,18 +159,6 @@ function easeOutBack(x, s) {
   const c3 = s + 1;
   const y = clamp(x, 0, 1) - 1;
   return 1 + c3 * y * y * y + s * y * y;
-}
-
-// Cylindre de rayon r tendu entre deux points (géométrie déjà placée en coordonnées locales)
-function cylindreEntre(a, b, r, cotes) {
-  const A = new THREE.Vector3().fromArray(a), B = new THREE.Vector3().fromArray(b);
-  const dir = new THREE.Vector3().subVectors(B, A);
-  const L = dir.length();
-  const geo = new THREE.CylinderGeometry(r, r, L, cotes, 1, false);
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-  const m = new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1));
-  geo.applyMatrix4(m);
-  return geo;
 }
 
 // ================================================================ creer
@@ -215,31 +195,9 @@ export async function creer(ctx) {
   // sous chaque objet ; mélangée vers le noir, la tache reste une ombre (discrète sur #08090D).
   const ombres = creerOmbres(ctx, { max: 48, teinte: '#000000', fond: '#08090D' });
   groupe.add(ombres.mesh);
-  // feuilles et règle : MeshStandard de la palette (même programme, couleurs par uniforms)
+  // cadres : MeshStandard de la palette (même programme, couleurs par uniforms)
   const matCadre = mats.accent(FEUILLE.cadre);
   const matFilet = mats.accent(FEUILLE.filet);
-  const matRegle = mats.accent(FEUILLE.regle);
-
-  // Fusionne des géométries de même matériau en un seul appel de dessin (repli : un maillage par morceau)
-  function ajouterFusion(liste, materiau, nom) {
-    let fus = null;
-    try { fus = mergeGeometries(liste, false); } catch (e) { fus = null; }
-    if (fus) {
-      for (const g of liste) g.dispose();
-      const m = new THREE.Mesh(fus, materiau);
-      m.name = nom;
-      groupe.add(m);
-      jetables.push(fus);
-      return;
-    }
-    console.warn('[hub] fusion impossible (' + nom + ') : un maillage par morceau.');
-    liste.forEach((g, k) => {
-      const m = new THREE.Mesh(g, materiau);
-      m.name = nom + '-' + k;
-      groupe.add(m);
-      jetables.push(g);
-    });
-  }
 
   // ============================================================ 1. les cinq seuils (§2.2, §2.3)
   const portails = [];
@@ -261,19 +219,9 @@ export async function creer(ctx) {
   }
   if (estFn(ctx.ceder)) await ctx.ceder();
 
-  // ============================================================ 2. règle de sommaire et tics (clairs sur la nuit)
-  {
-    const cotes = basse ? 6 : 8;
-    const morceaux = [cylindreEntre(REGLE.a, REGLE.b, REGLE.rayon, cotes)];
-    for (const c of CENTRES) morceaux.push(cylindreEntre([c[0], TIC.haut, c[2]], [c[0], TIC.bas, c[2]], TIC.rayon, cotes));
-    ajouterFusion(morceaux, matRegle, 'hub-regle');
-  }
-
-  // ============================================================ 3. emblèmes des mondes, ordinateur, poussière (17/12)
-  const emblemes = creerEmblemes(ctx, {
-    ids: IDS_PORTAILS, centres: CENTRES, hauteur: EMBLEMES.hauteur, couleurs: EMBLEMES.couleurs,
-  });
-  groupe.add(emblemes.groupe);
+  // ============================================================ 2. lueurs derrière les affiches et poussière
+  const lueurs = creerLueurs(ctx, { centres: CENTRES, couleurs: LUEURS });
+  groupe.add(lueurs.groupe);
 
   // ============================================================ 5. l'avatar (OMEGA, 18/12) et son cercle
   const plansFixes = creerCameraPlans(PLANS, PLANS_PORTRAIT);
@@ -409,7 +357,7 @@ export async function creer(ctx) {
     plongee = { i, t: 0, envoye: false };
   }
 
-  // ---- interactions : les seuils et leurs emblèmes
+  // ---- interactions : les affiches
   const retirers = [];
   const brancher = (pt, i, cible) => {
     if (!estFn(ctx.interactif) || !cible) return;
@@ -420,12 +368,12 @@ export async function creer(ctx) {
         if (on) survolIndex = i;
         else if (survolIndex === i) survolIndex = -1;
       },
-      clic() { cliquer(i); },
+      sonSurvol: 'affiche',
+      clic() { if (ctx.son) ctx.son.jouer('avancer'); cliquer(i); },
     });
     if (estFn(r)) retirers.push(r);
   };
-  // OMEGA (17/12) : l'emblème au-dessus de la porte réagit et se clique comme elle
-  portails.forEach((pt, i) => { brancher(pt, i, pt.groupe); brancher(pt, i, emblemes.objets[i]); });
+  portails.forEach((pt, i) => brancher(pt, i, pt.groupe));
 
   // ============================================================ caméra (§2.8, §2.9)
   function poidsPlongee() {
@@ -556,19 +504,19 @@ export async function creer(ctx) {
     // 4. seuils : survol, proximité de la caméra (champ plat en accent de près)
     for (const pt of portails) if (estFn(pt.update)) pt.update(etat);
 
-    // 5. emblèmes et ordinateur : cascade d'intro (échelle), puis balancement et réaction au survol
+    // 5. cascade d'intro : les portes montent l'une après l'autre ; puis la poussière flotte
     if (enIntro && !reduit) {
       const ti = +etat.intro;
-      for (let i = 0; i < N_OBJETS; i++) {
+      portails.forEach((pt, i) => {
         const s = easeOutBack((ti - CASCADE.debut - CASCADE.pas * i) / CASCADE.duree, CASCADE.depassement);
-        emblemes.setEchelle(i, Math.max(1e-3, s));
-      }
+        pt.groupe.scale.setScalar(Math.max(1e-3, s));
+      });
       echellesPleines = false;
     } else if (!echellesPleines) {
-      for (let i = 0; i < N_OBJETS; i++) emblemes.setEchelle(i, 1);
+      for (const pt of portails) pt.groupe.scale.setScalar(1);
       echellesPleines = true;
     }
-    emblemes.update(etat, survolIndex);
+    lueurs.update(etat);
 
     // 6. ombres douces (après tout ce qui bouge)
     if (estFn(ombres.update)) ombres.update();
@@ -634,7 +582,7 @@ export async function creer(ctx) {
     if (trait) { try { trait.dispose(); } catch (e) { /* rien */ } trait = null; }
     for (const pt of portails) { try { pt.dispose(); } catch (e) { /* rien */ } }
     portails.length = 0;
-    try { emblemes.dispose(); } catch (e) { /* rien */ }
+    try { lueurs.dispose(); } catch (e) { /* rien */ }
     try { ombres.dispose(); } catch (e) { /* rien */ }
     for (const g of jetables) { try { g.dispose(); } catch (e) { /* rien */ } }
     jetables.length = 0;

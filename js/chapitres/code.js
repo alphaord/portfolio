@@ -25,7 +25,7 @@ import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
 import { creerMatFrappe, creerFrappe, creerGlyphes } from '../util/code-anime.js';
-import { avatarDuMonde } from '../util/avatar.js?v=1812d';
+import { avatarDuMonde } from '../util/avatar.js?v=1912a';
 
 // ================================================================ constantes générales
 
@@ -1724,8 +1724,8 @@ export async function creer(ctx) {
   // ============================================================ update
   // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
   const avatarMonde = avatarDuMonde(ctx, groupe, {
-    suite: ['assis_code'], fige: 4, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: STATIONS[0], decalage: DECALAGE, visible: [0.02, 0.205],
-    bureau: { cx: 0.485, pieds: 0.86, haut: 0.62, dist: 13, lacet: -0.35 }, etroit: { cx: 0.53, pieds: 0.86, haut: 0.54, dist: 13, lacet: -0.4 }, telephone: { cx: 0.25, pieds: 0.755, haut: 0.35, dist: 13, lacet: 0.35 },
+    suite: ['assis_code'], fige: 4, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: STATIONS[0], decalage: 0, visible: [-1, STATIONS[0] + 0.032],
+    rideau: { fond: '#1D2490', halo: '#8C97FF' }, bureau: { gauche: 0.035, pieds: 0.955, haut: 1.06, large: 0.36, dist: 6, lacet: 0.16 }, telephone: { cx: 0.62, pieds: 0.875, haut: 0.62, large: 0.95, dist: 6, lacet: 0.1 },
   });
 
   function update(etat) {
@@ -1745,7 +1745,7 @@ export async function creer(ctx) {
     if (actif && p >= 0.86) poserAncre(); else retirerAncre();
 
     // 1. côté du texte → décalage de cadre (relu par le moteur, amorti λ 6)
-    ambiance.decalageCadre = p < 0.10 || p > 0.88 ? 0 : (COTES[kProche] === 'gauche' ? DECALAGE : -DECALAGE);
+    ambiance.decalageCadre = p < 0.25 || p > 0.88 ? 0 : (COTES[kProche] === 'gauche' ? DECALAGE : -DECALAGE);
 
     // 2. ligne : allumage 0,6 s dès que le masque passe sous 0,6 après activer(+1), puis le défilement
     if (attenteAllumage && masque < 0.6) { attenteAllumage = false; enAllumage = true; }

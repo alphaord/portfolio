@@ -58,8 +58,8 @@ const DUREE_INTRO = 2.4;            // SPEC_V3 §2.8
 const META_DEFAUT = [
   { id: 'hub', numero: '00', lettre: '', nom: 'Accueil', libelle: 'ACCUEIL', hauteurVh: 200, stations: [0.12], contenu: [0, 0.24], raccord: null, decalageCadre: 0.10, accent: '#FFFFFF', fond: '#08090D' },
   { id: 'code', numero: '01', lettre: '', nom: 'Code', libelle: 'CODE', hauteurVh: 360, stations: [0.16, 0.34, 0.52, 0.70, 0.80], contenu: [0.10, 0.88], raccord: null, decalageCadre: 0.12, accent: '#5865F2', fond: '#5865F2' },
-  { id: 'depthblitz', numero: '02', lettre: '', nom: 'Depth Blitz', libelle: 'DEPTH BLITZ', hauteurVh: 320, stations: [0.165, 0.3525, 0.54], contenu: [0.10875, 0.5925], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
-  { id: 'video', numero: '03', lettre: '', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', hauteurVh: 270, stations: [0.22, 0.46, 0.69], contenu: [0.145, 0.745], raccord: null, decalageCadre: 0.10, accent: '#7A0B12', fond: '#7A0B12' },
+  { id: 'depthblitz', numero: '02', lettre: '', nom: 'Depth Blitz', libelle: 'DEPTH BLITZ', hauteurVh: 320, stations: [0.104, 0.165, 0.3525, 0.54], contenu: [0.07, 0.5925], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
+  { id: 'video', numero: '03', lettre: '', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', hauteurVh: 270, stations: [0.125, 0.22, 0.46, 0.69], contenu: [0.08, 0.745], raccord: null, decalageCadre: 0.10, accent: '#7A0B12', fond: '#7A0B12' },
   { id: 'design', numero: '04', lettre: '', nom: 'Design & 3D', libelle: 'DESIGN & 3D', hauteurVh: 360, stations: [0.156, 0.351, 0.546, 0.741], contenu: [0.10, 0.87], raccord: null, decalageCadre: 0.12, accent: '#8A1552', fond: '#8A1552' },
   { id: 'contact', numero: '05', lettre: '', nom: 'Contact', libelle: 'CONTACT', hauteurVh: 150, stations: [0.62], contenu: [0.25, 1.0], raccord: null, decalageCadre: 0, accent: '#FFFFFF', fond: '#08090D' },
 ];
@@ -924,7 +924,7 @@ export function creerMoteur(opts = {}) {
         survol = { entree: trouve, hit };
         if (estFn(trouve.o.survol)) essayer('interactif.survol', () => trouve.o.survol(true, hit));
         appelUI('curseur', typeof trouve.o.libelle === 'string' ? trouve.o.libelle : '');
-        if (trouve.o.sonSurvol !== false) sonJouer('tick');
+        if (trouve.o.sonSurvol !== false) sonJouer(typeof trouve.o.sonSurvol === 'string' ? trouve.o.sonSurvol : 'tick');
       } else {
         survol = null;
         appelUI('curseur', null);

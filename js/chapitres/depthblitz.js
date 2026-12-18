@@ -32,7 +32,7 @@ import { creerPortail } from '../util/portail.js';
 import { charger as chargerSousMarin } from '../util/sousmarin.js';
 import { chargerDecorJeu } from '../util/decorjeu.js';
 import { chargerLuosh } from '../util/luosh.js';
-import { avatarDuMonde } from '../util/avatar.js?v=1812d';
+import { avatarDuMonde } from '../util/avatar.js?v=1912a';
 
 // ================================================================ constantes générales (§2)
 
@@ -54,6 +54,8 @@ const VH_COMBAT = 108;                    // vh de combat
 const H_VH = H_VH_AVANT + VH_COMBAT;      // 432 vh (hauteurVh 320)
 const P_ATTENTE = 0.795;                  // sous-marin au seuil : le combat se joue là
 const P_COMBAT0 = (P_ATTENTE * H_VH_AVANT) / H_VH, P_COMBAT1 = P_COMBAT0 + VH_COMBAT / H_VH;   // 0.59625, 0.84625
+// OMEGA (18/12, demande de Paul) : première étape du monde = l'avatar en énorme et le titre, dès la fin de l'arrivée
+const P_OUVERTURE = 0.104;
 const pMoteur = (pa) => (pa <= P_ATTENTE ? (pa * H_VH_AVANT) / H_VH : P_COMBAT1 + ((pa - P_ATTENTE) * H_VH_AVANT) / H_VH);
 function pAvant(p) {
   if (p <= P_COMBAT0) return (p * H_VH) / H_VH_AVANT;
@@ -76,15 +78,15 @@ export const meta = {
   libelle: 'DEPTH BLITZ',
   lettre: '',
   hauteurVh: H_VH / 1.35,                 // 320 (combat compris)
-  stations: STATIONS.map(pMoteur),        // [0.165, 0.3525, 0.54]
-  contenu: CONTENU.map(pMoteur),          // [0.10875, 0.5925]
+  stations: [P_OUVERTURE, ...STATIONS.map(pMoteur)],        // ouverture 0.104, puis [0.165, 0.3525, 0.54]
+  contenu: [0.07, pMoteur(CONTENU[1])],   // [0.07, 0.5925]
   // OMEGA (18/12, flèche au sol) : le combat se traverse 4,5 fois plus lentement (tirs, mort de Luosh, demi-tour), et la
   // flèche s'arrête juste après, sur le clin d'œil du sous-marin
   lents: [[P_COMBAT0, P_COMBAT1, 4.5]],
   arrets: [{ p: P_COMBAT0 + 0.92 * (P_COMBAT1 - P_COMBAT0), nom: 'Combat de boss' }],
   // OMEGA (06/12) : sujets de chaque station (noms de maillages) ; le moteur les garde hors du texte et dans l'écran.
   // k0 : aucun (le sous-marin nage le long de la ligne : sa place change avec la progression)
-  sujetsStations: [null, ['db-telephones-corps'], ['db-video-corps']],
+  sujetsStations: [null, null, ['db-telephones-corps'], ['db-video-corps']],
   raccord: null,
   decalageCadre: DECALAGE,
   accent: ACCENT,
@@ -962,6 +964,7 @@ export async function creer(ctx) {
   if (portail) {
     enregistrer(portail.groupe, {
       libelle: 'Entrer · Vidéo & chaîne',
+      sonSurvol: 'affiche',
       survol(on) { survolSortie = !!on; if (portail) portail.setSurvol(!!on); },
       clic: () => aller({ chapitre: 'video' }),
     });
@@ -1126,8 +1129,8 @@ export async function creer(ctx) {
   // ============================================================ update
   // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
   const avatarMonde = avatarDuMonde(ctx, groupe, {
-    suite: ['nage'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: pMoteur(STATIONS[0]), decalage: DECALAGE, visible: [0.02, 0.215],
-    bureau: { cx: 0.81, pieds: 0.60, haut: 0.46, dist: 13, lacet: -0.55 }, telephone: { cx: 0.80, pieds: 0.665, haut: 0.25, dist: 13, lacet: -0.55 }, flotte: { x: 0.06, y: 0.05 }, lisereG: '#D2F1FF', lisereD: '#8FD8FF',
+    suite: ['nage'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: P_OUVERTURE, decalage: 0, visible: [-1, P_OUVERTURE + 0.032],
+    rideau: { fond: '#063A6B', halo: '#4FC3FF' }, bureau: { gauche: 0.02, pieds: 0.92, haut: 0.84, large: 0.29, dist: 6, lacet: 0.35 }, telephone: { cx: 0.60, pieds: 0.85, haut: 0.49, large: 0.8, dist: 6, lacet: 0.1 }, flotte: { x: 0.06, y: 0.05 }, lisereG: '#D2F1FF', lisereD: '#8FD8FF',
   });
 
   function update(etat) {

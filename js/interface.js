@@ -9,7 +9,7 @@ import { creerPoseFleche } from './util/fleche-ligne.js';
 //    .sous-etape.actif                       sous-étape de la station la plus proche (Code, Depth Blitz, Vidéo, Design)
 //    #rail li.actif + aria-current           ligne active du rail (6 lignes de 34 px)
 //    #fiche, #menu-mobile                    [hidden] retiré = ouvert ; .fermee pendant le fondu
-//    #curseur                                .lien .objet .presse .glisse .cache ; position en `translate`
+//    #curseur                                .objet .presse .cache ; position en `translate` (onde du clic + libellé)
 //    .ancre                                  translate3d en ligne, .gauche, .cachee, .actif ; .ancre--legende
 //    #toast                                  visible dès qu'il contient du texte
 //    <html data-phase data-intro data-intro-rapide>   entrée → intro (titre, chrome) → site
@@ -37,8 +37,8 @@ const CLES = {
 const CHAPITRES_DEFAUT = [
   { id: 'hub',        numero: '00', nom: 'Accueil',        libelle: 'ACCUEIL',        lettre: '', hauteurVh: 200, stations: [0.12],                         contenu: [0, 0.24],    raccord: null, decalageCadre: 0.10, accent: '#FFFFFF', fond: '#08090D' },
   { id: 'code',       numero: '01', nom: 'Code',           libelle: 'CODE',           lettre: '', hauteurVh: 360, stations: [0.16, 0.34, 0.52, 0.70, 0.80], contenu: [0.10, 0.88], raccord: null, decalageCadre: 0.12, accent: '#5865F2', fond: '#5865F2' },
-  { id: 'depthblitz', numero: '02', nom: 'Depth Blitz',    libelle: 'DEPTH BLITZ',    lettre: '', hauteurVh: 320, stations: [0.165, 0.3525, 0.54],          contenu: [0.10875, 0.5925], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
-  { id: 'video',      numero: '03', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', lettre: '', hauteurVh: 270, stations: [0.22, 0.46, 0.69],             contenu: [0.145, 0.745], raccord: null, decalageCadre: 0.10, accent: '#7A0B12', fond: '#7A0B12' },
+  { id: 'depthblitz', numero: '02', nom: 'Depth Blitz',    libelle: 'DEPTH BLITZ',    lettre: '', hauteurVh: 320, stations: [0.104, 0.165, 0.3525, 0.54],          contenu: [0.07, 0.5925], raccord: null, decalageCadre: 0.10, accent: '#62C9F5', fond: '#62C9F5' },
+  { id: 'video',      numero: '03', nom: 'Vidéo & chaîne', libelle: 'VIDÉO & CHAÎNE', lettre: '', hauteurVh: 270, stations: [0.125, 0.22, 0.46, 0.69],             contenu: [0.08, 0.745], raccord: null, decalageCadre: 0.10, accent: '#7A0B12', fond: '#7A0B12' },
   { id: 'design',     numero: '04', nom: 'Design & 3D',    libelle: 'DESIGN & 3D',    lettre: '', hauteurVh: 360, stations: [0.156, 0.351, 0.546, 0.741], contenu: [0.10, 0.87], raccord: null, decalageCadre: 0.12, accent: '#8A1552', fond: '#8A1552' },
   { id: 'contact',    numero: '05', nom: 'Contact',        libelle: 'CONTACT',        lettre: '', hauteurVh: 150, stations: [0.62],                         contenu: [0.25, 1.0],  raccord: null, decalageCadre: 0,    accent: '#FFFFFF', fond: '#08090D' },
 ];
@@ -49,7 +49,7 @@ const TEXTES = {
     role: 'Étudiant en BUT MMI, 2ᵉ année',
     texte: 'Je crée des sites web, des jeux et des vidéos.',
   },
-  code: { surtitre: '01 — Développement', texte: 'Sites et jeux web en HTML, CSS et JavaScript\u00a0; jeu mobile en C# sous Unity.' },
+  code: { surtitre: '01 — Développement', outils: 'Sites et jeux web en HTML, CSS et JavaScript\u00a0; jeu mobile en C# sous Unity.' },
   depthblitz: {
     surtitre: '02 — Jeu mobile',
     texte: 'Shoot’em up mobile sous-marin, conçu et développé seul sous Unity.',
@@ -63,7 +63,7 @@ const TEXTES = {
     aVenir: 'Miniatures et liens à venir.',
   },
   design: {
-    surtitre: '04 — Design & 3D',
+    surtitre: '04 — Création',
     texte: 'Identités visuelles, logos et modélisation 3D sous Blender.',
     // OMEGA (18/12) : k2 logos, k3 rendus Blender (repli si contenu.design manque)
     logos: { type: 'Logos', titre: 'Ordness et BAE', tags: 'Logo · Évolution · E-sport',
@@ -72,7 +72,7 @@ const TEXTES = {
       texte: 'Deux rendus réalisés sous Blender\u00a0: le premier en 3\u00a0h\u00a042, le second en 2\u00a0h\u00a003.' },
   },
   contact: {
-    surtitre: '05 — Contact',
+    surtitre: '05 — Me joindre',
     texte: 'Je recherche un stage de 2ᵉ année de BUT MMI, en développement en priorité, ouvert à la vidéo, au design et à la 3D.',
   },
 };
@@ -318,9 +318,8 @@ const STYLES = `
 .ui-couv-mdp b{font-weight:500;color:var(--ivoire,#FFFFFF)}
 .ui-couv[data-motif="motdepasse"] .ui-couv-init,.ui-couv[data-motif="360"] .ui-couv-init{font-size:min(14vh,96px)}
 :where(#curseur){position:fixed;left:0;top:0;pointer-events:none;z-index:90}
-:where(#curseur .point,#curseur .anneau,#curseur .libelle){position:fixed;left:0;top:0;pointer-events:none}
-:where(#curseur .point){width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--trait,#FFD60A)}
-:where(#curseur .anneau){width:30px;height:30px;margin:-15px 0 0 -15px;border:1px solid rgba(255,255,255,.5);border-radius:50%}
+:where(#curseur .anneau,#curseur .libelle){position:fixed;left:0;top:0;pointer-events:none}
+:where(#curseur .anneau){width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;opacity:0}
 :where(#curseur.cache) *{opacity:0}
 :where(.ancre.cachee){visibility:hidden;opacity:0}
 @media print{#chrome,#rail,#ancres,#curseur,#fiche,#menu-mobile,#toast{display:none!important}}
@@ -467,8 +466,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     tTitre: 0, tChrome: 0,
   };
   const cur = {
-    x: -100, y: -100, rx: -100, ry: -100, souris: false, dedans: false, actif: false, pilote: false,
-    objet: null, surLien: false, presse: false, glisse: false, x0: 0, y0: 0, vx: 0, vy: 0, px: 0, py: 0,
+    x: -100, y: -100, px: 0, py: 0, souris: false, dedans: false, actif: false, pilote: false, objet: null,
     dernierLien: null,
   };
 
@@ -534,6 +532,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     const a = arretVoisin(dir);
     if (!a) return false;
     derniereCible = { G: a.G, t: performance.now() };
+    jouer('avancer');
     emettre('aller', { G: a.G, voyage: true });
     return true;
   }
@@ -776,7 +775,6 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     const b = h('button', { type: 'button', id, class: 'fleche' }, h('span', { class: 'fleche-sol', 'aria-hidden': 'true' }, plan), nom);
     b.addEventListener('click', () => {
       if (!stationVoisine(sens)) return;
-      jouer('clic');
       b.classList.remove('presse'); void b.offsetWidth; b.classList.add('presse');
     });
     corpsFl.addEventListener('animationend', (e) => { if (/presse|appel/.test(e.animationName)) b.classList.remove('presse', 'appel'); else if (e.animationName === 'fleche-arrive') fleches.classList.remove('arrive'); });
@@ -787,8 +785,19 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   chrome.after(fleches);
   let flEtat = '', flAppel = 0;
   const poseFl = creerPoseFleche(), flMesure = { w: 0, h: 0, E: 0 };
+  // Son de l'arrivée : une note de kalimba par étape, la mélodie suit le parcours (js/son.js)
+  let etaitEnRoute = false;
+  function sonArrivee(enRoute) {
+    if (etaitEnRoute && !enRoute) {
+      let k = 0;
+      for (let j = 1; j < ARRETS.length; j++) if (Math.abs(ARRETS[j].G - Gc) < Math.abs(ARRETS[k].G - Gc)) k = j;
+      if (ARRETS.length && Math.abs(ARRETS[k].G - Gc) < 0.03) jouer('arrivee', { rang: k, dernier: k === ARRETS.length - 1 });
+    }
+    etaitEnRoute = enRoute;
+  }
   function majFleches() {
     const enRoute = !!(infosVoyage && infosVoyage.enRoute);
+    sonArrivee(enRoute);
     const av = arretVoisin(1), ar = arretVoisin(-1);
     const cle = (enRoute ? 'r' : 'a') + (av ? av.G : '-') + '|' + (ar ? ar.G : '-');
     if (cle !== flEtat) {
@@ -1024,11 +1033,6 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   }
   // Chiffre tel qu'écrit dans contenu.js, insécable (« 25,8 k » ne se coupe jamais)
   const insecable = (v) => texte(v).replace(/\s+/g, '\u00a0');
-  // Outils de contenu.logiciels retenus par une liste, dans l'ordre de la liste (« Photoshop », « Blender »…)
-  function logicielsParmi(noms) {
-    const liste = tableau(C.logiciels).map((x) => texte(x).toLowerCase());
-    return noms.filter((n) => liste.includes(n.toLowerCase()));
-  }
 
   const SEC = metas.map((m) => preparerSection(m));
   const T_APPEL = 'Avancer avec la flèche';
@@ -1096,9 +1100,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
       s.sous.push(bloc);
     }
     s.sous.forEach((bloc, k) => { if (!bloc.hasAttribute('data-cote')) bloc.setAttribute('data-cote', cotes[k] || 'gauche'); });
-    // k0 : « 01 — Développement » / Code / texte
-    const k0 = s.sous[0];
-    if (k0) assurer(k0, 'texte', 'p', TEXTES.code.texte, k0.querySelector(':scope > .titre'));
+    // k0 : ouverture (OMEGA, 18/12) : « 01 — Développement » et CODE en énorme, rien d'autre ; la phrase est à l'étape Outils
     // k1 à k3 : les projets du monde Code
     for (let j = 0; j < 3; j++) {
       const bloc = s.sous[j + 1];
@@ -1142,7 +1144,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     const k4 = s.sous[4];
     if (k4) {
       const titre = assurer(k4, 'titre-projet', 'h3', 'Outils', null);
-      const tags = assurer(k4, 'tags', 'ul', null, titre);
+      const tags = assurer(k4, 'tags', 'ul', null, assurer(k4, 'texte', 'p', TEXTES.code.outils, titre));
       tags.classList.add('tags--outils');
       if (!tags.children.length) remplirTags(tags, OUTILS_CODE);
     }
@@ -1151,14 +1153,14 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     appliquerSousEtape(s.m.index, 0, false);
   })(secDe('code'));
 
-  // ----- 02 Depth Blitz : trois sous-étapes (k0 le jeu en chiffres, k1 le principe, k2 vidéo et liens)
+  // ----- 02 Depth Blitz : l'ouverture (rien à remplir), puis trois sous-étapes (k0 le jeu en chiffres, k1 le principe, k2 vidéo et liens)
   (function remplirDepthBlitz(s) {
     if (!s) return;
-    assurerSousEtapes(s, ['gauche', 'droite', 'gauche']);
-    const [k0, k1, k2] = s.sous;
+    assurerSousEtapes(s, ['gauche', 'gauche', 'droite', 'gauche']);
+    const [, k0, k1, k2] = s.sous;
     const T = TEXTES.depthblitz;
     // k0 : texte, chiffres du jeu (3 biomes · 15 boss · 7 sous-marins), rôle, statut
-    const txt0 = assurer(k0, 'texte', 'p', T.texte, k0.querySelector(':scope > .titre'));
+    const txt0 = assurer(k0, 'texte', 'p', T.texte, assurer(k0, 'titre-projet', 'h3', 'Le jeu', null));
     let chiffres = k0.querySelector(':scope > .chiffres-jeu');
     if (!chiffres) {
       chiffres = h('ul', { class: 'chiffres-jeu', 'aria-label': 'Le jeu en chiffres' },
@@ -1204,15 +1206,15 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     appliquerSousEtape(s.m.index, 0, false);
   })(secDe('depthblitz'));
 
-  // ----- 03 Vidéo & chaîne : trois sous-étapes (k0 les chiffres, k1 le montage, k2 les vidéos à la une)
+  // ----- 03 Vidéo & chaîne : l'ouverture, puis trois sous-étapes (k0 les chiffres, k1 le montage, k2 les vidéos à la une)
   (function remplirVideo(s) {
     if (!s) return;
-    assurerSousEtapes(s, ['gauche', 'droite', 'gauche']);
-    const [k0, k1, k2] = s.sous;
+    assurerSousEtapes(s, ['gauche', 'gauche', 'droite', 'gauche']);
+    const [, k0, k1, k2] = s.sous;
     const T = TEXTES.video;
     // k0 : « 25,8 k abonnés YouTube · 15,1 k abonnés TikTok », tels qu'écrits dans contenu.chiffres
     // (jamais calculés ni arrondis) ; masqué si aucun chiffre n'est rempli
-    const txt0 = assurer(k0, 'texte', 'p', T.texte, k0.querySelector(':scope > .titre'));
+    const txt0 = assurer(k0, 'texte', 'p', T.texte, assurer(k0, 'titre-projet', 'h3', 'La chaîne', null));
     const debut = texte(CH.youtubeDebut);
     txt0.textContent = debut ? T.texteDebut.replace('{an}', debut) : T.texte;
     const parts = [];
@@ -1279,13 +1281,8 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   (function remplirDesign(s) {
     if (!s) return;
     assurerSousEtapes(s, ['gauche', 'droite', 'gauche', 'droite']);
-    const [k0, k1, k2, k3] = s.sous;
+    const [, k1, k2, k3] = s.sous;                     // k0 : ouverture, seulement le titre (OMEGA, 18/12)
     const T = TEXTES.design;
-    // k0 : texte ; outils = contenu.logiciels ∩ [Photoshop, Blender]
-    const txt0 = assurer(k0, 'texte', 'p', T.texte, k0.querySelector(':scope > .titre'));
-    const outils0 = assurer(k0, 'tags', 'ul', null, txt0);
-    outils0.classList.add('tags--outils');
-    remplirTags(outils0, logicielsParmi(['Photoshop', 'Blender']));
     // k1 : le projet du monde « design » (Trip Ice), rempli comme les projets du monde Code ; sans projet, k1 masqué
     const p = PROJETS.find((x) => texte(x.monde).toLowerCase() === 'design');
     if (!p) k1.setAttribute('data-vide', '');
@@ -1419,6 +1416,20 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   // Lire la suite : textes courants des blocs (mobile)
   $$('.chapitre .texte', principal).forEach((el) => ajouterLireSuite(el));
 
+  // OMEGA (18/12) : <html data-ouverture> tant que l'étape affichée est l'ouverture d'un monde (avatar en énorme, titre en
+  // énorme) : pas de voile de texte, le rideau 3D (util/avatar.js) assombrit déjà le décor
+  // Le grand titre part avec l'avatar dès qu'on avance (sinon il barre le décor jusqu'à mi-chemin de l'étape suivante)
+  let departTitre = null;
+  function majDepart(i) {
+    const s = SEC[i], v = !!(s && s.sous.length && sous[i] === 0 && s.sous[0].classList.contains('bloc--ouverture') && i === courant && pCourant > STATIONS[i][0] + 0.014);
+    if (v !== departTitre) { departTitre = v; racine.toggleAttribute('data-ouverture-passee', v); }
+  }
+  function majOuverture(i) {
+    const s = SEC[i], b = s && (s.sous.length ? s.sous[Math.max(0, sous[i])] : s.bloc);
+    racine.toggleAttribute('data-ouverture', !!b && b.classList.contains('bloc--ouverture'));
+    majDepart(i);
+  }
+
   // Applique une sous-étape au monde i (actif ou non) : bloc .actif et côté du texte (data-cote)
   function appliquerSousEtape(i, k, animer) {
     const s = SEC[i];
@@ -1431,6 +1442,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     s.el.setAttribute('data-cote', cote);
     if (i === courant) {
       racine.setAttribute('data-cote', cote);
+      majOuverture(i);
       if (animer) {
         const t = s.sous[k].querySelector('.titre-projet, .titre');
         if (t && texte(t.textContent) && !s.sous[k].hasAttribute('data-vide')) annonce.textContent = texte(t.textContent);
@@ -2055,8 +2067,10 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   boutonMenu.addEventListener('click', (e) => { e.preventDefault(); if (menuMobileOuvert) fermerMenuMobile(); else ouvrirMenuMobile(); });
 
   // ================================================================ curseur personnalisé
+  // OMEGA (19/12, demande de Paul : « un curseur normal du PC mais personnalisé, beaucoup plus visible ») : la flèche et la main
+  // sont de vrais curseurs du système (images, interface.css §9), donc sans aucun retard sur la souris. #curseur ne porte plus que
+  // l'onde jaune à l'endroit du clic (.anneau) et le nom de ce qu'on survole (.libelle).
   const curseur = $('#curseur') || corps.appendChild(h('div', { id: 'curseur', 'aria-hidden': 'true' }));
-  const cPoint = curseur.querySelector('.point') || curseur.appendChild(h('div', { class: 'point' }));
   const cAnneau = curseur.querySelector('.anneau') || curseur.appendChild(h('div', { class: 'anneau' }));
   const cLibelle = curseur.querySelector('.libelle') || curseur.appendChild(h('div', { class: 'libelle' }));
   curseur.setAttribute('aria-hidden', 'true');
@@ -2065,7 +2079,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
   function majModeCurseur() {
     const objet = cur.objet != null;
     curseur.classList.toggle('objet', objet);
-    curseur.classList.toggle('lien', !objet && cur.surLien);
+    racine.classList.toggle('ui-survol-objet', objet);   // main au-dessus d'un objet 3D cliquable
     const lib = objet ? majuscules(cur.objet) : '';
     if (cLibelle.textContent !== lib) cLibelle.textContent = lib;
   }
@@ -2079,10 +2093,9 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     if (!cur.pilote) return;
     cur.pilote = false;
     cur.actif = false;
-    [cPoint, cAnneau, cLibelle].forEach((el) => el.removeAttribute('style'));
+    [cAnneau, cLibelle].forEach((el) => el.removeAttribute('style'));
     curseur.removeAttribute('style');
     curseur.classList.add('cache');
-    racine.classList.remove('ui-curseur-actif');
   }
   const SELECTEUR_LIEN = 'a[href], button, [role="button"], [role="link"], label, summary, [data-aller], [data-fiche]';
   const estSouris = (e) => !e.pointerType || e.pointerType === 'mouse' || e.pointerType === 'pen';
@@ -2090,25 +2103,21 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     if (!estSouris(e)) { cur.souris = false; cur.dedans = false; return; }
     cur.souris = true;
     cur.x = e.clientX; cur.y = e.clientY;
-    if (!cur.dedans) { cur.dedans = true; if (!cur.actif) { cur.rx = cur.x; cur.ry = cur.y; } }
-    if (cur.presse && !cur.glisse && Math.hypot(cur.x - cur.x0, cur.y - cur.y0) > 6) { cur.glisse = true; curseur.classList.add('glisse'); }
+    cur.dedans = true;
   }, { passive: true });
   window.addEventListener('pointerdown', (e) => {
     if (!estSouris(e)) { cur.souris = false; cur.dedans = false; return; }
     cur.souris = true;
-    cur.presse = true; cur.glisse = false; cur.x0 = e.clientX; cur.y0 = e.clientY;
-    // Clic : contraction puis rebond (animation .presse d'interface.css, relancée à chaque appui)
+    if (e.button > 0 || reduit() || enEntree()) return;
+    // Onde jaune à l'endroit exact du clic (animation .presse, relancée à chaque appui)
+    placer(cAnneau, e.clientX, e.clientY);
     curseur.classList.remove('presse');
     reflow(cAnneau);
     curseur.classList.add('presse');
   }, { passive: true });
-  const finAppui = () => { cur.presse = false; cur.glisse = false; curseur.classList.remove('glisse'); };
-  window.addEventListener('pointerup', finAppui, { passive: true });
-  window.addEventListener('pointercancel', finAppui, { passive: true });
   cAnneau.addEventListener('animationend', () => curseur.classList.remove('presse'));
   document.addEventListener('pointerover', (e) => {
     const lien = e.target && e.target.closest ? e.target.closest(SELECTEUR_LIEN) : null;
-    if (!!lien !== cur.surLien) { cur.surLien = !!lien; majModeCurseur(); }
     if (lien && lien !== cur.dernierLien && lien.closest('#chrome, #rail, #contenu, #fiche, #menu-mobile')) jouer('tick');
     cur.dernierLien = lien;
   }, { passive: true });
@@ -2121,33 +2130,13 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     if (actif !== cur.actif) {
       cur.actif = actif;
       curseur.classList.toggle('cache', !actif);
-      racine.classList.toggle('ui-curseur-actif', actif);
-      if (actif) { cur.rx = cur.x; cur.ry = cur.y; }
     }
     if (!actif) return;
     cur.pilote = true;
-    // Anneau : lerp 0,18 par image à 60 i/s, corrigé selon dt
-    const k = 1 - Math.pow(1 - 0.18, dt * 60);
-    const ax = cur.rx;
-    const ay = cur.ry;
-    cur.rx += (cur.x - cur.rx) * k;
-    cur.ry += (cur.y - cur.ry) * k;
-    if (dt > 0) {
-      cur.vx += ((cur.rx - ax) / dt - cur.vx) * 0.25;
-      cur.vy += ((cur.ry - ay) / dt - cur.vy) * 0.25;
-    }
-    // Glisser : l'ellipse s'oriente dans la direction du geste
-    if (cur.glisse && Math.hypot(cur.vx, cur.vy) > 30) {
-      curseur.style.setProperty('--angle-geste', (Math.atan2(cur.vy, cur.vx) * 180 / Math.PI).toFixed(1) + 'deg');
-    }
-    if (cur.px !== cur.x || cur.py !== cur.y || !cPoint.hasAttribute('style')) {
+    if (cur.px !== cur.x || cur.py !== cur.y || !cLibelle.hasAttribute('style')) {
       cur.px = cur.x; cur.py = cur.y;
-      placer(cPoint, cur.x, cur.y);
+      placer(cLibelle, cur.x, cur.y);
     }
-    const rx = Math.round(cur.rx * 10) / 10;
-    const ry = Math.round(cur.ry * 10) / 10;
-    placer(cAnneau, rx, ry);
-    placer(cLibelle, rx, ry);
   }
 
   // ================================================================ délégation des clics
@@ -2189,8 +2178,8 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     focusApres = (e.detail === 0 && i !== courant && el.closest('#contenu, #menu-mobile')) ? { i, t: performance.now() } : null;
     if (menuMobileOuvert) fermerMenuMobile(false);
     if (ficheEtat) fermerFiche(true);
+    jouer(i === 0 && courant > 0 ? 'retour' : 'clic');   // retour à l'accueil : la bande qu'on rembobine
     allerChapitre(i, st);
-    jouer('clic');
   });
   boutonSon.addEventListener('click', (e) => { e.preventDefault(); emettre('son:basculer', {}); });
 
@@ -2362,6 +2351,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     const s = SEC[index];
     const cote = s && s.el.getAttribute('data-cote') === 'droite' ? 'droite' : 'gauche';
     if (racine.getAttribute('data-cote') !== cote) racine.setAttribute('data-cote', cote);
+    majOuverture(index);
   }
 
   function chapitre(index, sens) {
@@ -2418,6 +2408,7 @@ export function creerInterface({ contenu, bus, chapitres, son } = {}) {
     majFleches();
     // Tout monde dont la section contient des .sous-etape suit la station la plus proche
     if (SEC[index] && SEC[index].sous.length) appliquerSousEtape(index, stationProche(index, p), true);
+    majDepart(index);
   }
 
   // Sous-étape imposée (API ui.sousEtape, événement 'sousetape') ; la progression la recalcule ensuite

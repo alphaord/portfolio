@@ -1,44 +1,24 @@
-// js/util/portail.js — Le « Seuil » : feuille au format A, cadre blanc, champ de couleur en fausse profondeur
-// (lot C, SPEC_V3 §2.3, §2.4, §9.0). Utilisé par le hub (lot D), Code (lot E) et les mondes du lot C.
-// Mode sombre (02/12) : le cadre clair (mats.blanc #E9ECF2) se détache de la nuit ; le filet encre reste posé
-// SUR ce cadre clair (jamais flottant). Les noms de maillage (seuil-cadre, seuil-filet, seuil-champ) sont un
-// contrat : le hub réassigne ses matériaux par nom. Champ : accent / second de MONDES (charte sombre).
+// js/util/portail.js — La porte d'un monde : une AFFICHE tendue dans un cadre (OMEGA, 18/12/2026, demande de Paul :
+// « des affiches un peu réalistes qui bougent un peu, tendues »). Utilisée par l'accueil et à la sortie de chaque monde.
+// Les noms de maillage (seuil-cadre, seuil-filet, seuil-champ) sont un contrat : le hub réassigne ses matériaux par nom.
 //
-// Origine du groupe = centre de l'ouverture ; le seuil regarde +z (on le traverse vers −z).
-//  - cadre : rectangle arrondi 3,96 × 5,45 (r 0,16) percé de 3,60 × 5,09 (r 0,08), extrudé sur 0,36 m (biseau
-//    0,02), centré sur z = 0, matériau blanc ;
-//  - filet : quatre barres encre de 0,025 m le long de l'ouverture, à z = +0,17 ;
-//  - champ : plan 3,60 × 5,09 (rapport A, 1:√2), ShaderMaterial « portail-vue-v3 » OPAQUE (un seul programme
-//    pour tous les seuils, réglages par uniforms) ;
-//    OMEGA (04/12) : v1 → v2. Le champ montre une vraie illustration du monde : fond procédural (dégradé, grille,
-//    rayons…) + trois couches dessinées au Canvas 2D par portail-illus.js (fond, plan médian, avant) posées à des
-//    profondeurs différentes via couche(d) (parallaxe), + éléments animés dans le shader (curseur, bulles, tête de
-//    lecture, cube, étincelles). Textures partagées par tous les seuils d'un même monde (comptage de références) ;
-//    uniforms des couches liés PAR RÉFÉRENCE (uC0..uC2, uProf, uEch, uParamA, uParamB, uParamC) ;
-//  - ombre douce : empreinte 4,2 × 1,1, k 0,16, en (x, ·, z + 0,3), si `ombres` est fourni.
-// Survol (setSurvol) : le groupe avance de 0,30 m vers +z (λ 10), uSurvol → 1 (λ 12), k de l'ombre −0,04,
-// échelle du corps (cadre + filet + champ) 1,03. Le chapitre enregistre lui-même groupe auprès de ctx.interactif.
-// Proximité : uProximite = 1 − smoothstep(2, 4,5, distance caméra ↔ centre) ; de près le champ est un aplat exact
-// de l'accent, la couleur du masque de traversée (§3) : aucune couture à la bascule.
-// OMEGA (04/12, relecture) : smoothstep(2, 7) → smoothstep(2, 4,5) : l'illustration garde tout son contraste
-// jusqu'à 4,5 m (à 5 m elle était déjà mêlée à 35 % d'accent) ; l'aplat reste EXACT à 2 m et moins. Le masque
-// « portail » du moteur est piloté par le défilement (plein à |écart| ≤ 1,5 vh, la caméra est alors à ~2 m de
-// l'ouverture) et se pose sur tout l'écran : la bascule se fait toujours sous un aplat plein.
-//
-// Écarts assumés :
-//  - le biseau resserre la paroi de l'ouverture de 0,02 m par côté (3,56 × 5,05) : le filet est centré sur cette
-//    paroi (sinon il serait enfoui dans le cadre) et le champ (3,60 × 5,09) s'y glisse de 0,02 m (aucune fente) ;
-//  - l'échelle 1,03 du survol s'applique au cadre, au filet ET au champ (sinon une fente claire s'ouvrirait
-//    entre le champ et la paroi) ;
-//  - la vitesse d'animation × 2 au survol passe par uPhase (temps ajouté, propre à chaque seuil) : uTemps reste
-//    U.uTemps par référence, sans saut de phase quand le survol change.
+// Origine du groupe = centre de l'ouverture ; la porte regarde +z (on la traverse vers −z).
+//  - cadre : rectangle arrondi 3,96 × 5,45 (r 0,16) percé de 3,60 × 5,09, extrudé sur 0,36 m ;
+//  - filet : quatre barres fines le long de l'ouverture, à z = +0,17 ;
+//  - champ : le fond de la boîte (sombre, teinte du monde), qui reçoit l'ombre de l'affiche et dessine les cordes ;
+//  - affiche : toile 3,30 × 4,667 (1:√2) maillée, tenue par dix œillets : ses bords se creusent entre deux œillets, elle
+//    ondule doucement (tension : rien ne bouge aux œillets), et la lumière glisse sur ses plis ; image : util/affiches.js ;
+//  - ombre douce au sol, si `ombres` est fourni.
+// Survol (setSurvol) : la porte avance de 0,30 m vers +z (λ 10), la toile prend un peu plus le vent, k de l'ombre −0,04.
+// Proximité : uProximite = 1 − smoothstep(2, 4,5, distance caméra ↔ centre) ; de près, fond et toile deviennent un aplat
+// exact de l'accent, la couleur du masque de traversée : aucune couture à la bascule.
+// Mouvement réduit : la toile est posée (plis fixes).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, smoothstep } from './anim.js';
-import { U } from './uniformes.js';
 import { MONDES, creerMateriaux } from './studio.js';
-import { prendreIllus, rendreIllus } from './portail-illus.js';
+import { prendreAffiche, rendreAffiche } from './affiches.js';
 
 // ---------------------------------------------------------------- dimensions (m)
 const CADRE = { l: 3.96, h: 5.45, r: 0.16, trouL: 3.60, trouH: 5.09, trouR: 0.08, profondeur: 0.36, biseau: 0.02 };
@@ -49,19 +29,52 @@ const SURVOL = { avance: 0.30, echelle: 0.03, lambda: 10, lambdaChamp: 12 };
 // uMonde : 0 code, 1 depthblitz, 2 video, 3 design, 4 contact, 5 hub
 const MODES = { code: 0, depthblitz: 1, video: 2, design: 3, contact: 4, hub: 5 };
 
-// ---------------------------------------------------------------- shader « portail-vue-v3 » (§2.4 ; OMEGA (04/12) : illustrations)
+// ---------------------------------------------------------------- shaders
+
+// La toile : hauteur( p ) donne le relief (m) au point p de l'affiche, nul aux œillets.
+const TOILE = /* glsl */`
+uniform float uVent;       // force du vent : 0,35 (mouvement réduit) à 1, plus au survol
+uniform float uPhase;      // temps propre à cette porte (s)
+const vec2 DEMI = vec2( 1.65, 2.3335 );
+// arcs entre œillets : 0 à chaque œillet, 1 entre deux (trois œillets en haut et en bas, quatre de chaque côté)
+float arcsH( float x ) { return abs( sin( 3.14159265 * x / ( DEMI.x * 0.94 ) ) ); }
+float arcsV( float y ) { return abs( sin( 4.71238898 * y / ( DEMI.y * 0.955 ) + 1.57079633 ) ); }
+float tension( vec2 p ) {
+	vec2 q = clamp( abs( p ) / DEMI, 0.0, 1.0 );
+	float arc = q.x > q.y ? arcsV( p.y ) : arcsH( p.x );
+	return mix( 0.30 * arc, 1.0, smoothstep( 0.0, 0.42, 1.0 - max( q.x, q.y ) ) );
+}
+float hauteur( vec2 p ) {
+	float t = uPhase;
+	float rafale = 0.62 + 0.38 * sin( t * 0.43 + p.y * 0.35 );
+	float vagues = 0.60 * sin( 1.75 * p.x + 1.15 * p.y - 1.45 * t ) + 0.34 * sin( - 1.2 * p.x + 2.3 * p.y - 2.05 * t + 1.7 )
+		+ 0.16 * sin( 3.7 * p.x + 1.1 * p.y - 2.9 * t + 4.0 );
+	// plis de tension : ils partent des coins et s'éteignent vers le milieu
+	vec2 c = DEMI * vec2( 0.94, 0.955 ) - abs( p );
+	float r = length( c );
+	float plis = sin( atan( c.y, c.x ) * 11.0 ) * exp( - 1.25 * r ) * smoothstep( 0.04, 0.32, r );
+	return tension( p ) * ( 0.030 + ( 0.030 + 0.044 * uVent ) * rafale * vagues ) + 0.019 * plis;
+}
+`;
 
 const VUE_VS = /* glsl */`
 #include <common>
 #include <fog_pars_vertex>
 varying vec2 vPos;
-varying vec3 vVue;
+#ifdef AFFICHE
+${TOILE}
+#endif
 void main() {
-	vPos = position.xy;
-	// caméra dans le repère de l'objet (WebGL2 : inverse)
-	vec3 camObj = ( inverse( modelMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
-	vVue = position - camObj;
-	vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
+	vec3 pos = position;
+	vPos = pos.xy;
+	#ifdef AFFICHE
+		// bords creusés entre les œillets, puis relief de la toile
+		vec2 q = abs( position.xy ) / DEMI;
+		pos.y -= sign( position.y ) * 0.050 * arcsH( position.x ) * pow( q.y, 5.0 );
+		pos.x -= sign( position.x ) * 0.050 * arcsV( position.y ) * pow( q.x, 4.0 );
+		pos.z += hauteur( position.xy );
+	#endif
+	vec4 mvPosition = modelViewMatrix * vec4( pos, 1.0 );
 	gl_Position = projectionMatrix * mvPosition;
 	#include <fog_vertex>
 }
@@ -70,110 +83,76 @@ void main() {
 const VUE_FS = /* glsl */`
 #include <common>
 #include <fog_pars_fragment>
-uniform int uMonde;
 uniform vec3 uAccent;
-uniform vec3 uSecond;
+uniform vec3 uHaut;        // dégradé du monde : fond de la boîte, et affiche tant que l'image n'est pas là
+uniform vec3 uBas;
 uniform float uSurvol;
 uniform float uProximite;
-uniform float uTemps;
-uniform float uPhase;
-// OMEGA (04/12) : illustrations (portail-illus.js) : trois couches par monde, partagées par référence
-uniform sampler2D uC0;      // fond
-uniform sampler2D uC1;      // plan médian
-uniform sampler2D uC2;      // avant
-uniform vec3 uProf;         // profondeur de chaque couche (m derrière la feuille)
-uniform vec3 uEch;          // demi-taille de chaque couche / DEMI
 varying vec2 vPos;
-varying vec3 vVue;
 
-const vec2 DEMI = vec2( 1.80, 2.545 );
-
-// point de la couche située d m derrière la feuille, vu à travers ce fragment (fausse profondeur)
-vec2 couche( float d ) {
-	return vPos + vVue.xy * ( d / max( - vVue.z, 0.05 ) );
-}
-// taille d'un pixel (m) dans une couche
-float taillePx( vec2 q ) {
-	return max( 0.70710678 * length( fwidth( q ) ), 1e-5 );
-}
-// sRGB → linéaire (constantes de la maquette écrites en hex)
-vec3 lin( vec3 c ) {
-	return mix( c / 12.92, pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) ), step( vec3( 0.04045 ), c ) );
-}
-float sdBoite( vec2 p, vec2 b ) {
-	vec2 d = abs( p ) - b;
-	return length( max( d, 0.0 ) ) + min( max( d.x, d.y ), 0.0 );
-}
 float sdSegment( vec2 p, vec2 a, vec2 b ) {
 	vec2 pa = p - a;
 	vec2 ba = b - a;
-	float h = clamp( dot( pa, ba ) / max( dot( ba, ba ), 1e-8 ), 0.0, 1.0 );
-	return length( pa - ba * h );
-}
-// surface pleine (distance signée en m), bord lissé sur un pixel
-float plein( float sd, float px ) {
-	return 1.0 - smoothstep( - 0.5 * px, 0.5 * px, sd );
-}
-// trait de demi-largeur « demi » (m) ; plus fin qu'un pixel : un pixel atténué
-float trace( float d, float demi, float px ) {
-	float w = max( demi, 0.5 * px );
-	return ( 1.0 - smoothstep( w - 0.5 * px, w + 0.5 * px, d ) ) * ( demi / w );
+	return length( pa - ba * clamp( dot( pa, ba ) / dot( ba, ba ), 0.0, 1.0 ) );
 }
 
-// OMEGA (04/12) : texel d'une couche illustrée (q : point de la couche, e : demi-taille / DEMI). RVB linéaire
-// prémultiplié (la ligne 0 de la toile est en haut : v retourné). OMEGA (04/12, relecture) : rien hors de la couche
-// (ClampToEdge + mipmaps étiraient la dernière ligne de texels quand la parallaxe sort de la couche)
-vec4 lire( sampler2D t, vec2 q, float e ) {
-	vec2 uv = vec2( 0.5 ) + vec2( 0.5, - 0.5 ) * q / ( DEMI * e );
-	vec4 c = texture2D( t, uv );
-	vec2 m = step( abs( uv - 0.5 ), vec2( 0.5 ) );
-	return c * ( m.x * m.y );
-}
-// pose une couche prémultipliée ; α × A au survol
-vec3 poser( vec3 col, vec4 c, float A ) {
-	return col * ( 1.0 - clamp( c.a * A, 0.0, 1.0 ) ) + c.rgb * A;
-}
-
+#ifdef AFFICHE
+${TOILE}
+uniform sampler2D uImage;
+uniform float uPret;
 vec3 motif() {
-	float A = mix( 1.0, 1.1, clamp( uSurvol, 0.0, 1.0 ) );   // motif α × 1,1 au survol
-	float t = uTemps + uPhase;                                // animation × 2 au survol (uPhase)
-	float gy = clamp( vPos.y / ( 2.0 * DEMI.y ) + 0.5, 0.0, 1.0 );   // 0 en bas de la feuille, 1 en haut
-	vec3 col = uAccent;
+	float px = max( length( fwidth( vPos ) ) * 0.7071, 1e-4 );
+	vec2 uv = vPos / ( 2.0 * DEMI ) / ( 1.0 + 0.035 * uSurvol ) + 0.5;
+	vec3 col = mix( uBas, uHaut, smoothstep( 0.0, 1.0, uv.y ) );
+	col = mix( col, texture2D( uImage, uv ).rgb * 1.12, uPret );       // le rendu ternit un peu : couleurs franches
+	// trame de la toile (seulement de près)
+	col *= 1.0 + 0.045 * sin( vPos.x * 190.0 ) * sin( vPos.y * 190.0 ) * ( 1.0 - smoothstep( 0.004, 0.011, px ) );
 
-	if ( uMonde <= 4 ) {
-		// OMEGA (18/12, demande de Paul) : fond uni de la couleur du monde (dégradé doux) et UN grand symbole qui flotte
-		// (d 0,3) devant son ombre (d 0,8). Rien d'autre : on comprend au premier coup d'œil.
-		vec3 haut, bas;
-		if ( uMonde == 0 ) { haut = vec3( 0.506, 0.549, 1.0 ); bas = vec3( 0.267, 0.314, 0.878 ); }
-		else if ( uMonde == 1 ) { haut = vec3( 0.545, 0.878, 1.0 ); bas = vec3( 0.094, 0.541, 0.867 ); }
-		else if ( uMonde == 2 ) { haut = vec3( 1.0, 0.271, 0.231 ); bas = vec3( 0.690, 0.063, 0.106 ); }
-		else if ( uMonde == 3 ) { haut = vec3( 1.0, 0.404, 0.702 ); bas = vec3( 0.702, 0.122, 0.459 ); }
-		else { haut = vec3( 0.149, 0.173, 0.231 ); bas = vec3( 0.047, 0.059, 0.086 ); }
-		col = mix( lin( bas ), lin( haut ), smoothstep( 0.0, 1.0, gy ) );
-		vec2 qh = couche( 1.2 ) / vec2( 1.5, 1.5 );
-		col = mix( col, vec3( 1.0 ), ( uMonde == 4 ? 0.06 : 0.16 ) * exp( - dot( qh, qh ) ) );
-		float zoom = 1.0 + 0.07 * clamp( uSurvol, 0.0, 1.0 );
-		vec2 flotte = vec2( 0.0, 0.045 * sin( t * 1.1 ) );
-		col = poser( col, lire( uC0, couche( uProf.x ) / zoom, uEch.x ), 1.0 );
-		vec4 c1 = lire( uC1, ( couche( uProf.y ) - flotte ) / zoom, uEch.y );
-		c1.rgb *= 1.22;                                            // le rendu ternit un peu : couleurs franches
-		col = poser( col, c1, 1.0 );
-	} else {
-		// Hub (réservé) : aplat de l'accent (blanc) et filet horizontal du second (jaune, α 0,8 comme Contact)
-		float p0 = taillePx( vPos );
-		float dr = sdSegment( vPos, vec2( -1.2, 0.0 ), vec2( 1.2, 0.0 ) );
-		col = mix( col, uSecond, clamp( trace( dr, 0.75 * p0, p0 ) * 0.8 * A, 0.0, 1.0 ) );
-	}
+	// relief : normale de la toile, lumière en haut à gauche, reflet satiné qui glisse
+	const float e = 0.03;
+	float h0 = hauteur( vPos );
+	vec3 n = normalize( vec3( h0 - hauteur( vPos + vec2( e, 0.0 ) ), h0 - hauteur( vPos + vec2( 0.0, e ) ), e ) );
+	const vec3 L = vec3( - 0.50, 0.58, 0.643 );
+	col *= clamp( 1.0 + 2.1 * ( dot( n, L ) - L.z ), 0.45, 1.5 );
+	float reflet = pow( clamp( dot( n, normalize( L + vec3( 0.0, 0.0, 1.0 ) ) ), 0.0, 1.0 ), 46.0 );
+	col += vec3( 0.085 + 0.05 * uSurvol ) * smoothstep( 0.25, 1.0, reflet );
 
-	// ombre intérieure de 0,25 m le long du bord (noir à α 0,12) : la profondeur de la boîte
-	float e = min( DEMI.x - abs( vPos.x ), DEMI.y - abs( vPos.y ) );
-	col *= 1.0 - 0.12 * ( 1.0 - smoothstep( 0.0, 0.25, e ) );
+	// ourlet, piqûre, bord éclairé
+	vec2 q = abs( vPos );
+	vec2 b = DEMI - q;
+	float bord = min( b.x, b.y );
+	col *= 1.0 - 0.20 * ( 1.0 - smoothstep( 0.100, 0.100 + max( px, 0.012 ), bord ) );
+	float fil = step( 0.42, fract( ( b.x < b.y ? vPos.y : vPos.x ) * 9.0 ) );
+	col += 0.16 * fil * ( 1.0 - smoothstep( 0.005, 0.005 + px, abs( bord - 0.100 ) ) ) * ( 1.0 - smoothstep( 0.008, 0.02, px ) );
+	col += 0.20 * ( 1.0 - smoothstep( 0.0, max( 0.016, px ), bord ) );
+	// œillets de métal (par symétrie : un coin, un milieu de petit côté, un tiers de grand côté)
+	vec2 O = DEMI * vec2( 0.94, 0.955 );
+	float o = min( min( distance( q, O ), distance( q, vec2( 0.0, O.y ) ) ), distance( q, vec2( O.x, O.y / 3.0 ) ) );
+	vec3 bague = vec3( 0.46, 0.48, 0.53 ) * ( 1.0 + 0.55 * sin( ( vPos.y - vPos.x ) * 32.0 ) );
+	col = mix( col, bague, 1.0 - smoothstep( 0.066 - px, 0.066 + px, o ) );
+	col = mix( col, vec3( 0.012 ), 1.0 - smoothstep( 0.034 - px, 0.034 + px, o ) );
 	return col;
 }
+#else
+vec3 motif() {
+	const vec2 DEMI = vec2( 1.65, 2.3335 );
+	const vec2 BORD = vec2( 1.80, 2.545 );
+	vec2 q = abs( vPos );
+	float px = max( length( fwidth( vPos ) ) * 0.7071, 1e-4 );
+	vec3 col = mix( uBas, uHaut, 0.35 ) * 0.11 + vec3( 0.004 );
+	if ( q.x < 1.45 && q.y < 2.1 ) return col * 0.35;             // caché par l'affiche
+	// ombre portée de la toile, puis cordes tendues des œillets au cadre
+	vec2 s = abs( vPos - vec2( 0.045, - 0.07 ) ) - DEMI;
+	col *= 0.25 + 0.75 * smoothstep( - 0.05, 0.16, max( s.x, s.y ) );
+	vec2 O = DEMI * vec2( 0.94, 0.955 );
+	float c = min( sdSegment( q, O, BORD ), min( sdSegment( q, vec2( 0.0, O.y ), vec2( 0.0, BORD.y ) ), sdSegment( q, vec2( O.x, O.y / 3.0 ), vec2( BORD.x, O.y / 3.0 ) ) ) );
+	float w = max( 0.017, 0.6 * px );
+	return mix( col, vec3( 0.72, 0.74, 0.79 ), ( 1.0 - smoothstep( w - 0.5 * px, w + 0.5 * px, c ) ) * ( 0.017 / w ) );
+}
+#endif
 
 void main() {
-	// de près : aplat exact de l'accent (= couleur du masque de traversée). uProximite est un uniform :
-	// branche uniforme (dérivées valides) ; le motif n'est pas calculé quand le champ remplit l'écran.
+	// de près : aplat exact de l'accent (= couleur du masque de traversée)
 	float k = clamp( uProximite, 0.0, 1.0 );
 	vec3 col = uAccent;
 	if ( k < 0.999 ) col = mix( motif(), uAccent, k );
@@ -184,6 +163,13 @@ void main() {
 	#include <fog_fragment>
 }
 `;
+
+// dégradés des mondes : fond de la boîte, et affiche en attendant son image
+const DEGRADES = {
+  code: ['#7C8BFF', '#3B45D6'], depthblitz: ['#19B8FF', '#0A3C8C'], video: ['#C4121F', '#4A040A'],
+  design: ['#FF6DB6', '#8E1862'], contact: ['#2A3040', '#0B0D14'], hub: ['#E9ECF2', '#8D94A3'],
+};
+const AFFICHE = { l: 3.30, h: 4.667, z: 0.05, zFond: -0.10 };
 
 // ---------------------------------------------------------------- géométries
 
@@ -238,7 +224,7 @@ function geometrieFilet() {
 /**
  * creerPortail(ctx, { monde, position: [x,y,z], materiaux, ombres })
  *   → { groupe, champ, accent, setSurvol(bool), update(etat), donnees(), dispose() }
- * monde : id de MONDES (le champ montre le monde de destination) ; position : centre d'ouverture, repère du
+ * monde : id de MONDES (l'affiche montre le monde de destination) ; position : centre d'ouverture, repère du
  * chapitre ; materiaux : palette de creerMateriaux (sinon une palette propre est créée et libérée) ;
  * ombres : creerOmbres du chapitre (facultatif). Le chapitre ajoute groupe à son propre groupe.
  * donnees() → { centre, normale: [0, 0, −1], accent } (portailSortie / portailEntree, §9.0).
@@ -285,35 +271,40 @@ export function creerPortail(ctx, { monde = 'code', position = [0, 3.45, 0], mat
     corps.add(m);
   }
 
-  // 3. champ « portail-vue-v3 » (opaque)
-  const geoChamp = new THREE.PlaneGeometry(CADRE.trouL, CADRE.trouH);
-  // OMEGA (04/12) : illustration du monde (textures partagées entre les seuils d'un même monde)
-  const illus = prendreIllus(id, ctx);
-  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uMonde: { value: MODES[id] },
+  // 3. fond de la boîte et affiche (deux programmes pour toutes les portes, réglages par uniforms)
+  const affiche = prendreAffiche(id, ctx);
+  const reduit = !!(ctx && ctx.reduit);
+  const D = DEGRADES[id] || DEGRADES.hub;
+  const communs = {
     uAccent: { value: new THREE.Color(M.accent) },       // couleurs de scène (linéaires) posées par .set(hex)
-    uSecond: { value: new THREE.Color(M.second) },
+    uHaut: { value: new THREE.Color(D[0]) },
+    uBas: { value: new THREE.Color(D[1]) },
     uSurvol: { value: 0 },
     uProximite: { value: 0 },
-    uPhase: { value: 0 },
-  }]);
-  uniforms.uTemps = (ctx && ctx.U && ctx.U.uTemps && 'value' in ctx.U.uTemps) ? ctx.U.uTemps : U.uTemps;   // par référence
-  // OMEGA (04/12) : uniforms de l'illustration posés APRÈS la fusion (UniformsUtils clonerait les textures) :
-  // mêmes objets pour tous les seuils du monde, mis à jour quand une couche est (re)dessinée
-  for (const k of ['uC0', 'uC1', 'uC2', 'uProf', 'uEch', 'uParamA', 'uParamB', 'uParamC']) uniforms[k] = illus.u[k];
-  const matChamp = new THREE.ShaderMaterial({
-    uniforms,
-    vertexShader: VUE_VS,
-    fragmentShader: VUE_FS,
-    fog: true,
-  });
-  matChamp.name = 'portail-vue-v3';
-  matChamp.customProgramCacheKey = () => 'portail-vue-v3';
+    uPhase: { value: 3.1 + MODES[id] * 7.3 },            // les portes ne bougent pas ensemble
+    uVent: { value: reduit ? 0.35 : 1 },
+    uImage: affiche.u.uImage,                             // par référence : partagée entre les portes d'un même monde
+    uPret: { value: 0 },
+  };
+  const materiauDe = (nom, defines) => {
+    const uniforms = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
+    Object.assign(uniforms, communs);
+    const m = new THREE.ShaderMaterial({ uniforms, vertexShader: VUE_VS, fragmentShader: VUE_FS, defines, fog: true });
+    m.name = nom;
+    m.customProgramCacheKey = () => nom;
+    return m;
+  };
+  const geoChamp = new THREE.PlaneGeometry(CADRE.trouL, CADRE.trouH);
+  const matChamp = materiauDe('portail-fond-v4', {});
   const champ = new THREE.Mesh(geoChamp, matChamp);
   champ.name = 'seuil-champ';
-  champ.castShadow = false;
-  champ.receiveShadow = false;
-  corps.add(champ);
+  champ.position.z = AFFICHE.zFond;
+  const geoToile = new THREE.PlaneGeometry(AFFICHE.l, AFFICHE.h, basse ? 18 : 30, basse ? 26 : 42);
+  const matToile = materiauDe('portail-affiche-v4', { AFFICHE: 1 });
+  const toile = new THREE.Mesh(geoToile, matToile);
+  toile.name = 'seuil-affiche';
+  toile.position.z = AFFICHE.z;
+  for (const o of [champ, toile]) { o.castShadow = false; o.receiveShadow = false; corps.add(o); }
 
   // 4. ombre douce
   let iOmbre = -1;
@@ -337,8 +328,12 @@ export function creerPortail(ctx, { monde = 'code', position = [0, 3.45, 0], mat
     if (Math.abs(survolChamp - cibleSurvol) < 1e-4) survolChamp = cibleSurvol;
     groupe.position.set(base.x, base.y, base.z + SURVOL.avance * survol);
     corps.scale.setScalar(1 + SURVOL.echelle * survol);
-    uniforms.uSurvol.value = survolChamp;
-    uniforms.uPhase.value += dt * survolChamp;            // vitesse × (1 + uSurvol), sans saut de phase
+    communs.uSurvol.value = survolChamp;
+    if (!reduit) {
+      communs.uPhase.value += dt * (1 + 0.8 * survolChamp);   // le vent force un peu au survol, sans saut de phase
+      communs.uVent.value = 1 + 0.7 * survolChamp;
+    }
+    if (affiche.prete && communs.uPret.value < 1) communs.uPret.value = Math.min(1, communs.uPret.value + dt * 4);
 
     // proximité de la caméra au centre de l'ouverture (repos, en coordonnées monde)
     const cam = (etat && etat.camera) || (ctx && ctx.camera) || null;
@@ -352,7 +347,7 @@ export function creerPortail(ctx, { monde = 'code', position = [0, 3.45, 0], mat
       } else {
         _c.copy(base);
       }
-      uniforms.uProximite.value = 1 - smoothstep(2.0, 4.5, _cam.distanceTo(_c));   // OMEGA (04/12, relecture) : 7 → 4,5
+      communs.uProximite.value = 1 - smoothstep(2.0, 4.5, _cam.distanceTo(_c));
     }
 
     // ombre : un peu plus légère quand le seuil s'avance
@@ -378,9 +373,8 @@ export function creerPortail(ctx, { monde = 'code', position = [0, 3.45, 0], mat
     if (groupe.parent) groupe.parent.remove(groupe);
     geoCadre.dispose();
     for (const g of geosFilet) g.dispose();
-    geoChamp.dispose();
-    matChamp.dispose();
-    rendreIllus(illus);                                   // OMEGA (04/12) : textures libérées ~3 s après le dernier seuil du monde
+    for (const x of [geoChamp, matChamp, geoToile, matToile]) x.dispose();
+    rendreAffiche(affiche);                               // texture libérée ~3 s après la dernière porte du monde
     if (matsPropres) matsPropres.dispose();
     groupe.clear();
   }

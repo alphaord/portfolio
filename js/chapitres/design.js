@@ -18,7 +18,7 @@ import { clamp, damp, smoothstep, easeOutCubic, ressort, pchip } from '../util/a
 import { creerTrait } from '../util/trait.js';
 import { MONDES, ambianceStudio, creerMateriaux, creerOmbres, creerEmplacement, creerSelection } from '../util/studio.js';
 import { creerPortail } from '../util/portail.js';
-import { avatarDuMonde } from '../util/avatar.js?v=1812d';
+import { avatarDuMonde } from '../util/avatar.js?v=1912a';
 
 // ================================================================ meta (§4.1, §1)
 export const meta = {
@@ -1190,6 +1190,7 @@ export async function creer(ctx) {
   if (portail) {
     enregistrer(portail.groupe, {
       libelle: 'Entrer · Contact',
+      sonSurvol: 'affiche',
       survol(on) {
         survolSortie = !!on;
         if (portail) portail.setSurvol(!!on);
@@ -1259,8 +1260,8 @@ export async function creer(ctx) {
   // ============================================================ update (ordre du §4.10)
   // OMEGA (18/12) : l'avatar de Paul, une animation par monde (place donnée à l'écran, à la station)
   const avatarMonde = avatarDuMonde(ctx, groupe, {
-    suite: ['dessine'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: STATIONS[0], decalage: DECALAGE, visible: [0.02, 0.215],
-    bureau: { cx: 0.44, pieds: 0.93, haut: 0.62, dist: 12, lacet: 0.25 }, telephone: { cx: 0.72, pieds: 0.755, haut: 0.32, dist: 12, lacet: 0.1 }, lisereG: '#FF8FC8',
+    suite: ['dessine'], fige: 1, plans: PLANS, plansPortrait: PLANS_PORTRAIT, station: STATIONS[0], decalage: 0, visible: [-1, STATIONS[0] + 0.032],
+    rideau: { fond: '#4A0A33', halo: '#FF5DB1' }, bureau: { gauche: 0.035, pieds: 0.955, haut: 0.88, large: 0.36, dist: 6, lacet: 0.16 }, telephone: { cx: 0.60, pieds: 0.865, haut: 0.50, large: 0.85, dist: 6, lacet: 0.1 }, lisereG: '#FF8FC8',
   });
 
   function update(etat) {
@@ -1277,7 +1278,7 @@ export async function creer(ctx) {
     if (actif && p >= seuilAncre) poserAncre(); else retirerAncre();
 
     // 2. côté du texte → décalage de cadre (relu par le moteur)
-    ambiance.decalageCadre = (p < CONTENU[0] || p > CONTENU[1]) ? 0 : (COTES[stationProche(p)] === 'gauche' ? DECALAGE : -DECALAGE);
+    ambiance.decalageCadre = (p < 0.2535 || p > CONTENU[1]) ? 0 : (COTES[stationProche(p)] === 'gauche' ? DECALAGE : -DECALAGE);
 
     // 3. ligne : allumage jusqu'à A2, puis l'arche se dessine à l'approche de k0, puis le défilement
     if (attenteAllumage && masque < 0.6) { attenteAllumage = false; enAllumage = true; }

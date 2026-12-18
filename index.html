@@ -292,10 +292,9 @@
 
   <!-- 01 — CODE : cinq sous-étapes, une par station (k1 à k3 complétées depuis contenu.projets, monde « code ») -->
   <section class="chapitre" id="code" data-chapitre="code" data-i="1" data-cote="gauche" aria-labelledby="titre-code">
-    <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
+    <div class="bloc bloc--ouverture sous-etape actif" data-k="0" data-cote="gauche">
       <p class="surtitre">01 — Développement</p>
       <h2 class="titre" id="titre-code"><span class="mot"><span>Code</span></span></h2>
-      <p class="texte">Sites et jeux web en HTML, CSS et JavaScript&nbsp;; jeu mobile en C# sous Unity.</p>
     </div>
     <div class="bloc sous-etape" data-k="1" data-cote="droite">
       <p class="type">SAE 105 · Site vitrine</p>
@@ -318,15 +317,19 @@
     </div>
     <div class="bloc sous-etape" data-k="4" data-cote="gauche">
       <h3 class="titre-projet">Outils</h3>
-      <ul class="tags tags--outils" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>C#</li><li>C++</li><li>Python</li><li>Unity</li><li>A-Frame</li><li>Phaser 3</li><li>Tiled</li></ul>
+      <p class="texte">Sites et jeux web en HTML, CSS et JavaScript&nbsp;; jeu mobile en C# sous Unity.</p>
+      <ul class="tags tags--outils" aria-label="Outils"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>C#</li><li>C++</li><li>Python</li><li>Unity</li><li>A-Frame</li><li>Phaser 3</li><li>Tiled</li><li>Photoshop</li><li>Blender</li></ul>
     </div>
   </section>
 
-  <!-- 02 — DEPTH BLITZ : trois sous-étapes, une par station -->
+  <!-- 02 — DEPTH BLITZ : ouverture, puis trois sous-étapes, une par station -->
   <section class="chapitre" id="depthblitz" data-chapitre="depthblitz" data-i="2" data-cote="gauche" aria-labelledby="titre-depthblitz">
-    <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
+    <div class="bloc bloc--ouverture sous-etape actif" data-k="0" data-cote="gauche">
       <p class="surtitre">02 — Jeu mobile</p>
       <h2 class="titre" id="titre-depthblitz"><span class="mot"><span>Depth</span></span> <span class="mot"><span>Blitz</span></span></h2>
+    </div>
+    <div class="bloc sous-etape" data-k="1" data-cote="gauche">
+      <h3 class="titre-projet">Le jeu</h3>
       <p class="texte">Shoot’em up mobile sous-marin, conçu et développé seul sous Unity.</p>
       <ul class="chiffres-jeu" aria-label="Le jeu en chiffres">
         <li><span class="chiffre">3</span> biomes</li>
@@ -336,13 +339,13 @@
       <p class="donnees donnees--role">Développeur solo — Studio Ordness</p>
       <p class="donnees donnees--statut">Terminé · bientôt sur Google Play et l’App Store</p>
     </div>
-    <div class="bloc sous-etape" data-k="1" data-cote="droite">
+    <div class="bloc sous-etape" data-k="2" data-cote="droite">
       <p class="type">Captures · format téléphone</p>
       <h3 class="titre-projet">Le principe</h3>
       <p class="texte">Un shoot’em up mobile&nbsp;: on pilote un petit sous-marin toujours plus profond dans les abysses, avec des cartes de pouvoirs. Conception, code, 3D et interface&nbsp;: tout est fait seul, sous Unity.</p>
       <ul class="tags" aria-label="Outils"><li>Unity</li><li>C#</li></ul>
     </div>
-    <div class="bloc sous-etape" data-k="2" data-cote="gauche">
+    <div class="bloc sous-etape" data-k="3" data-cote="gauche">
       <h3 class="titre-projet">Vidéo et liens</h3>
       <p class="texte texte--attente">Le jeu est terminé et sort bientôt&nbsp;: la bande-annonce et d’autres vidéos arriveront ici.</p>
       <!-- interface.js insère ici : p.lien-video (si contenu.depthBlitz.video.lien), puis boutonsJeu() : Site du jeu et
@@ -350,11 +353,14 @@
     </div>
   </section>
 
-  <!-- 03 — VIDÉO & CHAÎNE : trois sous-étapes (chiffres et liens depuis contenu.chiffres / contenu.liens / contenu.videos) -->
+  <!-- 03 — VIDÉO & CHAÎNE : ouverture, puis trois sous-étapes (chiffres et liens depuis contenu.chiffres / contenu.liens / contenu.videos) -->
   <section class="chapitre" id="video" data-chapitre="video" data-i="3" data-cote="gauche" aria-labelledby="titre-video">
-    <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
+    <div class="bloc bloc--ouverture sous-etape actif" data-k="0" data-cote="gauche">
       <p class="surtitre">03 — Vidéo</p>
       <h2 class="titre" id="titre-video"><span class="mot"><span>Vidéo</span></span> <span class="mot"><span>&amp;</span></span> <span class="mot"><span>chaîne</span></span></h2>
+    </div>
+    <div class="bloc sous-etape" data-k="1" data-cote="gauche">
+      <h3 class="titre-projet">La chaîne</h3>
       <p class="texte">Vidéos YouTube depuis 2018 et formats courts TikTok, du tournage au montage.</p>
       <p class="donnees donnees--chiffres">25,8&nbsp;k abonnés YouTube · 3,6&nbsp;M vues YouTube · 3&nbsp;000&nbsp;€ gagnés sur YouTube · 15,1&nbsp;k abonnés TikTok</p>
       <p class="actions">
@@ -362,13 +368,13 @@
         <a class="bouton bouton--secondaire cta-tiktok" href="https://www.tiktok.com/@alpha_ytb" target="_blank" rel="noopener me">TikTok <span aria-hidden="true">↗</span></a>
       </p>
     </div>
-    <div class="bloc sous-etape" data-k="1" data-cote="droite">
+    <div class="bloc sous-etape" data-k="2" data-cote="droite">
       <p class="type">Savoir-faire</p>
       <h3 class="titre-projet">Le montage</h3>
       <p class="texte">Montage, rythme et habillage de vidéos YouTube et de Shorts.</p>
       <ul class="tags" aria-label="Outils"><li>After Effects</li><li>CapCut</li></ul>
     </div>
-    <div class="bloc sous-etape" data-k="2" data-cote="gauche">
+    <div class="bloc sous-etape" data-k="3" data-cote="gauche">
       <p class="type">YouTube</p>
       <h3 class="titre-projet">Vidéos à la une</h3>
       <p class="texte" hidden>Miniatures et liens à venir.</p>
@@ -383,11 +389,9 @@
   <!-- 04 — DESIGN & 3D : quatre sous-étapes (k1 depuis contenu.projets, monde « design » ; k2 logos, k3 rendus
        Blender depuis contenu.design) -->
   <section class="chapitre" id="design" data-chapitre="design" data-i="4" data-cote="gauche" aria-labelledby="titre-design">
-    <div class="bloc sous-etape actif" data-k="0" data-cote="gauche">
-      <p class="surtitre">04 — Design &amp; 3D</p>
+    <div class="bloc bloc--ouverture sous-etape actif" data-k="0" data-cote="gauche">
+      <p class="surtitre">04 — Création</p>
       <h2 class="titre" id="titre-design"><span class="mot"><span>Design</span></span> <span class="mot"><span>&amp;</span></span> <span class="mot"><span>3D</span></span></h2>
-      <p class="texte">Identités visuelles, logos et modélisation 3D sous Blender.</p>
-      <ul class="tags tags--outils" aria-label="Outils"><li>Photoshop</li><li>Blender</li></ul>
     </div>
     <div class="bloc sous-etape" data-k="1" data-cote="droite">
       <p class="type">Identité graphique · SAE</p>
@@ -412,8 +416,8 @@
 
   <!-- 05 — CONTACT -->
   <section class="chapitre" id="contact" data-chapitre="contact" data-i="5" data-cote="gauche" aria-labelledby="titre-contact">
-    <div class="bloc">
-      <p class="surtitre">05 — Contact</p>
+    <div class="bloc bloc--ouverture">
+      <p class="surtitre">05 — Me joindre</p>
       <h2 class="titre" id="titre-contact"><span class="mot"><span>Contact</span></span></h2>
       <p class="texte">Je recherche un stage de 2ᵉ année de BUT MMI, en développement en priorité, ouvert à la vidéo, au design et à la 3D.</p>
       <p class="actions">
@@ -438,7 +442,7 @@
 <div id="menu-mobile" role="dialog" aria-modal="true" aria-label="Menu" hidden></div>
 
 <!-- ============================== Curseur, messages, défilement ============================== -->
-<div id="curseur" aria-hidden="true"><div class="point"></div><div class="anneau"></div><div class="libelle"></div></div>
+<div id="curseur" aria-hidden="true"><div class="anneau"></div><div class="libelle"></div></div>
 <p id="chargement" hidden>Chargement</p>
 <div id="toast" role="status"></div>
 <div id="annonce" class="visuellement-cache" aria-live="polite" aria-atomic="true"></div>
